@@ -2,47 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-/* LIGHT MODE */
+/* LIGHT MODE - Masters-inspired subtle green undertones */
 :root {
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
   --opaque-button-border-intensity: -8;
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
-  --background: 0 0% 100%;
-  --foreground: 0 0% 9%;
-  --border: 0 0% 91%;
-  --card: 0 0% 98%;
-  --card-foreground: 0 0% 9%;
-  --card-border: 0 0% 95%;
-  --sidebar: 0 0% 96%;
-  --sidebar-foreground: 0 0% 9%;
-  --sidebar-border: 0 0% 92%;
-  --sidebar-primary: 210 65% 28%;
-  --sidebar-primary-foreground: 210 65% 98%;
-  --sidebar-accent: 0 0% 92%;
-  --sidebar-accent-foreground: 0 0% 9%;
-  --sidebar-ring: 210 65% 28%;
-  --popover: 0 0% 94%;
-  --popover-foreground: 0 0% 9%;
-  --popover-border: 0 0% 89%;
-  --primary: 210 65% 28%;
-  --primary-foreground: 210 65% 98%;
-  --secondary: 0 0% 90%;
-  --secondary-foreground: 0 0% 9%;
-  --muted: 0 0% 93%;
-  --muted-foreground: 0 0% 35%;
-  --accent: 210 8% 92%;
-  --accent-foreground: 210 8% 9%;
+  /* Masters Green palette - Augusta National inspired */
+  --masters-green: 156 100% 20%;
+  --masters-green-soft: 156 25% 96%;
+  --masters-cream: 45 30% 97%;
+  --background: 150 8% 99%;
+  --foreground: 150 5% 9%;
+  --border: 150 3% 90%;
+  --card: 150 5% 98%;
+  --card-foreground: 150 5% 9%;
+  --card-border: 150 4% 94%;
+  --sidebar: 150 6% 96%;
+  --sidebar-foreground: 150 5% 9%;
+  --sidebar-border: 150 4% 91%;
+  --sidebar-primary: 156 65% 24%;
+  --sidebar-primary-foreground: 156 50% 98%;
+  --sidebar-accent: 150 5% 91%;
+  --sidebar-accent-foreground: 150 5% 9%;
+  --sidebar-ring: 156 65% 24%;
+  --popover: 150 4% 94%;
+  --popover-foreground: 150 5% 9%;
+  --popover-border: 150 3% 89%;
+  --primary: 156 65% 24%;
+  --primary-foreground: 156 50% 98%;
+  --secondary: 150 5% 90%;
+  --secondary-foreground: 150 5% 9%;
+  --muted: 150 4% 93%;
+  --muted-foreground: 150 4% 35%;
+  --accent: 150 6% 92%;
+  --accent-foreground: 150 6% 9%;
   --destructive: 0 72% 32%;
   --destructive-foreground: 0 72% 98%;
-  --input: 0 0% 75%;
-  --ring: 210 65% 28%;
-  --chart-1: 210 65% 28%;
-  --chart-2: 25 75% 35%;
-  --chart-3: 140 55% 30%;
-  --chart-4: 280 60% 32%;
-  --chart-5: 190 70% 28%;
+  --input: 150 4% 75%;
+  --ring: 156 65% 24%;
+  --chart-1: 156 65% 28%;
+  --chart-2: 45 65% 40%;
+  --chart-3: 156 45% 35%;
+  --chart-4: 180 50% 32%;
+  --chart-5: 120 50% 35%;
   --font-sans: Open Sans, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Menlo, monospace;
@@ -93,40 +97,44 @@
   --opaque-button-border-intensity: 9;
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
-  --background: 0 0% 7%;
-  --foreground: 0 0% 98%;
-  --border: 0 0% 16%;
-  --card: 0 0% 9%;
-  --card-foreground: 0 0% 98%;
-  --card-border: 0 0% 12%;
-  --sidebar: 0 0% 11%;
-  --sidebar-foreground: 0 0% 98%;
-  --sidebar-border: 0 0% 14%;
-  --sidebar-primary: 210 65% 28%;
-  --sidebar-primary-foreground: 210 65% 98%;
-  --sidebar-accent: 0 0% 14%;
-  --sidebar-accent-foreground: 0 0% 98%;
-  --sidebar-ring: 210 65% 28%;
-  --popover: 0 0% 13%;
-  --popover-foreground: 0 0% 98%;
-  --popover-border: 0 0% 16%;
-  --primary: 210 65% 28%;
-  --primary-foreground: 210 65% 98%;
-  --secondary: 0 0% 16%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 210 6% 15%;
-  --muted-foreground: 210 6% 70%;
-  --accent: 210 8% 14%;
-  --accent-foreground: 210 8% 98%;
-  --destructive: 0 72% 32%;
+  /* Masters Green palette - Augusta National inspired (dark mode) */
+  --masters-green: 156 80% 25%;
+  --masters-green-soft: 156 15% 12%;
+  --masters-cream: 45 10% 10%;
+  --background: 150 6% 7%;
+  --foreground: 150 3% 98%;
+  --border: 150 4% 16%;
+  --card: 150 4% 9%;
+  --card-foreground: 150 3% 98%;
+  --card-border: 150 4% 13%;
+  --sidebar: 150 5% 11%;
+  --sidebar-foreground: 150 3% 98%;
+  --sidebar-border: 150 4% 15%;
+  --sidebar-primary: 156 55% 35%;
+  --sidebar-primary-foreground: 156 50% 98%;
+  --sidebar-accent: 150 5% 16%;
+  --sidebar-accent-foreground: 150 3% 98%;
+  --sidebar-ring: 156 55% 35%;
+  --popover: 150 5% 13%;
+  --popover-foreground: 150 3% 98%;
+  --popover-border: 150 4% 17%;
+  --primary: 156 55% 35%;
+  --primary-foreground: 156 50% 98%;
+  --secondary: 150 5% 17%;
+  --secondary-foreground: 150 3% 98%;
+  --muted: 150 5% 16%;
+  --muted-foreground: 150 5% 70%;
+  --accent: 150 6% 15%;
+  --accent-foreground: 150 5% 98%;
+  --destructive: 0 72% 40%;
   --destructive-foreground: 0 72% 98%;
-  --input: 0 0% 30%;
-  --ring: 210 65% 28%;
-  --chart-1: 210 75% 75%;
-  --chart-2: 25 85% 72%;
-  --chart-3: 140 65% 70%;
-  --chart-4: 280 70% 75%;
-  --chart-5: 190 80% 72%;
+  --input: 150 4% 30%;
+  --ring: 156 55% 35%;
+  --chart-1: 156 65% 60%;
+  --chart-2: 45 75% 65%;
+  --chart-3: 156 50% 55%;
+  --chart-4: 180 60% 60%;
+  --chart-5: 120 60% 55%;
   --shadow-2xs: 0px 2px 0px 0px hsl(0 0% 0% / 0.00);
   --shadow-xs: 0px 2px 0px 0px hsl(0 0% 0% / 0.00);
   --shadow-sm: 0px 2px 0px 0px hsl(0 0% 0% / 0.00), 0px 1px 2px -1px hsl(0 0% 0% / 0.00);
@@ -171,7 +179,24 @@
   }
 
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply font-sans antialiased text-foreground;
+    background: 
+      radial-gradient(ellipse 120% 80% at 0% 0%, hsl(var(--masters-green) / 0.03) 0%, transparent 50%),
+      radial-gradient(ellipse 100% 60% at 100% 100%, hsl(var(--masters-cream) / 0.04) 0%, transparent 40%),
+      radial-gradient(ellipse 80% 50% at 50% 0%, hsl(var(--masters-green-soft) / 0.02) 0%, transparent 60%),
+      hsl(var(--background));
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+
+  .dark body,
+  body.dark {
+    background: 
+      radial-gradient(ellipse 120% 80% at 0% 0%, hsl(var(--masters-green) / 0.04) 0%, transparent 50%),
+      radial-gradient(ellipse 100% 60% at 100% 100%, hsl(var(--masters-cream) / 0.03) 0%, transparent 40%),
+      radial-gradient(ellipse 80% 50% at 50% 0%, hsl(var(--masters-green-soft) / 0.02) 0%, transparent 60%),
+      hsl(var(--background));
+    background-attachment: fixed;
   }
 }
 
