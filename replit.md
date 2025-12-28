@@ -36,13 +36,25 @@ Preferred communication style: Simple, everyday language.
 
 **Mock-First Architecture**: Services in `server/services/` abstract data access. Currently return mock data but are structured for easy migration to database queries. Each service function has TODO comments indicating where Supabase/database calls should go.
 
-**Gravity Well Engine**: Pure TypeScript utility in `shared/gravity.ts` computes NOW/NEXT/LATER states for the guest interface based on time proximity to itinerary blocks.
+**Gravity Well Engine**: Pure TypeScript utility in `shared/gravity.ts` computes NOW/NEXT/LATER states for the guest interface based on time proximity to itinerary blocks. Features:
+- Time-aware visibility windows per block type (tee times show 45min before, meals 30min, transport 60min)
+- Urgency levels: immediate, soon, upcoming, later
+- State sentence generation based on context (time of day, current activity, trip day)
+- Configurable per-user filtering by participant lists
+
+**Guest Command App** (`/guest`): Mobile-first Gravity Well interface with intentionally sparse design:
+- Primary state sentence as THE focus element
+- NOW section: Only shown when activity is active or imminent (large 4xl time display)
+- NEXT section: Exactly one upcoming item with time and location
+- LATER section: Collapsed by default, expandable to show remaining itinerary
+- Footer with minimal trip day progress (X / Y)
+- 60-second auto-refresh for real-time updates
 
 **Shared Types**: Domain types in `shared/domain.ts` define the business logic types (Trip, Guest, ItineraryBlock, etc.) separately from database schema types.
 
 **Two Interface Approach**:
-- Operator routes: `/`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`, `/merch`
-- Guest routes: `/guest` (mobile-first PWA design)
+- Operator routes: `/`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`
+- Guest routes: `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
 
 ### Project Structure
 ```
