@@ -1,0 +1,113 @@
+import { useLocation, Link } from "wouter";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarHeader,
+  SidebarFooter
+} from "@/components/ui/sidebar";
+import { 
+  LayoutDashboard, 
+  Calendar, 
+  CheckSquare, 
+  Package, 
+  Trophy, 
+  Shirt,
+  Users,
+  Settings,
+  Flag
+} from "lucide-react";
+
+const menuItems = [
+  {
+    title: "Dashboard",
+    url: "/",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Itinerary",
+    url: "/itinerary",
+    icon: Calendar,
+  },
+  {
+    title: "Guests",
+    url: "/guests",
+    icon: Users,
+  },
+  {
+    title: "Tasks",
+    url: "/tasks",
+    icon: CheckSquare,
+  },
+  {
+    title: "Shipping",
+    url: "/shipping",
+    icon: Package,
+  },
+  {
+    title: "Tournaments",
+    url: "/tournaments",
+    icon: Trophy,
+  },
+  {
+    title: "Merchandise",
+    url: "/merch",
+    icon: Shirt,
+  },
+];
+
+export function AppSidebar() {
+  const [location] = useLocation();
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="p-4">
+        <div className="flex items-center gap-3">
+          <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center">
+            <Flag className="h-4 w-4 text-primary-foreground" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-sm">Golf Ops</h2>
+            <p className="text-xs text-muted-foreground">Trip Coordinator</p>
+          </div>
+        </div>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>Operations</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {menuItems.map((item) => {
+                const isActive = location === item.url;
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton 
+                      asChild 
+                      isActive={isActive}
+                      data-testid={`nav-${item.title.toLowerCase()}`}
+                    >
+                      <Link href={item.url}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarFooter className="p-4">
+        <div className="text-xs text-muted-foreground">
+          Concierge-grade ops
+        </div>
+      </SidebarFooter>
+    </Sidebar>
+  );
+}
