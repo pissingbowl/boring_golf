@@ -42,7 +42,7 @@ Preferred communication style: Simple, everyday language.
 - State sentence generation based on context (time of day, current activity, trip day)
 - Configurable per-user filtering by participant lists
 
-**Guest Command App** (`/guest`): Mobile-first Gravity Well interface with intentionally sparse design:
+**Guest Command App**: Mobile-first Gravity Well interface with intentionally sparse design:
 - Primary state sentence as THE focus element
 - NOW section: Only shown when activity is active or imminent (large 4xl time display)
 - NEXT section: Exactly one upcoming item with time and location
@@ -50,11 +50,18 @@ Preferred communication style: Simple, everyday language.
 - Footer with minimal trip day progress (X / Y)
 - 60-second auto-refresh for real-time updates
 
+**Guest Routing**:
+- `/my-trips`: Shows trip cards for all user's trips
+- `/trip/:tripId`: Gravity Well view for specific trip with switch trip control
+- `/guest`: Legacy route (backwards compatible)
+
+**Pure Gravity Compute Function**: `computeGravityState` in `shared/gravity.ts` is the canonical implementation used by both server and client. The client re-exports from `client/src/lib/gravity/compute.ts`.
+
 **Shared Types**: Domain types in `shared/domain.ts` define the business logic types (Trip, Guest, ItineraryBlock, etc.) separately from database schema types.
 
 **Two Interface Approach**:
 - Operator routes: `/`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`
-- Guest routes: `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
+- Guest routes: `/my-trips`, `/trip/:tripId`, `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
 
 ### Project Structure
 ```
