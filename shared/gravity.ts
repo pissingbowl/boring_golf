@@ -219,6 +219,45 @@ export interface ComputeGravityWellOptions {
   userId?: string; // For participant filtering
 }
 
+export interface ComputeGravityStateOptions {
+  tripStartDate?: Date;
+  tripEndDate?: Date;
+  userId?: string;
+}
+
+/**
+ * Pure function to compute gravity state from itinerary items.
+ * This is the canonical implementation used by both server and client.
+ */
+export function computeGravityState(
+  items: ItineraryBlock[],
+  now: Date,
+  _timezone?: string,
+  _visibilityRules?: Record<string, VisibilityWindow>,
+  options?: ComputeGravityStateOptions
+): GravityWellState {
+  // Derive trip dates from items if not provided
+  const derivedDates = items.length > 0 
+    ? { 
+        start: new Date(Math.min(...items.map(i => i.startTime.getTime()))),
+        end: new Date(Math.max(...items.map(i => i.endTime.getTime())))
+      }
+    : { start: now, end: now };
+  
+  return computeGravityWell({
+    currentTime: now,
+    trip: {
+      startDate: options?.tripStartDate || derivedDates.start,
+      endDate: options?.tripEndDate || derivedDates.end,
+    },
+    itinerary: items,
+    userId: options?.userId,
+  });
+}
+
+/**
+ * Legacy function - delegates to computeGravityState
+ */
 export function computeGravityWell(options: ComputeGravityWellOptions): GravityWellState {
   const { trip, itinerary, userId } = options;
   const currentTime = options.currentTime || new Date();

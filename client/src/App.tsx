@@ -16,6 +16,8 @@ import Shipping from "@/pages/shipping";
 import Tournaments from "@/pages/tournaments";
 import Merch from "@/pages/merch";
 import GuestPage from "@/pages/guest";
+import MyTripsPage from "@/pages/my-trips";
+import TripPage from "@/pages/trip";
 
 function OperatorRouter() {
   return (
@@ -63,6 +65,8 @@ function App() {
         <TooltipProvider>
           <Switch>
             <Route path="/guest" component={GuestPage} />
+            <Route path="/my-trips" component={MyTripsPage} />
+            <Route path="/trip/:tripId" component={TripPage} />
             <Route component={OperatorLayout} />
           </Switch>
           <Toaster />

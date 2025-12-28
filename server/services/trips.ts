@@ -11,7 +11,7 @@ import type {
   GravityWellState,
   ItineraryBlock
 } from '@shared/domain';
-import { computeGravityWell } from '@shared/gravity';
+import { computeGravityState } from '@shared/gravity';
 import { 
   activeTrip, 
   allTrips, 
@@ -123,15 +123,18 @@ export async function getTripGravityState(
     endTime: new Date(block.endTime),
   }));
   
-  return computeGravityWell({
-    currentTime,
-    trip: {
-      startDate: new Date(trip.startDate),
-      endDate: new Date(trip.endDate),
-    },
-    itinerary: normalizedItinerary,
-    userId: memberId || undefined,
-  });
+  // Use the pure computeGravityState function
+  return computeGravityState(
+    normalizedItinerary,
+    currentTime || new Date(),
+    undefined, // timezone
+    undefined, // visibility rules (use defaults)
+    {
+      tripStartDate: new Date(trip.startDate),
+      tripEndDate: new Date(trip.endDate),
+      userId: memberId || undefined,
+    }
+  );
 }
 
 /**

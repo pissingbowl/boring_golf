@@ -6,12 +6,14 @@ import {
   Clock, 
   Navigation,
   ChevronDown,
-  HelpCircle
+  HelpCircle,
+  ArrowLeft
 } from "lucide-react";
 import type { GravityWellState, GravityItem } from "@shared/domain";
 import { format } from "date-fns";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useState } from "react";
+import { Link } from "wouter";
 
 interface GravityItemCardProps {
   item: GravityItem;
@@ -182,9 +184,10 @@ export function NowNextLater({ gravityState }: NowNextLaterProps) {
 interface GuestCommandAppProps {
   gravityState: GravityWellState;
   onHelpClick?: () => void;
+  switchTripHref?: string;
 }
 
-export function GuestCommandApp({ gravityState, onHelpClick }: GuestCommandAppProps) {
+export function GuestCommandApp({ gravityState, onHelpClick, switchTripHref }: GuestCommandAppProps) {
   const hasAction = gravityState.now?.actionRequired || gravityState.next?.actionRequired;
   
   return (
@@ -202,15 +205,27 @@ export function GuestCommandApp({ gravityState, onHelpClick }: GuestCommandAppPr
               {gravityState.stateSentence}
             </h1>
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon"
-            onClick={onHelpClick}
-            data-testid="button-help"
-            className="flex-shrink-0"
-          >
-            <HelpCircle className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-1 flex-shrink-0">
+            {switchTripHref && (
+              <Link href={switchTripHref}>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  data-testid="button-switch-trip"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+              </Link>
+            )}
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={onHelpClick}
+              data-testid="button-help"
+            >
+              <HelpCircle className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
       </header>
       
