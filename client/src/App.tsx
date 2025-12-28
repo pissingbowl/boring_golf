@@ -15,8 +15,9 @@ import Tasks from "@/pages/tasks";
 import Shipping from "@/pages/shipping";
 import Tournaments from "@/pages/tournaments";
 import Merch from "@/pages/merch";
+import GuestPage from "@/pages/guest";
 
-function Router() {
+function OperatorRouter() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
@@ -31,30 +32,39 @@ function Router() {
   );
 }
 
-function App() {
+function OperatorLayout() {
   const style = {
     "--sidebar-width": "16rem",
     "--sidebar-width-icon": "3rem",
   };
 
   return (
+    <SidebarProvider style={style as React.CSSProperties}>
+      <div className="flex h-screen w-full">
+        <AppSidebar />
+        <div className="flex flex-col flex-1 overflow-hidden">
+          <header className="flex items-center justify-between gap-4 px-4 py-2 border-b bg-background/95 backdrop-blur sticky top-0 z-40">
+            <SidebarTrigger data-testid="button-sidebar-toggle" />
+            <ThemeToggle />
+          </header>
+          <main className="flex-1 overflow-auto">
+            <OperatorRouter />
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}
+
+function App() {
+  return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TooltipProvider>
-          <SidebarProvider style={style as React.CSSProperties}>
-            <div className="flex h-screen w-full">
-              <AppSidebar />
-              <div className="flex flex-col flex-1 overflow-hidden">
-                <header className="flex items-center justify-between gap-4 px-4 py-2 border-b bg-background/95 backdrop-blur sticky top-0 z-40">
-                  <SidebarTrigger data-testid="button-sidebar-toggle" />
-                  <ThemeToggle />
-                </header>
-                <main className="flex-1 overflow-auto">
-                  <Router />
-                </main>
-              </div>
-            </div>
-          </SidebarProvider>
+          <Switch>
+            <Route path="/guest" component={GuestPage} />
+            <Route component={OperatorLayout} />
+          </Switch>
           <Toaster />
         </TooltipProvider>
       </ThemeProvider>

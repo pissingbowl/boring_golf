@@ -1,0 +1,448 @@
+// ============================================
+// BORING GOLF - Domain Types
+// Pure TypeScript interfaces for mock-first architecture
+// These will map directly to Supabase tables later
+// ============================================
+
+// ============================================
+// ENUMS
+// ============================================
+
+export type TripStatus = 'draft' | 'planning' | 'confirmed' | 'active' | 'completed' | 'cancelled';
+export type TripTier = 'ghost' | 'onsite' | 'signature';
+export type GuestRole = 'captain' | 'guest' | 'vip';
+export type RsvpStatus = 'pending' | 'confirmed' | 'declined';
+export type BlockType = 'tee_time' | 'meal' | 'transport' | 'lodging' | 'activity' | 'free_time';
+export type BlockStatus = 'upcoming' | 'boarding' | 'in_progress' | 'complete' | 'changed' | 'cancelled';
+export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'blocked';
+export type ShipmentStatus = 'invite_sent' | 'address_confirmed' | 'label_created' | 'in_transit' | 'delivered' | 'received' | 'issue';
+export type TournamentFormat = 'scramble' | 'best_ball' | 'match_play' | 'stableford' | 'skins' | 'ryder_cup';
+export type MerchStatus = 'collecting' | 'ordered' | 'shipped' | 'delivered' | 'staged';
+export type IssueStatus = 'open' | 'in_progress' | 'resolved';
+export type IssueSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+// NEW: Block firmness for Gravity Well
+export type BlockFirmness = 'locked' | 'soft' | 'open';
+
+// NEW: Guest archetypes from survey
+export type GuestArchetype = 
+  | 'the_planner'      // Wants to know everything in advance
+  | 'the_golfer'       // Here for the golf, rest is noise
+  | 'the_socializer'   // Here for the hang, golf is bonus
+  | 'the_competitor'   // Wants to win, tracks everything
+  | 'the_explorer'     // Interested in local experiences
+  | 'the_easy_going';  // Whatever the group wants
+
+// NEW: Bag types
+export type BagType = 'primary' | 'backup' | 'carry_on';
+export type BagStatus = 'at_home' | 'in_transit' | 'at_destination' | 'with_guest' | 'lost';
+
+// NEW: Expense categories
+export type ExpenseCategory = 'golf' | 'lodging' | 'food' | 'transport' | 'entertainment' | 'merch' | 'tips' | 'other';
+export type ExpenseSplitType = 'equal' | 'per_person' | 'custom' | 'paid';
+
+// ============================================
+// USER & PROFILE
+// ============================================
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  avatarUrl?: string;
+  surveyCompleted: boolean;
+  archetype?: GuestArchetype;
+  preferences: UserPreferences;
+  createdAt: Date;
+}
+
+export interface UserPreferences {
+  handicap?: number;
+  ghin?: string;
+  tshirtSize?: string;
+  hatSize?: string;
+  dietaryRestrictions?: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  preferredTeeTime?: 'early' | 'mid' | 'late';
+  drinkPreference?: string;
+}
+
+export interface SurveyResponse {
+  userId: string;
+  responses: Record<string, string | number | boolean>;
+  completedAt: Date;
+  computedArchetype: GuestArchetype;
+}
+
+// ============================================
+// TRIPS
+// ============================================
+
+export interface Trip {
+  id: string;
+  name: string;
+  theme?: string;
+  location: string;
+  startDate: Date;
+  endDate: Date;
+  tier: TripTier;
+  budget?: number;
+  status: TripStatus;
+  inviteCode: string;
+  heroImageUrl?: string;
+  createdAt: Date;
+}
+
+export interface TripWithDetails extends Trip {
+  members: TripMember[];
+  itinerary: ItineraryBlock[];
+  riskSummary: RiskSummary;
+}
+
+export interface RiskSummary {
+  totalRisks: number;
+  criticalCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  recentIssues: Issue[];
+  pendingTasks: number;
+  shipmentIssues: number;
+}
+
+// ============================================
+// TRIP MEMBERS (enhanced Guest)
+// ============================================
+
+export interface TripMember {
+  id: string;
+  tripId: string;
+  userId: string;
+  profile: UserProfile;
+  role: GuestRole;
+  rsvpStatus: RsvpStatus;
+  arrivalDate?: Date;
+  departureDate?: Date;
+  roomAssignment?: string;
+  teamId?: string;
+  travelItems: TravelItem[];
+  bags: Bag[];
+}
+
+// ============================================
+// ITINERARY
+// ============================================
+
+export interface ItineraryBlock {
+  id: string;
+  tripId: string;
+  type: BlockType;
+  title: string;
+  description?: string;
+  location?: string;
+  mapLink?: string;
+  startTime: Date;
+  endTime: Date;
+  bufferBefore: number;
+  bufferAfter: number;
+  status: BlockStatus;
+  firmness: BlockFirmness;
+  vendorId?: string;
+  confirmation?: string;
+  cost?: number;
+  notes?: string;
+  participants?: string[];
+  dependsOn?: string;
+  visibleToGuests: boolean;
+  requiresAction?: boolean;
+  actionLabel?: string;
+}
+
+// ============================================
+// TRAVEL & LOGISTICS
+// ============================================
+
+export interface TravelItem {
+  id: string;
+  tripMemberId: string;
+  type: 'flight' | 'rental_car' | 'shuttle' | 'rideshare' | 'train' | 'other';
+  direction: 'inbound' | 'outbound';
+  carrier?: string;
+  flightNumber?: string;
+  confirmationNumber?: string;
+  departureLocation: string;
+  arrivalLocation: string;
+  departureTime: Date;
+  arrivalTime: Date;
+  notes?: string;
+  needsPickup: boolean;
+  pickupAssigned?: boolean;
+  pickupAssignee?: string;
+}
+
+export interface Bag {
+  id: string;
+  tripMemberId: string;
+  type: BagType;
+  description: string;
+  carrier?: string;
+  trackingNumber?: string;
+  status: BagStatus;
+  lastLocation?: string;
+  lastUpdated?: Date;
+  contents?: string[];
+  value?: number;
+}
+
+export interface Shipment {
+  id: string;
+  tripId: string;
+  guestId: string;
+  carrier?: string;
+  trackingNumber?: string;
+  shipTo: string;
+  eta?: Date;
+  status: ShipmentStatus;
+  itemDescription?: string;
+  issues?: string;
+}
+
+// ============================================
+// EXPENSES
+// ============================================
+
+export interface Expense {
+  id: string;
+  tripId: string;
+  title: string;
+  description?: string;
+  category: ExpenseCategory;
+  amount: number;
+  paidBy: string;
+  splitType: ExpenseSplitType;
+  splitAmong?: string[];
+  customSplits?: Record<string, number>;
+  receiptUrl?: string;
+  vendorName?: string;
+  date: Date;
+  settled: boolean;
+  createdAt: Date;
+}
+
+export interface MemberBalance {
+  memberId: string;
+  memberName: string;
+  paid: number;
+  owes: number;
+  balance: number;
+}
+
+export interface ExpenseSummary {
+  tripId: string;
+  totalExpenses: number;
+  byCategory: Record<ExpenseCategory, number>;
+  memberBalances: MemberBalance[];
+  unsettledAmount: number;
+}
+
+// ============================================
+// TOURNAMENTS & SCORING
+// ============================================
+
+export interface Tournament {
+  id: string;
+  tripId: string;
+  name: string;
+  format: TournamentFormat;
+  rules?: string;
+  handicapMethod?: string;
+  prizePool?: number;
+  isActive: boolean;
+}
+
+export interface Team {
+  id: string;
+  tournamentId: string;
+  name: string;
+  color?: string;
+  memberIds: string[];
+}
+
+export interface Round {
+  id: string;
+  tournamentId: string;
+  name: string;
+  courseName?: string;
+  courseRating?: number;
+  slopeRating?: number;
+  parByHole?: number[];
+  date?: Date;
+  isComplete: boolean;
+}
+
+export interface Score {
+  id: string;
+  roundId: string;
+  guestId: string;
+  teamId?: string;
+  holeScores: number[];
+  totalStrokes: number;
+  netScore?: number;
+  points?: number;
+  confirmed: boolean;
+  submittedAt?: Date;
+  syncedAt?: Date;
+}
+
+export interface Leaderboard {
+  tournamentId: string;
+  format: TournamentFormat;
+  entries: LeaderboardEntry[];
+  lastUpdated: Date;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  previousRank?: number;
+  entityId: string;
+  entityName: string;
+  isTeam: boolean;
+  totalScore: number;
+  netScore?: number;
+  roundScores: number[];
+  thru: number;
+  today?: number;
+}
+
+// ============================================
+// MERCH
+// ============================================
+
+export interface MerchOrder {
+  id: string;
+  tripId: string;
+  designName: string;
+  items: MerchItem[];
+  sizeRuns: Record<string, number>;
+  status: MerchStatus;
+  deadline?: Date;
+  cost?: number;
+  notes?: string;
+}
+
+export interface MerchItem {
+  id: string;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  basePrice: number;
+  sizes: string[];
+  required: boolean;
+}
+
+export interface GuestMerchSelection {
+  id: string;
+  merchOrderId: string;
+  guestId: string;
+  selections: Record<string, string>;
+  submittedAt?: Date;
+}
+
+// ============================================
+// ISSUES & TASKS
+// ============================================
+
+export interface Issue {
+  id: string;
+  tripId: string;
+  guestId?: string;
+  title: string;
+  description?: string;
+  severity: IssueSeverity;
+  status: IssueStatus;
+  owner?: string;
+  playbook?: string;
+  resolution?: string;
+  createdAt: Date;
+  resolvedAt?: Date;
+}
+
+export interface Task {
+  id: string;
+  tripId: string;
+  title: string;
+  description?: string;
+  owner?: string;
+  dueDate?: Date;
+  status: TaskStatus;
+  priority: number;
+  checklist?: TaskChecklistItem[];
+  dependsOn?: string;
+}
+
+export interface TaskChecklistItem {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+// ============================================
+// ANNOUNCEMENTS
+// ============================================
+
+export interface Announcement {
+  id: string;
+  tripId: string;
+  message: string;
+  createdAt: Date;
+  sentBy?: string;
+}
+
+// ============================================
+// GRAVITY WELL TYPES
+// ============================================
+
+export interface GravityWellState {
+  stateSentence: string;
+  now: GravityItem | null;
+  next: GravityItem | null;
+  later: GravityItem[];
+  currentTime: Date;
+  tripDay: number;
+  totalDays: number;
+}
+
+export interface GravityItem {
+  block: ItineraryBlock;
+  displayTime: string;
+  displayDate?: string;
+  timeUntil: string;
+  urgency: 'immediate' | 'soon' | 'upcoming' | 'later';
+  actionRequired: boolean;
+}
+
+export interface VisibilityWindow {
+  showAsNowMinutesBefore: number;
+  showAsNextMinutesBefore: number;
+  hideAfterComplete: boolean;
+}
+
+// ============================================
+// API RESPONSE TYPES
+// ============================================
+
+export interface ApiResponse<T> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
