@@ -14,7 +14,7 @@ import {
   getGamesByTrip, createGame, updateGame, deleteGame,
   getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
   getSettlementsByTrip, createSettlement, getPaymentMethods,
-  getGroupsByGame, validateGameReadiness
+  getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness
 } from "./mocks";
 
 const settlementSchema = z.object({
@@ -338,6 +338,52 @@ export async function registerRoutes(
       res.json(groups);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch groups" });
+    }
+  });
+
+  // Get all groups for a trip
+  app.get("/api/trips/:tripId/groups", async (req, res) => {
+    try {
+      const groups = getGroupsByTrip(req.params.tripId);
+      res.json(groups);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch groups" });
+    }
+  });
+
+  // Update a group (scorekeeper assignment, customization)
+  const groupUpdateSchema = z.object({
+    scorekeeperId: z.string().optional(),
+    displayName: z.string().max(50).optional(),
+    iconType: z.enum(['emoji', 'lucide', 'custom']).optional(),
+    iconValue: z.string().max(100).optional(),
+  });
+
+  app.patch("/api/groups/:groupId", async (req, res) => {
+    try {
+      const parsed = groupUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid group update data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+
+      const { scorekeeperId, displayName, iconType, iconValue } = parsed.data;
+      const updates: Record<string, unknown> = {};
+      
+      if (scorekeeperId !== undefined) updates.scorekeeperId = scorekeeperId;
+      if (displayName !== undefined) updates.displayName = displayName;
+      if (iconType !== undefined) updates.iconType = iconType;
+      if (iconValue !== undefined) updates.iconValue = iconValue;
+      
+      const group = updateGroup(req.params.groupId, updates);
+      if (!group) {
+        return res.status(404).json({ error: "Group not found" });
+      }
+      res.json(group);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update group" });
     }
   });
 

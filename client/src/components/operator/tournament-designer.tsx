@@ -45,7 +45,22 @@ import {
   Check,
   Trash2,
   ClipboardList,
-  AlertTriangle
+  AlertTriangle,
+  UserCheck,
+  Pencil,
+  Waves,
+  Crown,
+  Flame,
+  Zap,
+  Star as StarIcon,
+  Heart,
+  Flag,
+  Shield,
+  Anchor,
+  Compass,
+  Mountain,
+  Trees,
+  type LucideIcon
 } from "lucide-react";
 import {
   AlertDialog,
@@ -68,8 +83,35 @@ import type {
   SideGameStyle,
   AnyGameStyle,
   GameDefinition,
-  GameReadiness
+  GameReadiness,
+  GolfGroup,
+  GroupIconType
 } from "@shared/domain";
+
+// Available icons for group customization
+const GROUP_ICONS: { value: string; icon: LucideIcon; label: string }[] = [
+  { value: 'Target', icon: Target, label: 'Target' },
+  { value: 'Trophy', icon: Trophy, label: 'Trophy' },
+  { value: 'Waves', icon: Waves, label: 'Waves' },
+  { value: 'Crown', icon: Crown, label: 'Crown' },
+  { value: 'Flame', icon: Flame, label: 'Flame' },
+  { value: 'Zap', icon: Zap, label: 'Lightning' },
+  { value: 'Star', icon: StarIcon, label: 'Star' },
+  { value: 'Heart', icon: Heart, label: 'Heart' },
+  { value: 'Flag', icon: Flag, label: 'Flag' },
+  { value: 'Shield', icon: Shield, label: 'Shield' },
+  { value: 'Anchor', icon: Anchor, label: 'Anchor' },
+  { value: 'Compass', icon: Compass, label: 'Compass' },
+  { value: 'Mountain', icon: Mountain, label: 'Mountain' },
+  { value: 'Trees', icon: Trees, label: 'Forest' },
+  { value: 'DollarSign', icon: DollarSign, label: 'Money' },
+];
+
+// Icon lookup helper
+function getGroupIcon(iconValue?: string): LucideIcon {
+  const found = GROUP_ICONS.find(i => i.value === iconValue);
+  return found?.icon || Users;
+}
 
 // Category configurations with icons and descriptions
 const CATEGORY_CONFIG: Record<GameCategory, {
@@ -654,7 +696,263 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
         {game.rules && (
           <p className="text-xs text-muted-foreground border-t pt-3">{game.rules}</p>
         )}
+
+        {/* Manage Groups Button */}
+        <div className="border-t pt-3">
+          <GroupManager gameId={game.id} gameName={game.name} members={members} />
+        </div>
       </CardContent>
     </Card>
+  );
+}
+
+// ============================================
+// GROUP MANAGER
+// Allows trip captain to assign scorekeepers and
+// scorekeepers to customize their groups
+// ============================================
+
+interface GroupManagerProps {
+  gameId: string;
+  gameName: string;
+  members: TripMember[];
+}
+
+export function GroupManager({ gameId, gameName, members }: GroupManagerProps) {
+  const [open, setOpen] = useState(false);
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [editDisplayName, setEditDisplayName] = useState("");
+  const [editIconValue, setEditIconValue] = useState("");
+
+  const { data: groups = [], isLoading, refetch } = useQuery<GolfGroup[]>({
+    queryKey: ["/api/games", gameId, "groups"],
+    enabled: open,
+  });
+
+  const updateGroupMutation = useMutation({
+    mutationFn: async ({ groupId, updates }: { groupId: string; updates: Partial<GolfGroup> }) => {
+      const response = await apiRequest("PATCH", `/api/groups/${groupId}`, updates);
+      return response.json() as Promise<GolfGroup>;
+    },
+    onSuccess: () => {
+      refetch();
+      setEditingGroupId(null);
+    },
+    onError: (error) => {
+      console.error('Failed to update group:', error);
+    },
+  });
+
+  const handleAssignScorekeeper = (groupId: string, scorekeeperId: string) => {
+    updateGroupMutation.mutate({
+      groupId,
+      updates: { scorekeeperId: scorekeeperId || undefined },
+    });
+  };
+
+  const handleStartEditing = (group: GolfGroup) => {
+    setEditingGroupId(group.id);
+    setEditDisplayName(group.displayName || "");
+    setEditIconValue(group.iconValue || "");
+  };
+
+  const handleSaveCustomization = (groupId: string) => {
+    updateGroupMutation.mutate({
+      groupId,
+      updates: {
+        displayName: editDisplayName || undefined,
+        iconType: editIconValue ? 'lucide' as GroupIconType : undefined,
+        iconValue: editIconValue || undefined,
+      },
+    });
+  };
+
+  const getMemberName = (memberId: string) => {
+    const member = members.find(m => m.id === memberId);
+    return member?.profile?.name || "Unknown";
+  };
+
+  const getGroupMembers = (group: GolfGroup) => {
+    return group.memberIds.map(id => members.find(m => m.id === id)).filter(Boolean) as TripMember[];
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="w-full" data-testid={`button-manage-groups-${gameId}`}>
+          <Users className="h-4 w-4 mr-2" />
+          Manage Groups
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Users className="h-5 w-5" />
+            Manage Groups - {gameName}
+          </DialogTitle>
+          <DialogDescription>
+            Assign scorekeepers to each group. Scorekeepers can name their group and choose an icon.
+          </DialogDescription>
+        </DialogHeader>
+
+        <ScrollArea className="flex-1 pr-4">
+          {isLoading ? (
+            <div className="space-y-4">
+              <div className="h-32 bg-muted animate-pulse rounded-lg" />
+              <div className="h-32 bg-muted animate-pulse rounded-lg" />
+            </div>
+          ) : groups.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
+              <p>No groups created for this game yet.</p>
+              <p className="text-sm mt-1">Create groups to assign scorekeepers.</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {groups.map(group => {
+                const GroupIcon = getGroupIcon(group.iconValue);
+                const groupMembers = getGroupMembers(group);
+                const isEditing = editingGroupId === group.id;
+
+                return (
+                  <Card key={group.id} data-testid={`card-group-${group.id}`}>
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-md bg-primary/10 flex items-center justify-center">
+                            <GroupIcon className="h-5 w-5 text-primary" />
+                          </div>
+                          <div>
+                            <CardTitle className="text-base">
+                              {group.displayName || group.name || `Group ${group.id}`}
+                            </CardTitle>
+                            <p className="text-xs text-muted-foreground">
+                              {group.teeTime && `${group.teeTime} · `}
+                              {groupMembers.length} player{groupMembers.length !== 1 ? "s" : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => isEditing ? setEditingGroupId(null) : handleStartEditing(group)}
+                          data-testid={`button-edit-group-${group.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Group Members */}
+                      <div className="flex flex-wrap gap-1.5">
+                        {groupMembers.map(member => (
+                          <Badge 
+                            key={member.id} 
+                            variant={member.id === group.scorekeeperId ? "default" : "outline"}
+                            className="text-xs"
+                          >
+                            {member.id === group.scorekeeperId && (
+                              <UserCheck className="h-3 w-3 mr-1" />
+                            )}
+                            {member.profile?.name}
+                          </Badge>
+                        ))}
+                      </div>
+
+                      {/* Scorekeeper Assignment */}
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium flex items-center gap-2">
+                          <UserCheck className="h-4 w-4" />
+                          Assign Scorekeeper
+                        </label>
+                        <Select
+                          value={group.scorekeeperId || "none"}
+                          onValueChange={(value) => handleAssignScorekeeper(group.id, value === "none" ? "" : value)}
+                        >
+                          <SelectTrigger data-testid={`select-scorekeeper-${group.id}`}>
+                            <SelectValue placeholder="Select scorekeeper..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No scorekeeper</SelectItem>
+                            {groupMembers.map(member => (
+                              <SelectItem key={member.id} value={member.id}>
+                                {member.profile?.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Customization (shown when editing) */}
+                      {isEditing && (
+                        <div className="space-y-4 border-t pt-4 mt-4">
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Group Name</label>
+                            <Input
+                              value={editDisplayName}
+                              onChange={(e) => setEditDisplayName(e.target.value)}
+                              placeholder="Enter a fun group name..."
+                              data-testid={`input-group-name-${group.id}`}
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium">Choose Icon</label>
+                            <div className="grid grid-cols-5 gap-2">
+                              {GROUP_ICONS.map(iconOption => {
+                                const IconComponent = iconOption.icon;
+                                const isSelected = editIconValue === iconOption.value;
+                                return (
+                                  <Button
+                                    key={iconOption.value}
+                                    type="button"
+                                    variant={isSelected ? "default" : "outline"}
+                                    size="icon"
+                                    onClick={() => setEditIconValue(iconOption.value)}
+                                    title={iconOption.label}
+                                    data-testid={`button-icon-${iconOption.value}-${group.id}`}
+                                  >
+                                    <IconComponent className="h-4 w-4" />
+                                  </Button>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <div className="flex gap-2 justify-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setEditingGroupId(null)}
+                              data-testid={`button-cancel-edit-${group.id}`}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => handleSaveCustomization(group.id)}
+                              disabled={updateGroupMutation.isPending}
+                              data-testid={`button-save-group-${group.id}`}
+                            >
+                              {updateGroupMutation.isPending ? "Saving..." : "Save"}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
+
+        <div className="border-t pt-4 flex justify-end">
+          <Button variant="outline" onClick={() => setOpen(false)} data-testid="button-close-groups">
+            Close
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
