@@ -48,6 +48,60 @@ const GOLF_DESTINATIONS = [
   "Naples, FL",
 ];
 
+const LODGING_BY_LOCATION: Record<string, string[]> = {
+  "Pinehurst, NC": [
+    "The Carolina Hotel",
+    "The Holly Inn",
+    "The Manor Inn",
+    "Pinehurst Condos",
+  ],
+  "Scottsdale, AZ": [
+    "The Phoenician",
+    "Fairmont Scottsdale Princess",
+    "The Boulders Resort",
+    "We-Ko-Pa Resort",
+    "Talking Stick Resort",
+  ],
+  "Pebble Beach, CA": [
+    "The Lodge at Pebble Beach",
+    "The Inn at Spanish Bay",
+    "Casa Palmero",
+  ],
+  "Bandon, OR": [
+    "Bandon Dunes Lodge",
+    "The Inn at Bandon Dunes",
+    "Chrome Lake House",
+  ],
+  "Kiawah Island, SC": [
+    "The Sanctuary at Kiawah",
+    "Kiawah Island Golf Resort Villas",
+  ],
+  "Palm Springs, CA": [
+    "La Quinta Resort & Club",
+    "JW Marriott Desert Springs",
+    "Omni Rancho Las Palmas",
+  ],
+  "St. Andrews, Scotland": [
+    "Old Course Hotel",
+    "Rusacks St Andrews",
+    "Hamilton Grand",
+  ],
+  "Myrtle Beach, SC": [
+    "Grande Dunes Resort",
+    "Marina Inn at Grande Dunes",
+    "Marriott Myrtle Beach Resort",
+  ],
+  "Austin, TX": [
+    "Omni Barton Creek Resort",
+    "Horseshoe Bay Resort",
+  ],
+  "Las Vegas, NV": [
+    "Wynn Las Vegas",
+    "Encore at Wynn",
+    "Red Rock Casino Resort",
+  ],
+};
+
 function generateTripName(month: string, startDay: string, nights: string): string {
   const monthIndex = MONTHS.indexOf(month);
   if (monthIndex === -1 || !startDay || !nights) return "";
@@ -76,6 +130,8 @@ export default function TripDesigner() {
   const [isAnimating, setIsAnimating] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filteredDestinations, setFilteredDestinations] = useState<string[]>([]);
+  const [lodgingIsOther, setLodgingIsOther] = useState(false);
+  const [customLodging, setCustomLodging] = useState("");
   const locationInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   
@@ -127,7 +183,9 @@ export default function TripDesigner() {
   };
 
   const selectDestination = (destination: string) => {
-    setTripData((prev) => ({ ...prev, location: destination }));
+    setTripData((prev) => ({ ...prev, location: destination, lodging: "" }));
+    setLodgingIsOther(false);
+    setCustomLodging("");
     setShowSuggestions(false);
   };
 
@@ -514,6 +572,9 @@ export default function TripDesigner() {
         );
 
       case 3:
+        const knownLodgings = LODGING_BY_LOCATION[tripData.location] || [];
+        const hasKnownLodgings = knownLodgings.length > 0;
+        
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -535,24 +596,96 @@ export default function TripDesigner() {
                   color: "var(--bg-muted)",
                 }}
               >
-                Hotel, resort, or rental property
+                {hasKnownLodgings 
+                  ? `Popular options in ${tripData.location}`
+                  : "Hotel, resort, or rental property"
+                }
               </p>
             </div>
-            <Input
-              type="text"
-              placeholder="The Carolina Hotel"
-              value={tripData.lodging}
-              onChange={(e) => updateField("lodging", e.target.value)}
-              onKeyDown={handleKeyDown}
-              autoFocus
-              data-testid="input-lodging"
-              className="text-center text-lg"
-              style={{
-                fontFamily: "var(--font-sans)",
-                padding: "14px 16px",
-                fontSize: "1.125rem",
-              }}
-            />
+            
+            {hasKnownLodgings ? (
+              <div className="space-y-4">
+                <select
+                  value={lodgingIsOther ? "__other__" : tripData.lodging}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value === "__other__") {
+                      setLodgingIsOther(true);
+                      updateField("lodging", customLodging);
+                    } else {
+                      setLodgingIsOther(false);
+                      setCustomLodging("");
+                      updateField("lodging", value);
+                    }
+                  }}
+                  data-testid="select-lodging"
+                  style={{
+                    width: "100%",
+                    padding: "14px 18px",
+                    fontSize: "1rem",
+                    fontFamily: "var(--font-sans)",
+                    border: tripData.lodging || lodgingIsOther
+                      ? "2px solid var(--bg-accent)"
+                      : "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius-md)",
+                    background: tripData.lodging || lodgingIsOther
+                      ? "rgba(201, 162, 39, 0.1)"
+                      : "var(--bg-white)",
+                    color: tripData.lodging || lodgingIsOther ? "var(--bg-primary)" : "var(--bg-muted)",
+                    cursor: "pointer",
+                    appearance: "none",
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "right 14px center",
+                  }}
+                >
+                  <option value="">Select lodging...</option>
+                  {knownLodgings.map((lodge) => (
+                    <option key={lodge} value={lodge}>
+                      {lodge}
+                    </option>
+                  ))}
+                  <option value="__other__">Other</option>
+                </select>
+                
+                {lodgingIsOther && (
+                  <Input
+                    type="text"
+                    placeholder="Enter lodging name"
+                    value={customLodging}
+                    onChange={(e) => {
+                      setCustomLodging(e.target.value);
+                      updateField("lodging", e.target.value);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    autoFocus
+                    data-testid="input-custom-lodging"
+                    className="text-center text-lg"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      padding: "14px 16px",
+                      fontSize: "1.125rem",
+                    }}
+                  />
+                )}
+              </div>
+            ) : (
+              <Input
+                type="text"
+                placeholder="The Carolina Hotel"
+                value={tripData.lodging}
+                onChange={(e) => updateField("lodging", e.target.value)}
+                onKeyDown={handleKeyDown}
+                autoFocus
+                data-testid="input-lodging"
+                className="text-center text-lg"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  padding: "14px 16px",
+                  fontSize: "1.125rem",
+                }}
+              />
+            )}
           </div>
         );
 
