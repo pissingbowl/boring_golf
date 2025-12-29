@@ -1,4 +1,4 @@
-import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry } from '@shared/domain';
+import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry, GameDefinition } from '@shared/domain';
 
 // Helper to get dates relative to "now" for realistic demo
 function getRelativeDate(daysFromNow: number, hours = 0, minutes = 0): Date {
@@ -209,4 +209,89 @@ export function getRoundsByTournament(tournamentId: string): Round[] {
 
 export function getScoresByRound(roundId: string): Score[] {
   return mockScores.filter(s => s.roundId === roundId);
+}
+
+// ============================================
+// GAMES (Extended Tournament Designer)
+// ============================================
+
+export const mockGames: GameDefinition[] = [
+  {
+    id: 'game-001',
+    tripId: 'trip-001',
+    name: 'Day 1 Skins',
+    category: 'side_game',
+    style: 'skins',
+    description: 'Classic skins game with carryovers',
+    rules: 'Tie on a hole carries value to next. All ties push to final hole.',
+    handicapMethod: 'percentage_80',
+    playerIds: ['member-001', 'member-002', 'member-003', 'member-004', 'member-005', 'member-006'],
+    buyIn: 20,
+    prizePool: 120,
+    linkedRoundIds: ['round-001'],
+    isActive: true,
+    createdAt: getRelativeDate(-1, 10, 0),
+  },
+  {
+    id: 'game-002',
+    tripId: 'trip-001',
+    name: 'CTP Challenge',
+    category: 'side_game',
+    style: 'closest_to_pin',
+    description: 'Closest to pin on all par 3s',
+    rules: 'Holes 6, 8, 13, 15. One winner per hole. Ties split.',
+    handicapMethod: 'none',
+    playerIds: ['member-001', 'member-002', 'member-003', 'member-004', 'member-005', 'member-006'],
+    buyIn: 10,
+    prizePool: 60,
+    isActive: true,
+    createdAt: getRelativeDate(-1, 10, 0),
+  },
+  {
+    id: 'game-003',
+    tripId: 'trip-001',
+    name: 'Nassau Match',
+    category: 'game',
+    style: 'nassau',
+    description: 'Classic Nassau format',
+    rules: 'Front 9, Back 9, and Total. Automatic 2-down press.',
+    handicapMethod: 'full',
+    playerIds: ['member-001', 'member-004'],
+    buyIn: 50,
+    isActive: true,
+    createdAt: getRelativeDate(-1, 9, 0),
+  },
+];
+
+// In-memory store for new games (for demo purposes)
+let gamesStore = [...mockGames];
+
+export function getGamesByTrip(tripId: string): GameDefinition[] {
+  return gamesStore.filter(g => g.tripId === tripId);
+}
+
+export function createGame(tripId: string, gameData: Omit<GameDefinition, 'id' | 'tripId' | 'isActive' | 'createdAt'>): GameDefinition {
+  const newGame: GameDefinition = {
+    ...gameData,
+    id: `game-${Date.now()}`,
+    tripId,
+    isActive: true,
+    createdAt: new Date(),
+  };
+  gamesStore.push(newGame);
+  return newGame;
+}
+
+export function updateGame(gameId: string, updates: Partial<GameDefinition>): GameDefinition | null {
+  const index = gamesStore.findIndex(g => g.id === gameId);
+  if (index === -1) return null;
+  gamesStore[index] = { ...gamesStore[index], ...updates };
+  return gamesStore[index];
+}
+
+export function deleteGame(gameId: string): boolean {
+  const index = gamesStore.findIndex(g => g.id === gameId);
+  if (index === -1) return false;
+  gamesStore.splice(index, 1);
+  return true;
 }

@@ -17,6 +17,17 @@ export type BlockStatus = 'upcoming' | 'boarding' | 'in_progress' | 'complete' |
 export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'blocked';
 export type ShipmentStatus = 'invite_sent' | 'address_confirmed' | 'label_created' | 'in_transit' | 'delivered' | 'received' | 'issue';
 export type TournamentFormat = 'scramble' | 'best_ball' | 'match_play' | 'stableford' | 'skins' | 'ryder_cup';
+
+// Game category determines the scope and structure
+export type GameCategory = 'tournament' | 'game' | 'side_game';
+
+// Game styles available per category
+export type TournamentStyle = 'ryder_cup' | 'stroke_play' | 'match_play' | 'scramble_tournament';
+export type GameStyle = 'scramble' | 'best_ball' | 'alternate_shot' | 'shamble' | 'stableford' | 'nassau';
+export type SideGameStyle = 'skins' | 'closest_to_pin' | 'long_drive' | 'wolf' | 'bingo_bango_bongo' | 'snake';
+
+// Union type for all game styles
+export type AnyGameStyle = TournamentStyle | GameStyle | SideGameStyle;
 export type MerchStatus = 'collecting' | 'ordered' | 'shipped' | 'delivered' | 'staged';
 export type IssueStatus = 'open' | 'in_progress' | 'resolved';
 export type IssueSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -260,6 +271,25 @@ export interface Tournament {
   handicapMethod?: string;
   prizePool?: number;
   isActive: boolean;
+}
+
+// Extended game definition for the tournament designer
+export interface GameDefinition {
+  id: string;
+  tripId: string;
+  name: string;
+  category: GameCategory;
+  style: AnyGameStyle;
+  description?: string;
+  rules?: string;
+  handicapMethod?: 'full' | 'percentage_80' | 'percentage_90' | 'none';
+  playerIds: string[];
+  teamIds?: string[];
+  prizePool?: number;
+  buyIn?: number;
+  linkedRoundIds?: string[];
+  isActive: boolean;
+  createdAt: Date;
 }
 
 export interface Team {

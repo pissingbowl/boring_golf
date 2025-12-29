@@ -12,11 +12,14 @@ import {
   Pause,
   TrendingUp,
   TrendingDown,
-  Minus
+  Minus,
+  Target,
+  Sparkles
 } from "lucide-react";
 import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import type { Tournament, Team, Leaderboard, LeaderboardEntry, Trip, TripMember } from "@shared/domain";
+import type { Tournament, Team, Leaderboard, LeaderboardEntry, Trip, TripMember, GameDefinition } from "@shared/domain";
+import { TournamentDesigner, GameCard } from "@/components/operator/tournament-designer";
 
 const TRIP_ID = "trip-001";
 
@@ -262,8 +265,16 @@ function TournamentsSkeleton() {
   );
 }
 
+// Category icon mapping for games list
+const CATEGORY_ICONS: Record<string, typeof Trophy> = {
+  tournament: Trophy,
+  game: Target,
+  side_game: Sparkles,
+};
+
 export default function Tournaments() {
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"tournaments" | "games">("games");
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID]
@@ -271,6 +282,10 @@ export default function Tournaments() {
 
   const { data: tournaments = [], isLoading: tournamentsLoading } = useQuery<Tournament[]>({
     queryKey: ["/api/trips", TRIP_ID, "tournaments"]
+  });
+
+  const { data: games = [], isLoading: gamesLoading } = useQuery<GameDefinition[]>({
+    queryKey: ["/api/trips", TRIP_ID, "games"]
   });
 
   const { data: members = [] } = useQuery<TripMember[]>({
@@ -298,60 +313,141 @@ export default function Tournaments() {
     }
   });
 
-  if (tripLoading || tournamentsLoading) {
+  if (tripLoading || tournamentsLoading || gamesLoading) {
     return <TournamentsSkeleton />;
   }
 
   const selectedTournament = tournaments.find(t => t.id === activeTournamentId);
 
+  // Group games by category
+  const tournamentGames = games.filter(g => g.category === 'tournament');
+  const regularGames = games.filter(g => g.category === 'game');
+  const sideGames = games.filter(g => g.category === 'side_game');
+
   return (
     <div className="p-6" data-testid="tournaments-container">
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tournaments</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Tournaments & Games</h1>
           <p className="text-muted-foreground">
-            {trip?.name} - {tournaments.length} tournament{tournaments.length !== 1 ? "s" : ""} configured
+            {trip?.name} - {tournaments.length + games.length} competition{(tournaments.length + games.length) !== 1 ? "s" : ""} configured
           </p>
         </div>
+        <TournamentDesigner tripId={TRIP_ID} members={members} />
       </div>
 
-      {tournaments.length > 0 ? (
-        <Tabs value={activeTournamentId || undefined} onValueChange={setSelectedTournamentId}>
-          <TabsList className="mb-6">
-            {tournaments.map(t => (
-              <TabsTrigger key={t.id} value={t.id} data-testid={`tab-tournament-${t.id}`}>
-                {t.name}
-                {t.isActive && <span className="ml-2 h-2 w-2 rounded-full bg-green-500" />}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "tournaments" | "games")}>
+        <TabsList className="mb-6">
+          <TabsTrigger value="games" data-testid="tab-games">
+            Games & Side Games ({games.length})
+          </TabsTrigger>
+          <TabsTrigger value="tournaments" data-testid="tab-tournaments">
+            Tournaments ({tournaments.length})
+          </TabsTrigger>
+        </TabsList>
 
-          {selectedTournament && (
-            <TabsContent value={selectedTournament.id}>
-              <TournamentCard
-                tournament={selectedTournament}
-                teams={teams}
-                members={members}
-                leaderboard={leaderboard}
-                onToggleActive={() => 
-                  updateTournamentMutation.mutate({
-                    id: selectedTournament.id,
-                    updates: { isActive: !selectedTournament.isActive }
-                  })
-                }
-              />
-            </TabsContent>
+        <TabsContent value="games" className="space-y-8">
+          {/* Side Games Section */}
+          {sideGames.length > 0 && (
+            <div>
+              <h2 className="text-lg font-medium flex items-center gap-2 mb-4">
+                <Sparkles className="h-5 w-5 text-amber-500" />
+                Side Games ({sideGames.length})
+              </h2>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {sideGames.map(game => (
+                  <GameCard key={game.id} game={game} members={members} />
+                ))}
+              </div>
+            </div>
           )}
-        </Tabs>
-      ) : (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Trophy className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <h3 className="font-medium mb-1">No tournaments yet</h3>
-            <p className="text-sm text-muted-foreground">This trip has no tournaments configured</p>
-          </CardContent>
-        </Card>
-      )}
+
+          {/* Regular Games Section */}
+          {regularGames.length > 0 && (
+            <div>
+              <h2 className="text-lg font-medium flex items-center gap-2 mb-4">
+                <Target className="h-5 w-5 text-blue-500" />
+                Games ({regularGames.length})
+              </h2>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {regularGames.map(game => (
+                  <GameCard key={game.id} game={game} members={members} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tournament-style Games */}
+          {tournamentGames.length > 0 && (
+            <div>
+              <h2 className="text-lg font-medium flex items-center gap-2 mb-4">
+                <Trophy className="h-5 w-5 text-green-600" />
+                Tournament-Style Games ({tournamentGames.length})
+              </h2>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tournamentGames.map(game => (
+                  <GameCard key={game.id} game={game} members={members} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {games.length === 0 && (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <Target className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                <h3 className="font-medium mb-1">No games yet</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Create a game, side game, or tournament to get started
+                </p>
+                <TournamentDesigner tripId={TRIP_ID} members={members} />
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="tournaments">
+          {tournaments.length > 0 ? (
+            <Tabs value={activeTournamentId || undefined} onValueChange={setSelectedTournamentId}>
+              <TabsList className="mb-6">
+                {tournaments.map(t => (
+                  <TabsTrigger key={t.id} value={t.id} data-testid={`tab-tournament-${t.id}`}>
+                    {t.name}
+                    {t.isActive && <span className="ml-2 h-2 w-2 rounded-full bg-green-500" />}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+
+              {selectedTournament && (
+                <TabsContent value={selectedTournament.id}>
+                  <TournamentCard
+                    tournament={selectedTournament}
+                    teams={teams}
+                    members={members}
+                    leaderboard={leaderboard}
+                    onToggleActive={() => 
+                      updateTournamentMutation.mutate({
+                        id: selectedTournament.id,
+                        updates: { isActive: !selectedTournament.isActive }
+                      })
+                    }
+                  />
+                </TabsContent>
+              )}
+            </Tabs>
+          ) : (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-16">
+                <Trophy className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                <h3 className="font-medium mb-1">No tournaments yet</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create a tournament from the designer above
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

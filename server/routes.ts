@@ -7,7 +7,8 @@ import {
   mockTournaments, mockTeams, mockRounds, mockScores,
   mockIssues, mockAnnouncements, mockExpenses,
   computeLeaderboard, computeExpenseSummary,
-  mockBags, mockTravelItems
+  mockBags, mockTravelItems,
+  getGamesByTrip, createGame, updateGame, deleteGame
 } from "./mocks";
 
 export async function registerRoutes(
@@ -250,6 +251,50 @@ export async function registerRoutes(
       res.json(announcements);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch announcements" });
+    }
+  });
+
+  // === GAMES (Tournament Designer) ===
+  
+  app.get("/api/trips/:tripId/games", async (req, res) => {
+    try {
+      const games = getGamesByTrip(req.params.tripId);
+      res.json(games);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch games" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/games", async (req, res) => {
+    try {
+      const game = createGame(req.params.tripId, req.body);
+      res.status(201).json(game);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create game" });
+    }
+  });
+
+  app.patch("/api/games/:gameId", async (req, res) => {
+    try {
+      const game = updateGame(req.params.gameId, req.body);
+      if (!game) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      res.json(game);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update game" });
+    }
+  });
+
+  app.delete("/api/games/:gameId", async (req, res) => {
+    try {
+      const deleted = deleteGame(req.params.gameId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Game not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete game" });
     }
   });
 

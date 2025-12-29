@@ -64,5 +64,10 @@ export {
   getTournamentsByTrip, 
   getTeamsByTournament, 
   getRoundsByTournament, 
-  getScoresByRound 
+  getScoresByRound,
+  mockGames,
+  getGamesByTrip,
+  createGame,
+  updateGame,
+  deleteGame
 } from './tournaments';
