@@ -33,6 +33,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminTrips from "@/pages/admin/trips";
 import AdminGames from "@/pages/admin/games";
 import AdminSystem from "@/pages/admin/system";
+import AdminOpsBack from "@/pages/admin/ops-back";
 import GameLeaderboard from "@/pages/game-leaderboard";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
@@ -127,6 +128,7 @@ function App() {
               <Route path="/admin/trips" component={AdminTrips} />
               <Route path="/admin/games" component={AdminGames} />
               <Route path="/admin/system" component={AdminSystem} />
+              <Route path="/admin/ops-back" component={AdminOpsBack} />
               
               <Route component={ProtectedOperatorLayout} />
             </Switch>

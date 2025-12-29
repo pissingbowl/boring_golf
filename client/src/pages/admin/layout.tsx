@@ -10,7 +10,8 @@ import {
   LogOut,
   Loader2,
   Menu,
-  X
+  X,
+  Terminal
 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -30,6 +31,7 @@ const navItems = [
   { href: "/admin/trips", label: "Trips", icon: MapPin },
   { href: "/admin/games", label: "Games", icon: Trophy },
   { href: "/admin/system", label: "System", icon: Settings },
+  { href: "/admin/ops-back", label: "OPS_BACK", icon: Terminal, special: true },
 ];
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
@@ -102,19 +104,27 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           <nav className="flex-1 p-4 space-y-1">
             {navItems.map((item) => {
               const isActive = location === item.href;
+              const isSpecial = 'special' in item && item.special;
               return (
                 <Link key={item.href} href={item.href}>
                   <div
                     className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
                       isActive
-                        ? "bg-gray-800 text-white"
-                        : "text-gray-400 hover:bg-gray-800 hover:text-white"
+                        ? isSpecial 
+                          ? "bg-green-900/50 text-green-400 border border-green-500/50"
+                          : "bg-gray-800 text-white"
+                        : isSpecial
+                          ? "text-green-500 hover:bg-green-900/30 hover:text-green-400 border border-transparent hover:border-green-500/30"
+                          : "text-gray-400 hover:bg-gray-800 hover:text-white"
                     }`}
                     onClick={() => setSidebarOpen(false)}
-                    data-testid={`nav-admin-${item.label.toLowerCase()}`}
+                    data-testid={`nav-admin-${item.label.toLowerCase().replace('_', '-')}`}
                   >
-                    <item.icon className="w-4 h-4" />
-                    {item.label}
+                    <item.icon className={`w-4 h-4 ${isSpecial ? "text-green-500" : ""}`} />
+                    <span className={isSpecial ? "font-mono" : ""}>{item.label}</span>
+                    {isSpecial && (
+                      <span className="ml-auto w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                    )}
                   </div>
                 </Link>
               );
