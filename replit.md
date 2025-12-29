@@ -70,9 +70,33 @@ Preferred communication style: Simple, everyday language.
 - "Skip for now" option available for users who want to complete profile later
 
 **Two Interface Approach**:
-- Operator routes: `/`, `/dashboard`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`
+- Operator routes: `/`, `/dashboard`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`, `/live`
 - Guest routes: `/my-trips`, `/trip/:tripId`, `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
 - Onboarding route: `/onboarding` (for new user profile completion)
+- Admin routes: `/admin/*` (separate auth, see Admin Panel section)
+
+**Admin Panel** (Separate Authentication):
+- Completely separate from main app auth - uses email/password login
+- Admin credentials stored in environment variables: `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+- Session-based authentication with secure cookies (uses same session store as main app)
+- Routes:
+  - `/admin` - Login page
+  - `/admin/dashboard` - Overview with stats and quick actions
+  - `/admin/users` - User management (view, edit, delete, impersonate)
+  - `/admin/trips` - Trip management (view, delete, join for testing)
+  - `/admin/games` - Game management (view, delete)
+  - `/admin/system` - System stats, environment info, background jobs, admin logs
+- All admin actions are logged with timestamp, admin email, action type, and details
+- Admin routes are protected by `requireAdmin` middleware - redirects to login if not authenticated
+- Backend: `server/admin/` contains routes.ts, logging.ts
+- Frontend: `client/src/pages/admin/` contains all admin page components
+
+**LIVE Feed**:
+- Route: `/live` (operator console)
+- Card carousel with 4 card types: hole info, weather, time countdown, logistics
+- 8-second auto-advance with pause/play controls
+- Keyboard navigation: Arrow keys to navigate, Spacebar to pause/play
+- Pulsing red (#B8372D) dot indicator in sidebar nav
 
 **Golf Group Validation**:
 - Games require all players to be assigned to groups (foursomes/threesomes) before scoring can begin
@@ -91,9 +115,11 @@ client/src/
     operator/    # Desktop operator console components
     ui/          # shadcn/ui base components
   pages/         # Route page components
+    admin/       # Admin panel pages (separate auth)
   lib/           # Utilities, query client, theme provider
 
 server/
+  admin/         # Admin panel backend (routes, logging)
   mocks/         # Mock data for all entities
   services/      # Data access abstraction layer
   routes.ts      # API endpoint definitions

@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { z } from "zod";
 import * as services from "./services";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { registerAdminRoutes } from "./admin";
 
 import { 
   activeTrip, tripMembers, computeRiskSummary,
@@ -38,6 +39,11 @@ export async function registerRoutes(
   // ============================================
   await setupAuth(app);
   registerAuthRoutes(app);
+  
+  // ============================================
+  // ADMIN ROUTES (Separate Auth)
+  // ============================================
+  registerAdminRoutes(app);
   
   // ============================================
   // MOCK API ROUTES

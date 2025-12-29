@@ -27,6 +27,12 @@ import GuestPage from "@/pages/guest";
 import MyTripsPage from "@/pages/my-trips";
 import TripPage from "@/pages/trip";
 import Onboarding from "@/pages/onboarding";
+import AdminLogin from "@/pages/admin/login";
+import AdminDashboard from "@/pages/admin/dashboard";
+import AdminUsers from "@/pages/admin/users";
+import AdminTrips from "@/pages/admin/trips";
+import AdminGames from "@/pages/admin/games";
+import AdminSystem from "@/pages/admin/system";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
 
@@ -115,6 +121,14 @@ function App() {
               <Route path="/guest" component={GuestPage} />
               <Route path="/my-trips" component={MyTripsPage} />
               <Route path="/trip/:tripId" component={TripPage} />
+              
+              <Route path="/admin" component={AdminLogin} />
+              <Route path="/admin/dashboard" component={AdminDashboard} />
+              <Route path="/admin/users" component={AdminUsers} />
+              <Route path="/admin/trips" component={AdminTrips} />
+              <Route path="/admin/games" component={AdminGames} />
+              <Route path="/admin/system" component={AdminSystem} />
+              
               <Route component={ProtectedOperatorLayout} />
             </Switch>
               <Toaster />
