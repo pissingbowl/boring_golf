@@ -73,6 +73,15 @@ Preferred communication style: Simple, everyday language.
 - Guest routes: `/my-trips`, `/trip/:tripId`, `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
 - Onboarding route: `/onboarding` (for new user profile completion)
 
+**Golf Group Validation**:
+- Games require all players to be assigned to groups (foursomes/threesomes) before scoring can begin
+- GolfGroup type represents a group of players for a specific game/tee time
+- GameReadiness type tracks validation status with specific error codes and affected member names
+- API: GET `/api/games/:gameId/readiness` returns validation status
+- API: GET `/api/games/:gameId/groups` returns groups for a game
+- GameCard component fetches readiness and displays config error alert when groups are incomplete
+- Scorecard button is disabled until all players are assigned to groups
+
 ### Project Structure
 ```
 client/src/
