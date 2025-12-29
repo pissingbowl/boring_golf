@@ -308,5 +308,25 @@ export type InsertIssue = z.infer<typeof insertIssueSchema>;
 export type Announcement = typeof announcements.$inferSelect;
 export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
 
+// Knowledge entries for ops-back control room
+export const knowledgeCategoryEnum = pgEnum("knowledge_category", ["course", "city", "history", "easter_egg", "tip", "quote"]);
+
+export const knowledgeEntries = pgTable("knowledge_entries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  category: knowledgeCategoryEnum("category").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  relatedEntityId: varchar("related_entity_id"),
+  tags: text("tags").array(),
+  isActive: boolean("is_active").default(true),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertKnowledgeEntrySchema = createInsertSchema(knowledgeEntries).omit({ id: true, createdAt: true, updatedAt: true });
+export type KnowledgeEntry = typeof knowledgeEntries.$inferSelect;
+export type InsertKnowledgeEntry = z.infer<typeof insertKnowledgeEntrySchema>;
+
 // Re-export auth models (users and sessions tables for Replit Auth)
 export * from "./models/auth";

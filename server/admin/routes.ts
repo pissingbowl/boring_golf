@@ -338,4 +338,201 @@ export function registerAdminRoutes(app: Express): void {
       res.status(500).json({ error: "Failed to trigger job" });
     }
   });
+
+  // ============================================
+  // OPS-BACK CONTROL ROOM ROUTES
+  // ============================================
+  
+  // In-memory storage for knowledge entries (mock-first approach)
+  const knowledgeEntries: Array<{
+    id: string;
+    category: "course" | "city" | "history" | "easter_egg" | "tip" | "quote";
+    title: string;
+    content: string;
+    relatedEntityId?: string;
+    tags?: string[];
+    isActive: boolean;
+    createdBy?: string;
+    createdAt: string;
+    updatedAt: string;
+  }> = [
+    {
+      id: "ke-001",
+      category: "course",
+      title: "Pinehurst No. 2 - Pro Tip",
+      content: "The crowned greens at Pinehurst No. 2 require you to land the ball below the hole. Always take one less club and let it roll up.",
+      relatedEntityId: "course-pinehurst-2",
+      tags: ["strategy", "greens", "approach"],
+      isActive: true,
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "ke-002",
+      category: "history",
+      title: "The Birth of the Stymie",
+      content: "Before 1951, if your opponent's ball blocked your path to the hole on the green, you had to play around it. This rule, called the 'stymie', was eliminated to speed up play.",
+      tags: ["rules", "history", "putting"],
+      isActive: true,
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "ke-003",
+      category: "easter_egg",
+      title: "The Boring Bird",
+      content: "If you scroll to the very bottom of the landing page and click the mascot 7 times, a secret animation plays.",
+      tags: ["secret", "fun"],
+      isActive: false,
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "ke-004",
+      category: "city",
+      title: "Pinehurst Village",
+      content: "Founded in 1895 by James Walker Tufts as a health resort, Pinehurst has grown into the 'Home of American Golf' with 9 courses on the resort property alone.",
+      relatedEntityId: "pinehurst-nc",
+      tags: ["destination", "resort"],
+      isActive: true,
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+    {
+      id: "ke-005",
+      category: "quote",
+      title: "Bobby Jones on Golf",
+      content: "Golf is the closest game to the game we call life. You get bad breaks from good shots; you get good breaks from bad shots - but you have to play the ball where it lies.",
+      tags: ["inspiration", "legend"],
+      isActive: true,
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ];
+
+  const knowledgeEntrySchema = z.object({
+    category: z.enum(["course", "city", "history", "easter_egg", "tip", "quote"]),
+    title: z.string().min(1),
+    content: z.string().min(1),
+    relatedEntityId: z.string().optional(),
+    tags: z.array(z.string()).optional(),
+    isActive: z.boolean().optional(),
+  });
+
+  // Get all knowledge entries
+  app.get("/api/admin/ops-back/entries", requireAdmin, async (req, res) => {
+    try {
+      const category = req.query.category as string | undefined;
+      let filtered = knowledgeEntries;
+      
+      if (category) {
+        filtered = knowledgeEntries.filter(e => e.category === category);
+      }
+      
+      logAdminAction(req.session.adminEmail!, "ops_back_list_entries", { category: category || "all" });
+      res.json(filtered);
+    } catch (error) {
+      console.error("Failed to fetch knowledge entries:", error);
+      res.status(500).json({ error: "Failed to fetch entries" });
+    }
+  });
+
+  // Create knowledge entry
+  app.post("/api/admin/ops-back/entries", requireAdmin, async (req, res) => {
+    try {
+      const parsed = knowledgeEntrySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid entry data", details: parsed.error.errors });
+      }
+      
+      const newEntry = {
+        id: `ke-${Date.now()}`,
+        ...parsed.data,
+        isActive: parsed.data.isActive ?? true,
+        createdBy: req.session.adminEmail,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      
+      knowledgeEntries.push(newEntry);
+      logAdminAction(req.session.adminEmail!, "ops_back_create_entry", { id: newEntry.id, title: newEntry.title });
+      res.json(newEntry);
+    } catch (error) {
+      console.error("Failed to create knowledge entry:", error);
+      res.status(500).json({ error: "Failed to create entry" });
+    }
+  });
+
+  // Update knowledge entry
+  app.patch("/api/admin/ops-back/entries/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const index = knowledgeEntries.findIndex(e => e.id === id);
+      
+      if (index === -1) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      
+      const updates = req.body;
+      knowledgeEntries[index] = {
+        ...knowledgeEntries[index],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      
+      logAdminAction(req.session.adminEmail!, "ops_back_update_entry", { id, updates: Object.keys(updates) });
+      res.json(knowledgeEntries[index]);
+    } catch (error) {
+      console.error("Failed to update knowledge entry:", error);
+      res.status(500).json({ error: "Failed to update entry" });
+    }
+  });
+
+  // Delete knowledge entry
+  app.delete("/api/admin/ops-back/entries/:id", requireAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const index = knowledgeEntries.findIndex(e => e.id === id);
+      
+      if (index === -1) {
+        return res.status(404).json({ error: "Entry not found" });
+      }
+      
+      knowledgeEntries.splice(index, 1);
+      logAdminAction(req.session.adminEmail!, "ops_back_delete_entry", { id });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Failed to delete knowledge entry:", error);
+      res.status(500).json({ error: "Failed to delete entry" });
+    }
+  });
+
+  // Get ops-back stats
+  app.get("/api/admin/ops-back/stats", requireAdmin, async (req, res) => {
+    try {
+      const stats = {
+        totalEntries: knowledgeEntries.length,
+        byCategory: {
+          course: knowledgeEntries.filter(e => e.category === "course").length,
+          city: knowledgeEntries.filter(e => e.category === "city").length,
+          history: knowledgeEntries.filter(e => e.category === "history").length,
+          easter_egg: knowledgeEntries.filter(e => e.category === "easter_egg").length,
+          tip: knowledgeEntries.filter(e => e.category === "tip").length,
+          quote: knowledgeEntries.filter(e => e.category === "quote").length,
+        },
+        activeEntries: knowledgeEntries.filter(e => e.isActive).length,
+        inactiveEntries: knowledgeEntries.filter(e => !e.isActive).length,
+      };
+      
+      res.json(stats);
+    } catch (error) {
+      console.error("Failed to fetch ops-back stats:", error);
+      res.status(500).json({ error: "Failed to fetch stats" });
+    }
+  });
 }
