@@ -54,18 +54,13 @@ export default function Landing() {
           videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
         }
 
-        // Text overlay fade in early, stay visible until end, then fade out quickly
+        // Text overlay fade in/out
         let opacity = 0;
-        if (scrollProgress > 0.15) {
-          if (scrollProgress < 0.35) {
-            // Fade in: 15% to 35%
-            opacity = (scrollProgress - 0.15) / 0.2;
-          } else if (scrollProgress < 0.85) {
-            // Stay fully visible: 35% to 85%
-            opacity = 1;
+        if (scrollProgress > 0.3 && scrollProgress < 0.7) {
+          if (scrollProgress < 0.5) {
+            opacity = (scrollProgress - 0.3) / 0.2; // Fade in: 0 to 1
           } else {
-            // Fade out quickly at end: 85% to 100%
-            opacity = 1 - (scrollProgress - 0.85) / 0.15;
+            opacity = 1 - (scrollProgress - 0.5) / 0.2; // Fade out: 1 to 0
           }
         }
         setTextOverlayOpacity(opacity);
