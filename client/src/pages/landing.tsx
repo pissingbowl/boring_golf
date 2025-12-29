@@ -349,7 +349,16 @@ export default function Landing() {
           </div>
 
           <div className="flex items-center justify-center p-4">
-            <p className="text-lg font-bold text-[var(--text-cream)]" data-testid="text-tagline">
+            <p 
+              style={{
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontSize: '2rem',
+                fontWeight: 400,
+                color: 'var(--text-cream)',
+                lineHeight: 1.2,
+              }}
+              data-testid="text-tagline"
+            >
               Built for the guy who always ends up planning the trip
             </p>
           </div>
