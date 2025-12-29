@@ -290,6 +290,10 @@ export interface GameDefinition {
   linkedRoundIds?: string[];
   isActive: boolean;
   createdAt: Date;
+  // Contextual challenge configs per hole
+  holeChallenges?: HoleChallengeConfig[];
+  // Current game state for ongoing challenges
+  challengeState?: GameChallengeState;
 }
 
 export interface Team {
@@ -370,6 +374,80 @@ export interface LeaderboardEntry {
   roundScores: number[];
   thru: number;
   today?: number;
+}
+
+// ============================================
+// CONTEXTUAL GAME CHALLENGES
+// Per-hole challenge configurations and tracking
+// ============================================
+
+// Types of challenges that can occur on specific holes
+export type ChallengeType = 
+  | 'long_drive'        // Longest drive contest
+  | 'closest_to_pin'    // Closest to the pin (par 3s)
+  | 'skins'             // Skins game - outright winner takes pot
+  | 'snake'             // Three-putt tracking (holds the snake)
+  | 'bingo_bango_bongo' // First on green, closest to pin, first in hole
+  | 'greenies'          // Hit the green on par 3
+  | 'sandies'           // Par or better from bunker
+  | 'barkies';          // Par or better after hitting a tree
+
+// Configuration for a challenge on a specific hole
+export interface HoleChallengeConfig {
+  id: string;
+  gameId: string;
+  roundId?: string;
+  hole: number;
+  challengeType: ChallengeType;
+  prizeAmount?: number;
+  eligiblePlayerIds?: string[];  // All game players if empty
+  description?: string;
+}
+
+// Results of a challenge on a specific hole
+export interface HoleEventResult {
+  id: string;
+  gameId: string;
+  roundId: string;
+  hole: number;
+  challengeType: ChallengeType;
+  winnerId?: string;              // Player who won the challenge
+  winnerName?: string;
+  metadata?: ChallengeMetadata;   // Type-specific data
+  timestamp: Date;
+  submittedBy: string;
+}
+
+// Type-specific metadata for different challenges
+export interface ChallengeMetadata {
+  // Long Drive
+  distance?: number;             // Distance in yards
+  
+  // Closest to Pin
+  distanceToPinFeet?: number;    // Distance from pin in feet/inches
+  distanceToPinInches?: number;
+  
+  // Snake
+  snakeHolderId?: string;        // Who currently holds the snake
+  threePuttPlayerIds?: string[]; // Who three-putted on this hole
+  
+  // Skins
+  skinWon?: boolean;             // Was the skin won outright
+  carryover?: boolean;           // Does it carry to next hole
+  skinValue?: number;            // Current value of the skin (with carryovers)
+  
+  // Bingo Bango Bongo
+  firstOnGreenId?: string;       // Bingo
+  closestWhenAllOnId?: string;   // Bango
+  firstInHoleId?: string;        // Bongo
+}
+
+// Game state for tracking ongoing challenges
+export interface GameChallengeState {
+  gameId: string;
+  snakeHolderId?: string;        // Who currently holds the snake
+  skinsCarryover: number;        // How many skins are carried over
+  bbbPoints: Record<string, number>;  // Bingo Bango Bongo points by player
 }
 
 // ============================================
