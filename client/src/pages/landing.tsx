@@ -27,14 +27,6 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToForm = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    const formSection = document.getElementById('plan-trip');
-    if (formSection) {
-      formSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
   return (
     <div 
       className="min-h-screen" 
@@ -105,88 +97,17 @@ export default function Landing() {
             lodging, dinner reservations—so you can focus on the game.
           </p>
           <div className="bg-hero-buttons">
-            <a 
-              href="#plan-trip" 
-              onClick={scrollToForm}
+            <Link 
+              href="/trip-designer"
               className="bg-btn bg-btn-primary" 
               data-testid="link-plan-trip"
             >
               Plan your first trip
-            </a>
+            </Link>
           </div>
         </div>
         <div className="bg-hero-mascot">
           <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
-        </div>
-      </section>
-
-      <section className="bg-section" id="plan-trip" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="bg-card-white bg-container-sm" style={{ margin: "0 auto" }}>
-          <h3 style={{ textAlign: "center", marginBottom: "var(--space-2)" }}>Plan a trip</h3>
-          <p style={{ textAlign: "center", color: "var(--bg-muted)", marginBottom: "var(--space-8)" }}>
-            Tell us where you're headed. We'll handle the rest.
-          </p>
-
-          <div className="bg-form-group">
-            <label className="bg-form-label">Trip name</label>
-            <input
-              type="text"
-              className="bg-form-input"
-              placeholder="e.g., Annual Bandon Trip"
-              data-testid="input-trip-name"
-            />
-          </div>
-
-          <div className="bg-form-row">
-            <div className="bg-form-group">
-              <label className="bg-form-label">Destination</label>
-              <input
-                type="text"
-                className="bg-form-input"
-                placeholder="Course or region"
-                data-testid="input-destination"
-              />
-            </div>
-            <div className="bg-form-group">
-              <label className="bg-form-label">Group size</label>
-              <input
-                type="number"
-                className="bg-form-input"
-                placeholder="8"
-                min={2}
-                max={24}
-                data-testid="input-group-size"
-              />
-            </div>
-          </div>
-
-          <div className="bg-form-row">
-            <div className="bg-form-group">
-              <label className="bg-form-label">Start date</label>
-              <input
-                type="date"
-                className="bg-form-input"
-                data-testid="input-start-date"
-              />
-            </div>
-            <div className="bg-form-group">
-              <label className="bg-form-label">End date</label>
-              <input
-                type="date"
-                className="bg-form-input"
-                data-testid="input-end-date"
-              />
-            </div>
-          </div>
-
-          <Link
-            href="/trip-designer"
-            className="bg-btn bg-btn-primary"
-            style={{ width: "100%", marginTop: "var(--space-4)", display: "flex", justifyContent: "center" }}
-            data-testid="button-start-planning"
-          >
-            Start planning
-          </Link>
         </div>
       </section>
 
