@@ -2,8 +2,37 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
+import { useEffect, useRef } from "react";
 
 export default function Landing() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const patternRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!sectionRef.current || !patternRef.current) return;
+      
+      const section = sectionRef.current;
+      const pattern = patternRef.current;
+      const rect = section.getBoundingClientRect();
+      const windowHeight = window.innerHeight;
+      
+      // Only animate when section is in view
+      if (rect.bottom > 0 && rect.top < windowHeight) {
+        // Calculate how far we've scrolled relative to the section
+        const scrollProgress = (windowHeight - rect.top) / (windowHeight + rect.height);
+        // Move pattern at 50% of scroll speed (parallax effect)
+        const parallaxOffset = (scrollProgress - 0.5) * rect.height * 0.5;
+        pattern.style.transform = `translateY(${parallaxOffset}px)`;
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    handleScroll(); // Initial call
+    
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-background)" }}>
       {/* Navigation */}
@@ -125,8 +154,32 @@ export default function Landing() {
       </section>
 
       {/* Dark Feature Section */}
-      <section className="bg-section-dark" id="how-it-works">
-        <div className="bg-container">
+      <section 
+        ref={sectionRef}
+        className="bg-section-dark" 
+        id="how-it-works"
+        style={{ position: 'relative', overflow: 'hidden' }}
+      >
+        {/* Topographic pattern overlay */}
+        <div
+          ref={patternRef}
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            top: '-50%',
+            left: '-10%',
+            right: '-10%',
+            bottom: '-50%',
+            backgroundImage: 'url(/patterns/contour.svg)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'no-repeat',
+            opacity: 0.05,
+            pointerEvents: 'none',
+            willChange: 'transform',
+          }}
+        />
+        <div className="bg-container" style={{ position: 'relative', zIndex: 1 }}>
           <div>
             <h2 data-testid="text-feature-title">
               The unseen concierge<br />for your crew
