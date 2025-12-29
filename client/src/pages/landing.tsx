@@ -772,7 +772,23 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="bg-footer" style={{ position: 'relative', zIndex: 2 }}>
+      <footer className="bg-footer" style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}>
+        <div 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(${topoPattern})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.06,
+            filter: 'invert(1)',
+            mixBlendMode: 'screen',
+            pointerEvents: 'none',
+          }}
+        />
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
             <Link href="/" className="bg-nav-logo" data-testid="link-footer-home">
