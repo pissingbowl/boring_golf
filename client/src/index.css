@@ -1211,6 +1211,260 @@
 }
 
 /* ==============================================
+   8b. TOURNAMENTS & GAMES PAGE
+   ============================================== */
+.bg-page {
+  padding: var(--space-8);
+  background: var(--bg-background);
+}
+
+/* Tabs */
+.bg-tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-8);
+  background: var(--bg-white);
+  padding: var(--space-1);
+  border-radius: 10px;
+  width: fit-content;
+  border: 1px solid rgba(26, 47, 35, 0.08);
+}
+
+.bg-tab {
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  color: var(--bg-muted);
+  background: transparent;
+  border: none;
+}
+
+.bg-tab.active {
+  background: var(--bg-surface);
+  color: var(--bg-primary);
+}
+
+.bg-tab:hover:not(.active) {
+  color: var(--bg-primary);
+}
+
+/* Section Header */
+.bg-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.bg-section-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--bg-accent);
+}
+
+.bg-section-count {
+  color: var(--bg-muted);
+  font-weight: 400;
+}
+
+/* Games Grid */
+.bg-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .bg-games-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Game Card */
+.bg-game-card {
+  background: var(--bg-white);
+  border: 1px solid rgba(26, 47, 35, 0.08);
+  border-radius: 12px;
+  padding: 20px 24px;
+  position: relative;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.bg-game-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+}
+
+/* Card Header */
+.bg-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  gap: var(--space-4);
+}
+
+.bg-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bg-card-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--bg-muted);
+}
+
+.bg-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--bg-primary);
+}
+
+/* Badges */
+.bg-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bg-badge {
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bg-badge-type {
+  background: var(--bg-surface);
+  color: var(--bg-primary);
+}
+
+.bg-badge-active {
+  background: var(--bg-secondary);
+  color: var(--bg-white);
+}
+
+.bg-badge-pending {
+  background: rgba(201, 162, 39, 0.15);
+  color: #9A7B1A;
+}
+
+/* Card Description */
+.bg-card-description {
+  font-size: 0.875rem;
+  color: var(--bg-muted);
+  margin-bottom: 12px;
+}
+
+/* Player Chips - Horizontal Layout */
+.bg-player-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.bg-player-chip {
+  background: rgba(26, 47, 35, 0.05);
+  padding: 4px 12px;
+  border-radius: 100px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--bg-primary);
+}
+
+/* Stakes Row */
+.bg-stakes-row {
+  font-size: 0.875rem;
+  color: var(--bg-muted);
+  margin-bottom: 12px;
+}
+
+.bg-stakes-row strong {
+  color: var(--bg-primary);
+  font-weight: 600;
+}
+
+.bg-stakes-divider {
+  margin: 0 8px;
+  color: rgba(26, 47, 35, 0.3);
+}
+
+/* Rules Text */
+.bg-rules-text {
+  font-size: 0.8125rem;
+  color: var(--bg-muted);
+  line-height: 1.5;
+  padding-top: 12px;
+  border-top: 1px solid rgba(26, 47, 35, 0.06);
+}
+
+/* Card Actions - Hover State */
+.bg-card-actions {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 4px;
+  transition: opacity 0.15s ease;
+}
+
+.bg-btn-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--bg-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.bg-btn-icon:hover {
+  background: var(--bg-surface);
+  color: var(--bg-primary);
+}
+
+/* Empty State */
+.bg-empty-state {
+  background: var(--bg-white);
+  border: 1px solid rgba(26, 47, 35, 0.08);
+  border-radius: 12px;
+  padding: var(--space-16);
+  text-align: center;
+}
+
+.bg-empty-icon {
+  width: 48px;
+  height: 48px;
+  color: var(--bg-muted);
+  opacity: 0.5;
+  margin: 0 auto var(--space-4);
+}
+
+.bg-empty-state h3 {
+  font-weight: 500;
+  margin-bottom: var(--space-2);
+}
+
+.bg-empty-state p {
+  font-size: 0.875rem;
+  color: var(--bg-muted);
+}
+
+/* ==============================================
    9. RESPONSIVE
    ============================================== */
 @media (max-width: 1024px) {
