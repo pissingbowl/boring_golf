@@ -5,26 +5,17 @@ import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import { useEffect, useRef } from "react";
 
 export default function Landing() {
-  const sectionRef = useRef<HTMLElement>(null);
   const patternRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (!sectionRef.current || !patternRef.current) return;
+      if (!patternRef.current) return;
       
-      const section = sectionRef.current;
       const pattern = patternRef.current;
-      const rect = section.getBoundingClientRect();
-      const windowHeight = window.innerHeight;
-      
-      // Only animate when section is in view
-      if (rect.bottom > 0 && rect.top < windowHeight) {
-        // Calculate how far we've scrolled relative to the section
-        const scrollProgress = (windowHeight - rect.top) / (windowHeight + rect.height);
-        // Move pattern at 50% of scroll speed (parallax effect)
-        const parallaxOffset = (scrollProgress - 0.5) * rect.height * 0.5;
-        pattern.style.transform = `translateY(${parallaxOffset}px)`;
-      }
+      const scrollY = window.scrollY;
+      // Move pattern at 50% of scroll speed (parallax effect)
+      const parallaxOffset = scrollY * 0.5;
+      pattern.style.transform = `translateY(${-parallaxOffset}px)`;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -34,9 +25,32 @@ export default function Landing() {
   }, []);
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--bg-background)" }}>
+    <div 
+      className="min-h-screen" 
+      style={{ background: "var(--bg-background)", position: 'relative', overflow: 'hidden' }}
+    >
+      {/* Topographic pattern overlay for entire page */}
+      <div
+        ref={patternRef}
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          top: '-20%',
+          left: '-10%',
+          right: '-10%',
+          bottom: '-20%',
+          backgroundImage: 'url(/patterns/contour.svg)',
+          backgroundSize: '120% auto',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'repeat-y',
+          opacity: 0.04,
+          pointerEvents: 'none',
+          willChange: 'transform',
+          zIndex: 0,
+        }}
+      />
       {/* Navigation */}
-      <nav className="bg-nav">
+      <nav className="bg-nav" style={{ position: 'relative', zIndex: 10 }}>
         <Link href="/" className="bg-nav-logo" data-testid="link-home">
           boring golf<span className="accent">.</span>
         </Link>
@@ -57,7 +71,7 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <section className="bg-hero">
+      <section className="bg-hero" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-hero-content">
           <h1 data-testid="text-hero-title">
             Golf trips so smooth,<br />they're <em>boring</em>
@@ -81,7 +95,7 @@ export default function Landing() {
       </section>
 
       {/* Trip Cards Section */}
-      <section className="bg-section">
+      <section className="bg-section" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-section-header">
           <h2>Your trips</h2>
           <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-view-all">
@@ -154,32 +168,8 @@ export default function Landing() {
       </section>
 
       {/* Dark Feature Section */}
-      <section 
-        ref={sectionRef}
-        className="bg-section-dark" 
-        id="how-it-works"
-        style={{ position: 'relative', overflow: 'hidden' }}
-      >
-        {/* Topographic pattern overlay */}
-        <div
-          ref={patternRef}
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            top: '-50%',
-            left: '-10%',
-            right: '-10%',
-            bottom: '-50%',
-            backgroundImage: 'url(/patterns/contour.svg)',
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'no-repeat',
-            opacity: 0.05,
-            pointerEvents: 'none',
-            willChange: 'transform',
-          }}
-        />
-        <div className="bg-container" style={{ position: 'relative', zIndex: 1 }}>
+      <section className="bg-section-dark" id="how-it-works" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
               The unseen concierge<br />for your crew
@@ -230,7 +220,7 @@ export default function Landing() {
       </section>
 
       {/* Form Section */}
-      <section className="bg-section">
+      <section className="bg-section" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-card-white bg-container-sm" style={{ margin: "0 auto" }}>
           <h3 style={{ textAlign: "center", marginBottom: "var(--space-2)" }}>Plan a trip</h3>
           <p style={{ textAlign: "center", color: "var(--bg-muted)", marginBottom: "var(--space-8)" }}>
@@ -301,7 +291,7 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-footer">
+      <footer className="bg-footer" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
             <Link href="/" className="bg-nav-logo" data-testid="link-footer-home">
