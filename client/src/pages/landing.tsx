@@ -130,31 +130,43 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Aerial Golf Video Divider */}
+      {/* iPhone Mockups Placeholder */}
       <div 
+        className="flex items-center justify-center gap-8 py-16 px-4"
         style={{ 
           position: 'relative', 
           zIndex: 2, 
-          width: '100%', 
-          height: '300px', 
-          overflow: 'hidden' 
+          width: '100%',
+          minHeight: '500px',
+          background: 'linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-dark) 100%)',
         }}
+        data-testid="iphone-mockups-container"
       >
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
+        {/* Placeholder for left iPhone mockup */}
+        <div 
+          className="flex items-center justify-center rounded-3xl border-2 border-dashed border-muted-foreground/30"
           style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
+            width: '280px',
+            height: '580px',
+            background: 'rgba(0,0,0,0.05)',
           }}
-          data-testid="video-aerial-divider"
+          data-testid="iphone-mockup-left"
         >
-          <source src="/videos/aerial-golf.mov" type="video/quicktime" />
-          Your browser does not support the video tag.
-        </video>
+          <span className="text-muted-foreground/50 text-sm">iPhone Left</span>
+        </div>
+        
+        {/* Placeholder for right iPhone mockup */}
+        <div 
+          className="flex items-center justify-center rounded-3xl border-2 border-dashed border-muted-foreground/30"
+          style={{
+            width: '280px',
+            height: '580px',
+            background: 'rgba(0,0,0,0.05)',
+          }}
+          data-testid="iphone-mockup-right"
+        >
+          <span className="text-muted-foreground/50 text-sm">iPhone Right</span>
+        </div>
       </div>
 
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
