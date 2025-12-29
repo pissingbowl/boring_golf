@@ -578,9 +578,14 @@ export function GameCard({ game, members, tripId, onDeleted, showManageGroups = 
     },
   });
 
+  const handleCardClick = () => {
+    navigate(`/trip/${tripId}/games/${game.id}/leaderboard`);
+  };
+
   return (
     <Card 
-      className="bg-game-card group relative"
+      className="bg-game-card group relative cursor-pointer"
+      onClick={handleCardClick}
       data-testid={`card-game-${game.id}`}
     >
       <CardHeader className="pb-3">
@@ -589,7 +594,7 @@ export function GameCard({ game, members, tripId, onDeleted, showManageGroups = 
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(`/scorecard?gameId=${game.id}`)}
+            onClick={(e) => { e.stopPropagation(); navigate(`/scorecard?gameId=${game.id}`); }}
             title={isReady ? "Open Scorecard" : "Complete group assignments first"}
             disabled={!isReady}
             data-testid={`button-scorecard-${game.id}`}
@@ -634,7 +639,7 @@ export function GameCard({ game, members, tripId, onDeleted, showManageGroups = 
             <Icon className="h-4 w-4 text-muted-foreground" />
             <button
               type="button"
-              onClick={() => setShowRules(!showRules)}
+              onClick={(e) => { e.stopPropagation(); setShowRules(!showRules); }}
               className="text-left hover:underline focus:outline-none focus:underline transition-all"
               data-testid={`button-toggle-rules-${game.id}`}
             >

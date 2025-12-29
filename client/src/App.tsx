@@ -33,6 +33,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminTrips from "@/pages/admin/trips";
 import AdminGames from "@/pages/admin/games";
 import AdminSystem from "@/pages/admin/system";
+import GameLeaderboard from "@/pages/game-leaderboard";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
 
@@ -118,6 +119,7 @@ function App() {
               <Route path="/guest" component={GuestPage} />
               <Route path="/my-trips" component={MyTripsPage} />
               <Route path="/trip/:tripId" component={TripPage} />
+              <Route path="/trip/:tripId/games/:gameId/leaderboard" component={GameLeaderboard} />
               
               <Route path="/admin" component={AdminLogin} />
               <Route path="/admin/dashboard" component={AdminDashboard} />
