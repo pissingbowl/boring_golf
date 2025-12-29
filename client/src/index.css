@@ -1215,7 +1215,9 @@
    ============================================== */
 .bg-page {
   padding: var(--space-8);
+  padding-bottom: 4rem;
   background: var(--bg-background);
+  min-height: 100%;
 }
 
 /* Tabs */
