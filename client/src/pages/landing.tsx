@@ -15,6 +15,8 @@ export default function Landing() {
   const video2Ref = useRef<HTMLVideoElement>(null);
   const videoSection2Ref = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [navVisible, setNavVisible] = useState(true);
+  const lastScrollY = useRef(0);
   const [textOverlayOpacity, setTextOverlayOpacity] = useState(0);
   const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
@@ -84,6 +86,17 @@ export default function Landing() {
       
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
+      
+      // Hide nav on scroll down, show on scroll up
+      const currentScrollY = window.scrollY;
+      if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
+        // Scrolling down and past threshold
+        setNavVisible(false);
+      } else if (currentScrollY < lastScrollY.current) {
+        // Scrolling up
+        setNavVisible(true);
+      }
+      lastScrollY.current = currentScrollY;
 
       // Auto-play video when it reaches top 10% of viewport (first video)
       if (videoRef.current && videoSectionRef.current && videoReady && !video1Disabled) {
@@ -273,7 +286,8 @@ export default function Landing() {
           WebkitBackdropFilter: 'blur(12px)',
           borderBottom: '1px solid rgba(26, 47, 35, 0.06)',
           boxShadow: isScrolled ? '0 2px 8px rgba(0, 0, 0, 0.04)' : 'none',
-          transition: 'box-shadow 0.2s ease',
+          transform: navVisible ? 'translateY(0)' : 'translateY(-100%)',
+          transition: 'box-shadow 0.2s ease, transform 0.3s ease',
         }}
       >
         <Link href="/" className="bg-nav-logo" data-testid="link-home">
