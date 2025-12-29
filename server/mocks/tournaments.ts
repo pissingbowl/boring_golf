@@ -413,6 +413,10 @@ export const mockGolfGroups: GolfGroup[] = [
     teeTime: '10:30 AM',
     name: 'Group 1',
     memberIds: ['member-001', 'member-002', 'member-003'], // Only 3 of 6 players assigned
+    scorekeeperId: 'member-001', // Marcus is scorekeeper
+    displayName: 'The Sharks',
+    iconType: 'lucide',
+    iconValue: 'Waves',
   },
   // Note: game-001 has 6 players but only 3 are in groups - this creates a validation error
   
@@ -425,6 +429,10 @@ export const mockGolfGroups: GolfGroup[] = [
     teeTime: '10:30 AM',
     name: 'CTP Group 1',
     memberIds: ['member-001', 'member-002', 'member-003', 'member-004'],
+    scorekeeperId: 'member-002', // Jake is scorekeeper
+    displayName: 'Pin Seekers',
+    iconType: 'lucide',
+    iconValue: 'Target',
   },
   {
     id: 'group-003',
@@ -434,6 +442,8 @@ export const mockGolfGroups: GolfGroup[] = [
     teeTime: '10:38 AM',
     name: 'CTP Group 2',
     memberIds: ['member-005', 'member-006'],
+    scorekeeperId: 'member-005', // Tommy is scorekeeper
+    // No displayName yet - scorekeeper hasn't customized
   },
   
   // game-003 is a head-to-head Nassau - both players grouped
@@ -445,6 +455,10 @@ export const mockGolfGroups: GolfGroup[] = [
     teeTime: '11:00 AM',
     name: 'Nassau Match',
     memberIds: ['member-001', 'member-004'],
+    scorekeeperId: 'member-004', // Ryan is scorekeeper
+    displayName: 'Money Match',
+    iconType: 'lucide',
+    iconValue: 'DollarSign',
   },
 ];
 

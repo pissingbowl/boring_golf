@@ -317,6 +317,9 @@ export interface Round {
 }
 
 // Golf group (foursome/threesome) for a specific round/day
+// Group icon types for customization
+export type GroupIconType = 'emoji' | 'lucide' | 'custom';
+
 export interface GolfGroup {
   id: string;
   roundId?: string;
@@ -327,6 +330,12 @@ export interface GolfGroup {
   name?: string;
   memberIds: string[];
   cartAssignments?: string[][];
+  // Scorekeeper assigned by trip captain
+  scorekeeperId?: string;
+  // Customization by scorekeeper
+  displayName?: string;
+  iconType?: GroupIconType;
+  iconValue?: string; // emoji character, lucide icon name, or URL for custom upload
 }
 
 // Validation result for game readiness
