@@ -14,8 +14,23 @@ import {
   Copy,
   Check,
   UserPlus,
-  Edit2
+  Edit2,
+  MessageSquare,
+  PhoneCall,
+  MoreHorizontal,
+  Shirt,
+  UtensilsCrossed,
+  BedDouble,
+  Flag
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
 import type { Guest, InsertGuest } from "@shared/schema";
 
 interface GuestManagementProps {
@@ -206,8 +221,8 @@ function GuestCard({
             <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-lg font-medium">
               {guest.name.charAt(0).toUpperCase()}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="font-medium">{guest.name}</h4>
                 {guest.role === "captain" && (
                   <Badge variant="secondary" className="text-xs">Captain</Badge>
@@ -215,8 +230,14 @@ function GuestCard({
                 {guest.role === "vip" && (
                   <Badge className="text-xs">VIP</Badge>
                 )}
+                <Badge 
+                  variant={guest.rsvpStatus === "confirmed" ? "default" : guest.rsvpStatus === "declined" ? "destructive" : "secondary"}
+                  className="capitalize text-xs"
+                >
+                  {guest.rsvpStatus}
+                </Badge>
               </div>
-              <div className="flex items-center gap-3 text-sm text-muted-foreground">
+              <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1 flex-wrap">
                 {guest.email && (
                   <span className="flex items-center gap-1">
                     <Mail className="h-3 w-3" />
@@ -232,35 +253,87 @@ function GuestCard({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge 
-              variant={guest.rsvpStatus === "confirmed" ? "default" : guest.rsvpStatus === "declined" ? "destructive" : "secondary"}
-              className="capitalize"
-            >
-              {guest.rsvpStatus}
-            </Badge>
-            <Button variant="ghost" size="icon" onClick={onEdit} data-testid={`button-edit-guest-${guest.id}`}>
-              <Edit2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-        
-        <div className="grid grid-cols-4 gap-4 mt-4 text-sm">
-          <div>
-            <p className="text-muted-foreground text-xs">Handicap</p>
-            <p className="font-medium">{guest.handicap ?? "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">T-Shirt</p>
-            <p className="font-medium">{guest.tshirtSize || "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">Dietary</p>
-            <p className="font-medium truncate">{guest.dietary || "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">Room</p>
-            <p className="font-medium">{guest.roomAssignment || "-"}</p>
+          <div className="flex items-center gap-1">
+            {guest.phone && (
+              <>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  asChild
+                  data-testid={`button-call-${guest.id}`}
+                >
+                  <a href={`tel:${guest.phone}`}>
+                    <PhoneCall className="h-4 w-4" />
+                  </a>
+                </Button>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  asChild
+                  data-testid={`button-text-${guest.id}`}
+                >
+                  <a href={`sms:${guest.phone}`}>
+                    <MessageSquare className="h-4 w-4" />
+                  </a>
+                </Button>
+              </>
+            )}
+            {guest.email && (
+              <Button 
+                variant="ghost" 
+                size="icon"
+                asChild
+                data-testid={`button-email-${guest.id}`}
+              >
+                <a href={`mailto:${guest.email}`}>
+                  <Mail className="h-4 w-4" />
+                </a>
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" data-testid={`button-more-${guest.id}`}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>Details</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="flex justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Flag className="h-3 w-3" />
+                    Handicap
+                  </span>
+                  <span className="font-medium">{guest.handicap ?? "-"}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="flex justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Shirt className="h-3 w-3" />
+                    T-Shirt
+                  </span>
+                  <span className="font-medium">{guest.tshirtSize || "-"}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="flex justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <UtensilsCrossed className="h-3 w-3" />
+                    Dietary
+                  </span>
+                  <span className="font-medium truncate max-w-[80px]">{guest.dietary || "-"}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="flex justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <BedDouble className="h-3 w-3" />
+                    Room
+                  </span>
+                  <span className="font-medium">{guest.roomAssignment || "-"}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={onEdit} data-testid={`dropdown-edit-guest-${guest.id}`}>
+                  <Edit2 className="h-3 w-3 mr-2" />
+                  Edit Guest
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </CardContent>

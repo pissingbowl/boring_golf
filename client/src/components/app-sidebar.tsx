@@ -50,11 +50,6 @@ const menuItems = [
     icon: Calendar,
   },
   {
-    title: "Roster",
-    url: "/roster",
-    icon: Users,
-  },
-  {
     title: "Tasks",
     url: "/tasks",
     icon: CheckSquare,
@@ -78,6 +73,11 @@ const menuItems = [
     title: "Ledger",
     url: "/ledger",
     icon: Wallet,
+  },
+  {
+    title: "Roster",
+    url: "/roster",
+    icon: Users,
   },
   {
     title: "Merchandise",
