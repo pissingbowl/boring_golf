@@ -36,6 +36,9 @@ import AdminSystem from "@/pages/admin/system";
 import AdminOpsBack from "@/pages/admin/ops-back";
 import GameLeaderboard from "@/pages/game-leaderboard";
 import CharlieScorecard from "@/pages/charlie-scorecard";
+import LiveSchedule from "@/pages/live-schedule";
+import TripInvite from "@/pages/trip-invite";
+import JoinTrip from "@/pages/join-trip";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import AuthCallback from "@/pages/auth-callback";
@@ -136,6 +139,9 @@ function App() {
                 <Route path="/my-trips" component={MyTripsPage} />
                 <Route path="/trip/:tripId" component={TripPage} />
                 <Route path="/charliescorecard" component={CharlieScorecard} />
+                <Route path="/live-schedule" component={LiveSchedule} />
+                <Route path="/trip/:tripId/invite" component={TripInvite} />
+                <Route path="/join/:tripId" component={JoinTrip} />
                 <Route
                   path="/trip/:tripId/games/:gameId/leaderboard"
                   component={GameLeaderboard}

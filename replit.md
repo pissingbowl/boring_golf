@@ -109,6 +109,54 @@ Preferred communication style: Simple, everyday language.
 - Keyboard navigation: Arrow keys to navigate, Spacebar to pause/play
 - Pulsing red (#B8372D) dot indicator in sidebar nav
 
+**Live Schedule Page** (`/live-schedule`):
+- Masters broadcast-style gorgeous schedule view
+- NOW/NEXT/TOMORROW sections with current event card
+- Day progress bar (thin gold line with dot showing position)
+- Topographic pattern background at 3% opacity
+- Pulsing green "ON COURSE" badge for active rounds
+- Course tips in italic, player avatar dots
+- Hardcoded Pinehurst data for demo
+
+**Charlie Scorecard** (`/charliescorecard`):
+- Premium golf scorecard with live skins tracking
+- Course selector dropdown with 10 courses (full scorecard data)
+- Leaderboard view with position, avatar, score-to-par, skins count
+- Scorecard view with horizontal scrolling grid, tap-to-edit cells
+- Skins view with auto-calculated carryover logic ($20/skin default)
+- Color-coded scoring: Eagle (gold), Birdie (green), Par (gray), Bogey (red)
+- Live feed notifications sliding in from bottom
+
+**Invite Flow**:
+- `/trip/:tripId/invite`: Invite page with shareable link, copy/text buttons, email invites
+- `/join/:tripId`: Public join page with trip details, join form (name, email, handicap, shirt size)
+- localStorage persistence for invites with pending/accepted status
+- SMS/share integration for inviting crew
+
+**Trip Card Share Asset**:
+- Instagram-ready shareable card component (1080x1350 aspect ratio)
+- Dark background with topographic pattern, brass corner accents
+- Shows trip name, location, dates, crew count, courses
+- Share modal with copy link and native share support
+
+**Itinerary Builder**:
+- Add Event modal with 5 event types: Round, Meal, Activity, Travel, Free Time
+- Type-specific form fields (course location, venue, carrier, from/to)
+- Events stored in localStorage per trip
+- Events displayed on dashboard "Upcoming Events" section
+
+**Dashboard Quick Actions**:
+- Invite Crew, Add Event, Share Trip, Live Schedule buttons
+- Connected to trip data via localStorage
+- Stats cards: Confirmed members, Lodging, Events count, Pending invites
+- "My Trips" breadcrumb link for navigation
+
+**Mobile Bottom Navigation**:
+- Fixed bottom nav for mobile devices
+- Dashboard, Itinerary, Live, Roster tabs
+- More menu with Scorecard, Ledger options
+- Pulsing red dot on Live indicator
+
 **Golf Group Validation**:
 - Games require all players to be assigned to groups (foursomes/threesomes) before scoring can begin
 - GolfGroup type represents a group of players for a specific game/tee time
