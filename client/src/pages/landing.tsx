@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from "react";
 
 export default function Landing() {
   const patternRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoSectionRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -21,6 +23,17 @@ export default function Landing() {
       
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
+
+      // Scroll-linked video scrubbing
+      if (videoRef.current && videoSectionRef.current) {
+        const rect = videoSectionRef.current.getBoundingClientRect();
+        const scrollProgress = Math.max(0, Math.min(1,
+          -rect.top / (rect.height - window.innerHeight)
+        ));
+        if (videoRef.current.duration) {
+          videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
+        }
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -128,6 +141,51 @@ export default function Landing() {
           <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
         </div>
       </section>
+
+      {/* Scroll-linked Video Section */}
+      <div 
+        ref={videoSectionRef}
+        className="video-scroll-section"
+        style={{ 
+          position: 'relative', 
+          zIndex: 2,
+          height: '200vh',
+          background: 'var(--bg-cream)',
+        }}
+        data-testid="video-scroll-section"
+      >
+        <div 
+          style={{
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '40px 20px',
+          }}
+        >
+          <video
+            ref={videoRef}
+            className="scroll-video"
+            src="/videos/golf_aerial.mp4"
+            muted
+            playsInline
+            preload="auto"
+            style={{
+              width: '100%',
+              maxWidth: '1200px',
+              height: 'auto',
+              maxHeight: '80vh',
+              objectFit: 'cover',
+              borderRadius: '10px',
+              border: '1px solid rgba(201, 162, 39, 0.2)',
+            }}
+            data-testid="video-scroll"
+          />
+        </div>
+      </div>
+
       {/* Divider */}
       <div className="w-full border-t border-[var(--bg-accent)]/20" style={{ position: 'relative', zIndex: 2 }} />
       {/* Triple Phone Demo */}
