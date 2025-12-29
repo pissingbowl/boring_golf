@@ -1,4 +1,4 @@
-import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry, GameDefinition, GolfGroup, GameReadiness, GameReadinessError } from '@shared/domain';
+import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry, GameDefinition, GolfGroup, GameReadiness, GameReadinessError, HoleChallengeConfig, HoleEventResult, GameChallengeState } from '@shared/domain';
 
 // Helper to get dates relative to "now" for realistic demo
 function getRelativeDate(daysFromNow: number, hours = 0, minutes = 0): Date {
@@ -215,6 +215,57 @@ export function getScoresByRound(roundId: string): Score[] {
 // GAMES (Extended Tournament Designer)
 // ============================================
 
+// ============================================
+// HOLE CHALLENGE CONFIGURATIONS
+// ============================================
+
+// Hole challenges for skins game
+const skinsHoleChallenges: HoleChallengeConfig[] = Array.from({ length: 18 }, (_, i) => ({
+  id: `challenge-skins-${i + 1}`,
+  gameId: 'game-001',
+  roundId: 'round-001',
+  hole: i + 1,
+  challengeType: 'skins' as const,
+  prizeAmount: 10, // Each skin worth $10
+  description: `Skin - Hole ${i + 1}`,
+}));
+
+// Add long drive on par 5s (holes 5, 11, 18 per course rating)
+const longDriveChallenges: HoleChallengeConfig[] = [
+  { id: 'challenge-ld-5', gameId: 'game-001', roundId: 'round-001', hole: 5, challengeType: 'long_drive', prizeAmount: 20, description: 'Long Drive Contest - Hole 5' },
+  { id: 'challenge-ld-11', gameId: 'game-001', roundId: 'round-001', hole: 11, challengeType: 'long_drive', prizeAmount: 20, description: 'Long Drive Contest - Hole 11' },
+  { id: 'challenge-ld-18', gameId: 'game-001', roundId: 'round-001', hole: 18, challengeType: 'long_drive', prizeAmount: 20, description: 'Long Drive Contest - Hole 18' },
+];
+
+// CTP on par 3s (holes 6, 8, 15, 17 are par 3s)
+const ctpChallenges: HoleChallengeConfig[] = [
+  { id: 'challenge-ctp-6', gameId: 'game-002', roundId: 'round-001', hole: 6, challengeType: 'closest_to_pin', prizeAmount: 15, description: 'Closest to Pin - Hole 6' },
+  { id: 'challenge-ctp-8', gameId: 'game-002', roundId: 'round-001', hole: 8, challengeType: 'closest_to_pin', prizeAmount: 15, description: 'Closest to Pin - Hole 8' },
+  { id: 'challenge-ctp-15', gameId: 'game-002', roundId: 'round-001', hole: 15, challengeType: 'closest_to_pin', prizeAmount: 15, description: 'Closest to Pin - Hole 15' },
+  { id: 'challenge-ctp-17', gameId: 'game-002', roundId: 'round-001', hole: 17, challengeType: 'closest_to_pin', prizeAmount: 15, description: 'Closest to Pin - Hole 17' },
+];
+
+// Snake game tracking (applies to all holes - tracks three-putts)
+const snakeChallenges: HoleChallengeConfig[] = Array.from({ length: 18 }, (_, i) => ({
+  id: `challenge-snake-${i + 1}`,
+  gameId: 'game-004',
+  roundId: 'round-001',
+  hole: i + 1,
+  challengeType: 'snake' as const,
+  description: `Snake Tracking - Hole ${i + 1}`,
+}));
+
+// BBB challenges (all holes)
+const bbbChallenges: HoleChallengeConfig[] = Array.from({ length: 18 }, (_, i) => ({
+  id: `challenge-bbb-${i + 1}`,
+  gameId: 'game-005',
+  roundId: 'round-001',
+  hole: i + 1,
+  challengeType: 'bingo_bango_bongo' as const,
+  prizeAmount: 3, // 1 point per position, $1 per point
+  description: `Bingo Bango Bongo - Hole ${i + 1}`,
+}));
+
 export const mockGames: GameDefinition[] = [
   {
     id: 'game-001',
@@ -231,6 +282,12 @@ export const mockGames: GameDefinition[] = [
     linkedRoundIds: ['round-001'],
     isActive: true,
     createdAt: getRelativeDate(-1, 10, 0),
+    holeChallenges: [...skinsHoleChallenges, ...longDriveChallenges],
+    challengeState: {
+      gameId: 'game-001',
+      skinsCarryover: 0,
+      bbbPoints: {},
+    },
   },
   {
     id: 'game-002',
@@ -239,13 +296,14 @@ export const mockGames: GameDefinition[] = [
     category: 'side_game',
     style: 'closest_to_pin',
     description: 'Closest to pin on all par 3s',
-    rules: 'Holes 6, 8, 13, 15. One winner per hole. Ties split.',
+    rules: 'Holes 6, 8, 15, 17. One winner per hole. Ties split.',
     handicapMethod: 'none',
     playerIds: ['member-001', 'member-002', 'member-003', 'member-004', 'member-005', 'member-006'],
     buyIn: 10,
     prizePool: 60,
     isActive: true,
     createdAt: getRelativeDate(-1, 10, 0),
+    holeChallenges: ctpChallenges,
   },
   {
     id: 'game-003',
@@ -260,6 +318,51 @@ export const mockGames: GameDefinition[] = [
     buyIn: 50,
     isActive: true,
     createdAt: getRelativeDate(-1, 9, 0),
+  },
+  {
+    id: 'game-004',
+    tripId: 'trip-001',
+    name: 'Snake',
+    category: 'side_game',
+    style: 'snake',
+    description: 'Three-putt tracker - last to three-putt holds the snake',
+    rules: 'Three-putt and you hold the snake. Person holding at end of round pays everyone.',
+    handicapMethod: 'none',
+    playerIds: ['member-001', 'member-002', 'member-003', 'member-004', 'member-005', 'member-006'],
+    buyIn: 10,
+    prizePool: 50,
+    linkedRoundIds: ['round-001'],
+    isActive: true,
+    createdAt: getRelativeDate(-1, 10, 0),
+    holeChallenges: snakeChallenges,
+    challengeState: {
+      gameId: 'game-004',
+      snakeHolderId: undefined,
+      skinsCarryover: 0,
+      bbbPoints: {},
+    },
+  },
+  {
+    id: 'game-005',
+    tripId: 'trip-001',
+    name: 'Bingo Bango Bongo',
+    category: 'side_game',
+    style: 'bingo_bango_bongo',
+    description: 'Points for first on green, closest when all on, first in hole',
+    rules: 'Bingo: First on green. Bango: Closest to pin once all on green. Bongo: First to hole out.',
+    handicapMethod: 'none',
+    playerIds: ['member-001', 'member-002', 'member-003', 'member-004'],
+    buyIn: 15,
+    prizePool: 60,
+    linkedRoundIds: ['round-001'],
+    isActive: true,
+    createdAt: getRelativeDate(-1, 10, 0),
+    holeChallenges: bbbChallenges,
+    challengeState: {
+      gameId: 'game-005',
+      skinsCarryover: 0,
+      bbbPoints: {},
+    },
   },
 ];
 
