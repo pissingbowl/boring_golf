@@ -1,4 +1,4 @@
-import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry, GameDefinition } from '@shared/domain';
+import type { Tournament, Team, Round, Score, Leaderboard, LeaderboardEntry, GameDefinition, GolfGroup, GameReadiness, GameReadinessError } from '@shared/domain';
 
 // Helper to get dates relative to "now" for realistic demo
 function getRelativeDate(daysFromNow: number, hours = 0, minutes = 0): Date {
@@ -294,4 +294,149 @@ export function deleteGame(gameId: string): boolean {
   if (index === -1) return false;
   gamesStore.splice(index, 1);
   return true;
+}
+
+// ============================================
+// GOLF GROUPS (Foursomes/Threesomes)
+// ============================================
+
+// Mock groups - intentionally incomplete for game-001 to demonstrate validation
+export const mockGolfGroups: GolfGroup[] = [
+  {
+    id: 'group-001',
+    gameId: 'game-001',
+    tripId: 'trip-001',
+    date: getRelativeDate(0, 10, 30),
+    teeTime: '10:30 AM',
+    name: 'Group 1',
+    memberIds: ['member-001', 'member-002', 'member-003'], // Only 3 of 6 players assigned
+  },
+  // Note: game-001 has 6 players but only 3 are in groups - this creates a validation error
+  
+  // game-002 has all players in groups
+  {
+    id: 'group-002',
+    gameId: 'game-002',
+    tripId: 'trip-001',
+    date: getRelativeDate(0, 10, 30),
+    teeTime: '10:30 AM',
+    name: 'CTP Group 1',
+    memberIds: ['member-001', 'member-002', 'member-003', 'member-004'],
+  },
+  {
+    id: 'group-003',
+    gameId: 'game-002',
+    tripId: 'trip-001',
+    date: getRelativeDate(0, 10, 38),
+    teeTime: '10:38 AM',
+    name: 'CTP Group 2',
+    memberIds: ['member-005', 'member-006'],
+  },
+  
+  // game-003 is a head-to-head Nassau - both players grouped
+  {
+    id: 'group-004',
+    gameId: 'game-003',
+    tripId: 'trip-001',
+    date: getRelativeDate(0, 11, 0),
+    teeTime: '11:00 AM',
+    name: 'Nassau Match',
+    memberIds: ['member-001', 'member-004'],
+  },
+];
+
+let groupsStore = [...mockGolfGroups];
+
+export function getGroupsByGame(gameId: string): GolfGroup[] {
+  return groupsStore.filter(g => g.gameId === gameId);
+}
+
+export function getGroupsByTrip(tripId: string): GolfGroup[] {
+  return groupsStore.filter(g => g.tripId === tripId);
+}
+
+export function createGroup(groupData: Omit<GolfGroup, 'id'>): GolfGroup {
+  const newGroup: GolfGroup = {
+    ...groupData,
+    id: `group-${Date.now()}`,
+  };
+  groupsStore.push(newGroup);
+  return newGroup;
+}
+
+export function updateGroup(groupId: string, updates: Partial<GolfGroup>): GolfGroup | null {
+  const index = groupsStore.findIndex(g => g.id === groupId);
+  if (index === -1) return null;
+  groupsStore[index] = { ...groupsStore[index], ...updates };
+  return groupsStore[index];
+}
+
+export function deleteGroup(groupId: string): boolean {
+  const index = groupsStore.findIndex(g => g.id === groupId);
+  if (index === -1) return false;
+  groupsStore.splice(index, 1);
+  return true;
+}
+
+// ============================================
+// GAME READINESS VALIDATION
+// ============================================
+
+// Mock member names for error messages
+const mockMemberNames: Record<string, string> = {
+  'member-001': 'Marcus Chen',
+  'member-002': 'Jake Thompson',
+  'member-003': 'Devon Miller',
+  'member-004': 'Ryan Cooper',
+  'member-005': 'Tommy Nakamura',
+  'member-006': 'Alex Vasquez',
+};
+
+export function validateGameReadiness(gameId: string): GameReadiness {
+  const game = gamesStore.find(g => g.id === gameId);
+  if (!game) {
+    return {
+      isReady: false,
+      errors: [{
+        code: 'no_groups_created',
+        message: 'Game not found',
+      }],
+    };
+  }
+
+  const groups = getGroupsByGame(gameId);
+  const errors: GameReadinessError[] = [];
+
+  // Check if any groups exist
+  if (groups.length === 0) {
+    errors.push({
+      code: 'no_groups_created',
+      message: 'No groups have been created. Assign all golfers to groups before starting.',
+    });
+    return { isReady: false, errors };
+  }
+
+  // Get all member IDs that are in groups
+  const groupedMemberIds = new Set<string>();
+  groups.forEach(group => {
+    group.memberIds.forEach(id => groupedMemberIds.add(id));
+  });
+
+  // Find players who are not assigned to any group
+  const unassignedPlayerIds = game.playerIds.filter(id => !groupedMemberIds.has(id));
+
+  if (unassignedPlayerIds.length > 0) {
+    const unassignedNames = unassignedPlayerIds.map(id => mockMemberNames[id] || id);
+    errors.push({
+      code: 'missing_group_assignment',
+      message: `${unassignedPlayerIds.length} golfer${unassignedPlayerIds.length > 1 ? 's are' : ' is'} not assigned to a group`,
+      affectedMemberIds: unassignedPlayerIds,
+      affectedMemberNames: unassignedNames,
+    });
+  }
+
+  return {
+    isReady: errors.length === 0,
+    errors,
+  };
 }
