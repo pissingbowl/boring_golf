@@ -383,7 +383,9 @@ export default function Landing() {
           width: '100%',
           padding: '32px 20px',
           backgroundColor: 'var(--bg-background)',
-          border: '3px solid #9ca3af',
+          borderTop: '3px solid #9ca3af',
+          borderBottom: '3px solid #9ca3af',
+          borderLeft: '3px solid #9ca3af',
         }}
         data-testid="iphone-mockups-container"
       >
