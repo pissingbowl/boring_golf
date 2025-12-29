@@ -312,6 +312,32 @@ export interface Round {
   isComplete: boolean;
 }
 
+// Golf group (foursome/threesome) for a specific round/day
+export interface GolfGroup {
+  id: string;
+  roundId?: string;
+  gameId?: string;
+  tripId: string;
+  date: Date;
+  teeTime?: string;
+  name?: string;
+  memberIds: string[];
+  cartAssignments?: string[][];
+}
+
+// Validation result for game readiness
+export interface GameReadiness {
+  isReady: boolean;
+  errors: GameReadinessError[];
+}
+
+export interface GameReadinessError {
+  code: 'missing_group_assignment' | 'no_groups_created' | 'group_size_invalid';
+  message: string;
+  affectedMemberIds?: string[];
+  affectedMemberNames?: string[];
+}
+
 export interface Score {
   id: string;
   roundId: string;
