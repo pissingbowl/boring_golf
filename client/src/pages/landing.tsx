@@ -12,6 +12,25 @@ export default function Landing() {
   const videoSectionRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [textOverlayOpacity, setTextOverlayOpacity] = useState(0);
+  const [videoReady, setVideoReady] = useState(false);
+
+  // Handle video metadata loaded
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleLoadedMetadata = () => {
+      setVideoReady(true);
+    };
+
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
+    // Check if already loaded
+    if (video.readyState >= 1) {
+      setVideoReady(true);
+    }
+
+    return () => video.removeEventListener('loadedmetadata', handleLoadedMetadata);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -26,12 +45,12 @@ export default function Landing() {
       setIsScrolled(window.scrollY > 10);
 
       // Scroll-linked video scrubbing
-      if (videoRef.current && videoSectionRef.current) {
+      if (videoRef.current && videoSectionRef.current && videoReady) {
         const rect = videoSectionRef.current.getBoundingClientRect();
-        const scrollProgress = Math.max(0, Math.min(1,
-          -rect.top / (rect.height - window.innerHeight)
-        ));
-        if (videoRef.current.duration) {
+        const sectionHeight = rect.height - window.innerHeight;
+        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
+        
+        if (videoRef.current.duration && !isNaN(videoRef.current.duration)) {
           videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
         }
 
@@ -52,7 +71,7 @@ export default function Landing() {
     handleScroll();
     
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [videoReady]);
 
   return (
     <div 
@@ -177,22 +196,22 @@ export default function Landing() {
             padding: '40px 20px',
           }}
         >
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', width: '100%', maxWidth: '1200px' }}>
             <video
               ref={videoRef}
               className="scroll-video"
               src="/videos/golf_aerial.mp4"
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               style={{
                 width: '100%',
-                maxWidth: '1200px',
                 height: 'auto',
                 maxHeight: '80vh',
                 objectFit: 'cover',
                 borderRadius: '10px',
                 border: '1px solid rgba(201, 162, 39, 0.2)',
+                display: 'block',
               }}
               data-testid="video-scroll"
             />
