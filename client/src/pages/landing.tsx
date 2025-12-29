@@ -530,7 +530,7 @@ export default function Landing() {
           <div style={{ position: 'relative', width: '100%', height: '100%' }}>
             <video
               ref={video2Ref}
-              src="/videos/2golf_aerial.mp4"
+              src="/videos/2nd_vid.mp4"
               muted
               playsInline
               preload="auto"
