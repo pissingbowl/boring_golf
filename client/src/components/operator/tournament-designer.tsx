@@ -44,7 +44,8 @@ import {
   FileText,
   Check,
   Trash2,
-  ClipboardList
+  ClipboardList,
+  AlertTriangle
 } from "lucide-react";
 import {
   AlertDialog,
@@ -66,7 +67,8 @@ import type {
   GameStyle, 
   SideGameStyle,
   AnyGameStyle,
-  GameDefinition 
+  GameDefinition,
+  GameReadiness
 } from "@shared/domain";
 
 // Category configurations with icons and descriptions
@@ -511,6 +513,13 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
 
   const gamePlayers = members.filter(m => game.playerIds.includes(m.id));
 
+  const { data: readiness, isLoading: isReadinessLoading } = useQuery<GameReadiness>({
+    queryKey: ["/api/games", game.id, "readiness"],
+  });
+
+  const isReady = !isReadinessLoading && (readiness?.isReady ?? false);
+  const configErrors = readiness?.errors ?? [];
+
   const deleteMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("DELETE", `/api/games/${game.id}`);
@@ -537,7 +546,8 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/scorecard?gameId=${game.id}`)}
-            title="Open Scorecard"
+            title={isReady ? "Open Scorecard" : "Complete group assignments first"}
+            disabled={!isReady}
             data-testid={`button-scorecard-${game.id}`}
           >
             <ClipboardList className="h-4 w-4" />
@@ -588,6 +598,29 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
       </CardHeader>
       
       <CardContent className="space-y-3">
+        {/* Config Error Alert */}
+        {!isReady && configErrors.length > 0 && (
+          <div 
+            className="flex items-start gap-2 p-3 rounded-md bg-destructive/10 border border-destructive/30"
+            data-testid={`alert-config-error-${game.id}`}
+          >
+            <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-medium text-destructive">Configuration Required</p>
+              {configErrors.map((error, idx) => (
+                <p key={idx} className="text-muted-foreground mt-1">
+                  {error.message}
+                  {error.affectedMemberNames && error.affectedMemberNames.length > 0 && (
+                    <span className="block text-xs mt-1">
+                      Missing: {error.affectedMemberNames.join(", ")}
+                    </span>
+                  )}
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Description */}
         {game.description && (
           <p className="text-sm text-muted-foreground">{game.description}</p>
