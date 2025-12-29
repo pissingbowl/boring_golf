@@ -355,6 +355,19 @@ export default function Landing() {
               Plan your first trip
             </Link>
           </div>
+          <p
+            data-testid="text-hero-tagline"
+            style={{
+              fontFamily: "'Cormorant Garamond', Georgia, serif",
+              fontStyle: 'italic',
+              fontWeight: 400,
+              fontSize: '1.5rem',
+              color: 'var(--text-secondary)',
+              marginTop: '2rem',
+            }}
+          >
+            Built for the guy who always ends up planning the trip
+          </p>
         </div>
         <div className="bg-hero-mascot">
           <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
