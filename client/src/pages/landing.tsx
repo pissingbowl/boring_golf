@@ -28,6 +28,16 @@ export default function Landing() {
   const [video1Disabled, setVideo1Disabled] = useState(false);
   const [video2Disabled, setVideo2Disabled] = useState(false);
 
+  // Sticky text state for video 1
+  const [text1Phase, setText1Phase] = useState<'fadein' | 'sticky' | 'fadeout' | 'hidden'>('hidden');
+  const text1StickyTimer = useRef<NodeJS.Timeout | null>(null);
+  const text1ReachedFull = useRef(false);
+
+  // Sticky text state for video 2
+  const [text2Phase, setText2Phase] = useState<'fadein' | 'sticky' | 'fadeout' | 'hidden'>('hidden');
+  const text2StickyTimer = useRef<NodeJS.Timeout | null>(null);
+  const text2ReachedFull = useRef(false);
+
   // Handle video metadata loaded
   useEffect(() => {
     const video = videoRef.current;
@@ -95,16 +105,37 @@ export default function Landing() {
         }
         video1WasAtEnd.current = isAtEnd;
 
-        // Text overlay fade in/out (25% sooner: 0.05-0.45 instead of 0.3-0.7)
-        let opacity = 0;
-        if (scrollProgress > 0.05 && scrollProgress < 0.45) {
-          if (scrollProgress < 0.25) {
-            opacity = (scrollProgress - 0.05) / 0.2; // Fade in: 0 to 1
-          } else {
-            opacity = 1 - (scrollProgress - 0.25) / 0.2; // Fade out: 1 to 0
+        // Sticky text behavior for video 1
+        // Fade in from 0.05 to 0.20, then become sticky, then fade out after 3s timer
+        if (scrollProgress < 0.05) {
+          // Before fade in zone
+          setText1Phase('hidden');
+          setTextOverlayOpacity(0);
+          text1ReachedFull.current = false;
+          if (text1StickyTimer.current) {
+            clearTimeout(text1StickyTimer.current);
+            text1StickyTimer.current = null;
           }
+        } else if (scrollProgress >= 0.05 && scrollProgress < 0.20) {
+          // Fade in phase
+          const fadeProgress = (scrollProgress - 0.05) / 0.15;
+          setTextOverlayOpacity(fadeProgress);
+          setText1Phase('fadein');
+          text1ReachedFull.current = false;
+        } else if (scrollProgress >= 0.20 && !text1ReachedFull.current) {
+          // Just reached full opacity - start sticky phase with timer
+          text1ReachedFull.current = true;
+          setTextOverlayOpacity(1);
+          setText1Phase('sticky');
+          
+          // Start 3-second timer for fade out
+          if (text1StickyTimer.current) {
+            clearTimeout(text1StickyTimer.current);
+          }
+          text1StickyTimer.current = setTimeout(() => {
+            setText1Phase('fadeout');
+          }, 3000);
         }
-        setTextOverlayOpacity(opacity);
       }
 
       // Scroll-linked video scrubbing (second video) - only if not disabled
@@ -127,23 +158,48 @@ export default function Landing() {
         }
         video2WasAtEnd.current = isAtEnd;
 
-        // Text overlay fade in/out for second video (25% sooner: 0.05-0.45)
-        let opacity2 = 0;
-        if (scrollProgress > 0.05 && scrollProgress < 0.45) {
-          if (scrollProgress < 0.25) {
-            opacity2 = (scrollProgress - 0.05) / 0.2;
-          } else {
-            opacity2 = 1 - (scrollProgress - 0.25) / 0.2;
+        // Sticky text behavior for video 2
+        if (scrollProgress < 0.05) {
+          setText2Phase('hidden');
+          setTextOverlay2Opacity(0);
+          text2ReachedFull.current = false;
+          if (text2StickyTimer.current) {
+            clearTimeout(text2StickyTimer.current);
+            text2StickyTimer.current = null;
           }
+        } else if (scrollProgress >= 0.05 && scrollProgress < 0.20) {
+          const fadeProgress = (scrollProgress - 0.05) / 0.15;
+          setTextOverlay2Opacity(fadeProgress);
+          setText2Phase('fadein');
+          text2ReachedFull.current = false;
+        } else if (scrollProgress >= 0.20 && !text2ReachedFull.current) {
+          text2ReachedFull.current = true;
+          setTextOverlay2Opacity(1);
+          setText2Phase('sticky');
+          
+          if (text2StickyTimer.current) {
+            clearTimeout(text2StickyTimer.current);
+          }
+          text2StickyTimer.current = setTimeout(() => {
+            setText2Phase('fadeout');
+          }, 3000);
         }
-        setTextOverlay2Opacity(opacity2);
       }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      // Cleanup timers
+      if (text1StickyTimer.current) {
+        clearTimeout(text1StickyTimer.current);
+      }
+      if (text2StickyTimer.current) {
+        clearTimeout(text2StickyTimer.current);
+      }
+    };
   }, [videoReady, video2Ready, video1Disabled, video2Disabled]);
 
   return (
@@ -313,8 +369,8 @@ export default function Landing() {
                 letterSpacing: '0.08em',
                 color: '#ffffff',
                 textShadow: '0 0 30px rgba(255,255,255,0.9), 0 0 60px rgba(255,255,255,0.7), 0 0 90px rgba(255,255,255,0.5), 0 4px 20px rgba(0,0,0,0.95)',
-                opacity: textOverlayOpacity,
-                transition: 'opacity 0.1s ease-out',
+                opacity: text1Phase === 'fadeout' ? 0 : textOverlayOpacity,
+                transition: text1Phase === 'fadeout' ? 'opacity 0.8s ease-out' : 'opacity 0.1s ease-out',
                 pointerEvents: 'none',
                 whiteSpace: 'nowrap',
               }}
@@ -499,8 +555,8 @@ export default function Landing() {
                 letterSpacing: '0.1em',
                 color: '#ffffff',
                 textShadow: '0 0 40px rgba(255,255,255,0.95), 0 0 80px rgba(255,255,255,0.8), 0 0 120px rgba(255,255,255,0.6), 0 6px 30px rgba(0,0,0,0.98)',
-                opacity: textOverlay2Opacity,
-                transition: 'opacity 0.15s ease-out',
+                opacity: text2Phase === 'fadeout' ? 0 : textOverlay2Opacity,
+                transition: text2Phase === 'fadeout' ? 'opacity 0.8s ease-out' : 'opacity 0.15s ease-out',
                 pointerEvents: 'none',
                 whiteSpace: 'nowrap',
               }}
