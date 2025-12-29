@@ -337,6 +337,14 @@
   --opaque-button-border-intensity: 9;
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
+  
+  /* Override --bg-* variables for dark mode */
+  --bg-background: #0D1512;
+  --bg-surface: #1A2F23;
+  --bg-primary: #F5F3EF;
+  --bg-muted: #9CA3AF;
+  --text-cream: #F5F3EF;
+  
   --background: 150 6% 7%;
   --foreground: 150 3% 98%;
   --border: 150 4% 16%;
@@ -354,6 +362,79 @@
   --muted: 150 5% 16%;
   --muted-foreground: 150 5% 70%;
   --input: 150 4% 30%;
+}
+
+/* Dark mode overrides per vibe - .dark is on html, data-vibe is on body */
+html.dark body[data-vibe="southeastern-pine"] {
+  --bg-background: #0D1512;
+  --bg-surface: #1A2F23;
+  --bg-primary: #F5F3EF;
+}
+
+html.dark body[data-vibe="desert-air"] {
+  --bg-background: #1A1816;
+  --bg-surface: #2D3A3A;
+  --bg-primary: #F7F3EB;
+}
+
+html.dark body[data-vibe="pacific-links"] {
+  --bg-background: #0F1419;
+  --bg-surface: #1C2833;
+  --bg-primary: #F4F5F3;
+}
+
+html.dark body[data-vibe="palm-beach"] {
+  --bg-background: #0D1A22;
+  --bg-surface: #1B3A4B;
+  --bg-primary: #FDF8F3;
+}
+
+html.dark body[data-vibe="highland-moor"] {
+  --bg-background: #16120C;
+  --bg-surface: #2C2416;
+  --bg-primary: #F5F2E8;
+}
+
+html.dark body[data-vibe="tokyo-circuit"] {
+  --bg-background: #0A0A0F;
+  --bg-surface: #1A1B26;
+  --bg-primary: #F0F0F5;
+}
+
+html.dark body[data-vibe="melbourne-sandstone"] {
+  --bg-background: #151210;
+  --bg-surface: #3C2F2F;
+  --bg-primary: #F9F5F0;
+}
+
+html.dark body[data-vibe="caribbean-dusk"] {
+  --bg-background: #0D1218;
+  --bg-surface: #1A2744;
+  --bg-primary: #F8F5F0;
+}
+
+html.dark body[data-vibe="tropical-monsoon"] {
+  --bg-background: #0D1510;
+  --bg-surface: #1E352F;
+  --bg-primary: #F5F7F2;
+}
+
+html.dark body[data-vibe="coastal-sage"] {
+  --bg-background: #101414;
+  --bg-surface: #2F3D38;
+  --bg-primary: #F7F9F8;
+}
+
+html.dark body[data-vibe="sunset-bay"] {
+  --bg-background: #14100D;
+  --bg-surface: #32201C;
+  --bg-primary: #FFF8F5;
+}
+
+html.dark body[data-vibe="alpine-morning"] {
+  --bg-background: #0E171E;
+  --bg-surface: #1C3144;
+  --bg-primary: #F8FAFC;
 }
 
 /* ==============================================

@@ -320,7 +320,7 @@ export default function Landing() {
           position: 'relative', 
           zIndex: 2,
           height: video1Disabled ? '0' : '200vh',
-          background: '#EDEAE4',
+          background: 'var(--bg-surface)',
           overflow: 'hidden',
           transition: 'height 0.8s ease-out',
         }}
@@ -389,7 +389,7 @@ export default function Landing() {
           zIndex: 2, 
           width: '100%',
           padding: '32px 20px',
-          backgroundColor: '#F5F3EF',
+          backgroundColor: 'var(--bg-background)',
         }}
         data-testid="iphone-mockups-container"
       >
@@ -479,7 +479,7 @@ export default function Landing() {
           zIndex: 2, 
           width: '100%',
           padding: '32px 20px',
-          backgroundColor: '#F5F3EF',
+          backgroundColor: 'var(--bg-background)',
         }}
         data-testid="second-phone-mockups-container"
       >
@@ -507,7 +507,7 @@ export default function Landing() {
           height: video2Disabled ? '0' : '200vh',
           position: 'relative',
           zIndex: 1,
-          background: '#EDEAE4',
+          background: 'var(--bg-surface)',
           overflow: 'hidden',
           transition: 'height 0.8s ease-out',
         }}
