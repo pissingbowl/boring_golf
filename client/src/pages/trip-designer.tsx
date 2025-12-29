@@ -1,545 +1,802 @@
-import { useState, useMemo, type KeyboardEvent } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { 
-  MapPin, 
-  Calendar, 
-  Users, 
-  Trophy, 
-  Utensils,
-  Plus,
-  X,
-  Sparkles,
-  ArrowRight,
-  Check,
-  HelpCircle,
-  CalendarCheck,
-  CalendarX
-} from "lucide-react";
-import { format, eachDayOfInterval, parseISO, isValid } from "date-fns";
-import { useToast } from "@/hooks/use-toast";
+import { ArrowRight, ArrowLeft, Check, Users } from "lucide-react";
 
-const dinnerPlanOptions = [
-  { 
-    value: "undecided", 
-    label: "Not sure yet", 
-    description: "We'll figure out dinners later",
-    icon: HelpCircle
-  },
-  { 
-    value: "specific_nights", 
-    label: "Some nights", 
-    description: "Group dinner on select nights",
-    icon: CalendarCheck
-  },
-  { 
-    value: "no_dinners", 
-    label: "No group dinners", 
-    description: "Everyone handles their own meals",
-    icon: CalendarX
-  },
-];
+interface TripData {
+  name: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  crewSize: string;
+  lodging: string;
+  rounds: string;
+  notes: string;
+}
 
-const tripDesignerSchema = z.object({
-  name: z.string().min(1, "Trip name is required"),
-  location: z.string().min(1, "Location is required"),
-  courseName: z.string().optional(),
-  startDate: z.string().min(1, "Start date is required"),
-  endDate: z.string().min(1, "End date is required"),
-  playStyle: z.string().min(1, "Play style is required"),
-  dinnerPlan: z.enum(["undecided", "specific_nights", "no_dinners"]).default("undecided"),
-  selectedDinnerNights: z.array(z.string()).default([]),
-  dinnerNotes: z.string().optional(),
-  guests: z.array(z.string()).default([]),
-  guestEmails: z.string().optional(),
-});
-
-type TripDesignerFormData = z.infer<typeof tripDesignerSchema>;
-
-const playStyles = [
-  { value: "casual", label: "Casual Round", description: "No scoring, just fun" },
-  { value: "individual_stroke", label: "Individual Stroke Play", description: "Low score wins" },
-  { value: "scramble", label: "Team Scramble", description: "Best shot format, great for mixed handicaps" },
-  { value: "best_ball", label: "Best Ball", description: "Each player plays their own ball, best score counts" },
-  { value: "skins", label: "Skins Game", description: "Win holes, win money" },
-  { value: "ryder_cup", label: "Ryder Cup Style", description: "Team vs team, multiple formats" },
-  { value: "match_play", label: "Match Play", description: "Head-to-head, hole by hole" },
-];
-
-const popularCourses = [
-  "Pinehurst No. 2, NC",
-  "Pebble Beach, CA",
-  "Bandon Dunes, OR",
-  "Streamsong, FL",
-  "Whistling Straits, WI",
-  "Kiawah Island, SC",
-  "TPC Sawgrass, FL",
-  "Bethpage Black, NY",
-];
+const CREW_SIZE_OPTIONS = ["4", "6", "8", "10", "12+"];
 
 export default function TripDesigner() {
-  const { toast } = useToast();
-  const [inviteEmails, setInviteEmails] = useState<string[]>([]);
-  const [newEmail, setNewEmail] = useState("");
-
-  const form = useForm<TripDesignerFormData>({
-    resolver: zodResolver(tripDesignerSchema),
-    defaultValues: {
-      name: "",
-      location: "",
-      courseName: "",
-      startDate: "",
-      endDate: "",
-      playStyle: "casual",
-      dinnerPlan: "undecided",
-      selectedDinnerNights: [],
-      dinnerNotes: "",
-      guests: [],
-      guestEmails: "",
-    },
+  const [, setLocation] = useLocation();
+  const [currentStep, setCurrentStep] = useState(0);
+  const [isAnimating, setIsAnimating] = useState(false);
+  const [tripData, setTripData] = useState<TripData>({
+    name: "",
+    location: "",
+    startDate: "",
+    endDate: "",
+    crewSize: "",
+    lodging: "",
+    rounds: "",
+    notes: "",
   });
 
-  const watchLocation = form.watch("location");
-  const watchDinnerPlan = form.watch("dinnerPlan");
-  const watchStartDate = form.watch("startDate");
-  const watchEndDate = form.watch("endDate");
-  const watchSelectedNights = form.watch("selectedDinnerNights");
+  const totalSteps = 8; // 7 questions + 1 summary
+  const progress = ((currentStep + 1) / totalSteps) * 100;
 
-  const tripNights = useMemo(() => {
-    if (!watchStartDate || !watchEndDate) return [];
-    try {
-      const start = parseISO(watchStartDate);
-      const end = parseISO(watchEndDate);
-      if (!isValid(start) || !isValid(end) || end <= start) return [];
-      const days = eachDayOfInterval({ start, end });
-      return days.slice(0, -1);
-    } catch {
-      return [];
-    }
-  }, [watchStartDate, watchEndDate]);
-
-  const toggleNight = (dateStr: string) => {
-    const current = form.getValues("selectedDinnerNights");
-    if (current.includes(dateStr)) {
-      form.setValue("selectedDinnerNights", current.filter(d => d !== dateStr));
-    } else {
-      form.setValue("selectedDinnerNights", [...current, dateStr]);
-    }
+  const updateField = (field: keyof TripData, value: string) => {
+    setTripData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const addEmail = () => {
-    const email = newEmail.trim().toLowerCase();
-    if (email && email.includes("@") && !inviteEmails.includes(email)) {
-      setInviteEmails([...inviteEmails, email]);
-      setNewEmail("");
+  const canProceed = (): boolean => {
+    switch (currentStep) {
+      case 0:
+        return tripData.name.trim().length > 0;
+      case 1:
+        return tripData.location.trim().length > 0;
+      case 2:
+        return tripData.startDate.length > 0 && tripData.endDate.length > 0;
+      case 3:
+        return tripData.crewSize.length > 0;
+      case 4:
+        return tripData.lodging.trim().length > 0;
+      case 5:
+        return true; // Optional
+      case 6:
+        return true; // Optional
+      default:
+        return true;
     }
   };
 
-  const removeEmail = (email: string) => {
-    setInviteEmails(inviteEmails.filter(e => e !== email));
+  const goNext = () => {
+    if (!canProceed()) return;
+    setIsAnimating(true);
+    setTimeout(() => {
+      setCurrentStep((prev) => Math.min(prev + 1, totalSteps - 1));
+      setIsAnimating(false);
+    }, 150);
   };
 
-  const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
+  const goBack = () => {
+    setIsAnimating(true);
+    setTimeout(() => {
+      setCurrentStep((prev) => Math.max(prev - 1, 0));
+      setIsAnimating(false);
+    }, 150);
+  };
+
+  const handleComplete = () => {
+    console.log("Trip created:", tripData);
+    setLocation("/dashboard");
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && canProceed() && currentStep < totalSteps - 1) {
       e.preventDefault();
-      addEmail();
+      goNext();
     }
   };
 
-  const onSubmit = async (data: TripDesignerFormData) => {
-    const tripData = {
-      ...data,
-      guests: inviteEmails,
-    };
-    
-    toast({
-      title: "Trip Created",
-      description: `${data.name} has been set up. Invites will be sent to ${inviteEmails.length} guests.`,
-    });
-    
-    console.log("Trip data:", tripData);
+  const renderStepContent = () => {
+    switch (currentStep) {
+      case 0:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                What should we call this trip?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Give it a name your crew will remember
+              </p>
+            </div>
+            <Input
+              type="text"
+              placeholder="Pinehurst Invitational"
+              value={tripData.name}
+              onChange={(e) => updateField("name", e.target.value)}
+              onKeyDown={handleKeyDown}
+              autoFocus
+              data-testid="input-trip-name"
+              className="text-center text-lg"
+              style={{
+                fontFamily: "var(--font-sans)",
+                padding: "14px 16px",
+                fontSize: "1.125rem",
+              }}
+            />
+          </div>
+        );
+
+      case 1:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                Where are you headed?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                The destination for your golf adventure
+              </p>
+            </div>
+            <Input
+              type="text"
+              placeholder="Pinehurst, NC"
+              value={tripData.location}
+              onChange={(e) => updateField("location", e.target.value)}
+              onKeyDown={handleKeyDown}
+              autoFocus
+              data-testid="input-location"
+              className="text-center text-lg"
+              style={{
+                fontFamily: "var(--font-sans)",
+                padding: "14px 16px",
+                fontSize: "1.125rem",
+              }}
+            />
+          </div>
+        );
+
+      case 2:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                When's the trip?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Select your start and end dates
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "0.75rem",
+                    fontWeight: 500,
+                    color: "var(--bg-muted)",
+                    marginBottom: "6px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  Start
+                </label>
+                <Input
+                  type="date"
+                  value={tripData.startDate}
+                  onChange={(e) => updateField("startDate", e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  data-testid="input-start-date"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    padding: "12px 14px",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "0.75rem",
+                    fontWeight: 500,
+                    color: "var(--bg-muted)",
+                    marginBottom: "6px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  End
+                </label>
+                <Input
+                  type="date"
+                  value={tripData.endDate}
+                  onChange={(e) => updateField("endDate", e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  data-testid="input-end-date"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    padding: "12px 14px",
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        );
+
+      case 3:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                How many in your crew?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Estimated group size
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              {CREW_SIZE_OPTIONS.map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => updateField("crewSize", size)}
+                  data-testid={`button-crew-size-${size}`}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                    width: "72px",
+                    height: "72px",
+                    borderRadius: "var(--radius-md)",
+                    border:
+                      tripData.crewSize === size
+                        ? "2px solid var(--bg-accent)"
+                        : "1px solid var(--border)",
+                    background:
+                      tripData.crewSize === size
+                        ? "rgba(201, 162, 39, 0.1)"
+                        : "var(--bg-white)",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "1.25rem",
+                    fontWeight: 600,
+                    color: "var(--bg-primary)",
+                    cursor: "pointer",
+                    transition: "all 150ms ease",
+                  }}
+                >
+                  {tripData.crewSize === size && (
+                    <Users
+                      className="h-4 w-4"
+                      style={{ color: "var(--bg-accent)" }}
+                    />
+                  )}
+                  {size}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+
+      case 4:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                Where are you staying?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Hotel, resort, or rental property
+              </p>
+            </div>
+            <Input
+              type="text"
+              placeholder="The Carolina Hotel"
+              value={tripData.lodging}
+              onChange={(e) => updateField("lodging", e.target.value)}
+              onKeyDown={handleKeyDown}
+              autoFocus
+              data-testid="input-lodging"
+              className="text-center text-lg"
+              style={{
+                fontFamily: "var(--font-sans)",
+                padding: "14px 16px",
+                fontSize: "1.125rem",
+              }}
+            />
+          </div>
+        );
+
+      case 5:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                Any rounds booked yet?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Optional - list courses or tee times you have
+              </p>
+            </div>
+            <Textarea
+              placeholder="Pinehurst No. 2 - Friday 8:30am&#10;Pinehurst No. 4 - Saturday 9:00am"
+              value={tripData.rounds}
+              onChange={(e) => updateField("rounds", e.target.value)}
+              data-testid="textarea-rounds"
+              rows={4}
+              style={{
+                fontFamily: "var(--font-sans)",
+                padding: "14px 16px",
+                fontSize: "1rem",
+                resize: "none",
+              }}
+            />
+          </div>
+        );
+
+      case 6:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                Anything else we should know?
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Optional - special requests, dietary needs, etc.
+              </p>
+            </div>
+            <Textarea
+              placeholder="Notes for the trip..."
+              value={tripData.notes}
+              onChange={(e) => updateField("notes", e.target.value)}
+              data-testid="textarea-notes"
+              rows={4}
+              style={{
+                fontFamily: "var(--font-sans)",
+                padding: "14px 16px",
+                fontSize: "1rem",
+                resize: "none",
+              }}
+            />
+          </div>
+        );
+
+      case 7:
+        return (
+          <div className="space-y-6">
+            <div className="text-center">
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  width: "64px",
+                  height: "64px",
+                  borderRadius: "50%",
+                  background: "rgba(201, 162, 39, 0.15)",
+                  marginBottom: "16px",
+                }}
+              >
+                <Check
+                  className="h-8 w-8"
+                  style={{ color: "var(--bg-accent)" }}
+                />
+              </div>
+              <h2
+                style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: "1.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-primary)",
+                  marginBottom: "8px",
+                }}
+              >
+                You're all set
+              </h2>
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.875rem",
+                  color: "var(--bg-muted)",
+                }}
+              >
+                Here's a summary of your trip
+              </p>
+            </div>
+
+            <div
+              style={{
+                background: "var(--bg-surface)",
+                borderRadius: "var(--radius-md)",
+                padding: "20px",
+              }}
+            >
+              <div className="space-y-3">
+                <SummaryRow label="Trip" value={tripData.name} />
+                <SummaryRow label="Destination" value={tripData.location} />
+                <SummaryRow
+                  label="Dates"
+                  value={`${formatDate(tripData.startDate)} - ${formatDate(tripData.endDate)}`}
+                />
+                <SummaryRow label="Crew size" value={tripData.crewSize} />
+                <SummaryRow label="Lodging" value={tripData.lodging} />
+                {tripData.rounds && (
+                  <SummaryRow label="Rounds" value={tripData.rounds} />
+                )}
+                {tripData.notes && (
+                  <SummaryRow label="Notes" value={tripData.notes} />
+                )}
+              </div>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
   };
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold flex items-center gap-2" data-testid="text-page-title">
-          <Sparkles className="h-6 w-6 text-primary" />
-          Trip Designer
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Set up your golf trip in a few simple steps
-        </p>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: "var(--bg-background)",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      {/* Progress Bar */}
+      <div
+        style={{
+          height: "4px",
+          background: "rgba(201, 162, 39, 0.2)",
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 50,
+        }}
+      >
+        <div
+          style={{
+            height: "100%",
+            background: "var(--bg-accent)",
+            width: `${progress}%`,
+            transition: "width 300ms ease-out",
+          }}
+          data-testid="progress-bar"
+        />
       </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <MapPin className="h-5 w-5 text-primary" />
-                Where are you playing?
-              </CardTitle>
-              <CardDescription>
-                Choose your destination and course
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Trip Name</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="e.g., Pinehurst Invitational 2025" 
-                        {...field} 
-                        data-testid="input-trip-name"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      {/* Header */}
+      <header
+        style={{
+          padding: "16px 24px",
+          borderBottom: "1px solid rgba(26, 47, 35, 0.08)",
+          background: "var(--bg-white)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "12px",
+        }}
+      >
+        <h1
+          style={{
+            fontFamily: "var(--font-serif)",
+            fontSize: "1.25rem",
+            fontWeight: 500,
+            color: "var(--bg-primary)",
+            margin: 0,
+          }}
+          data-testid="text-page-title"
+        >
+          Trip Designer
+        </h1>
+        {tripData.name && (
+          <>
+            <span
+              style={{
+                color: "var(--bg-muted)",
+                fontSize: "1rem",
+              }}
+            >
+              /
+            </span>
+            <span
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
+              data-testid="text-trip-name-header"
+            >
+              {tripData.name}
+            </span>
+          </>
+        )}
+      </header>
 
-              <FormField
-                control={form.control}
-                name="location"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Location / Course</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="e.g., Pinehurst, NC or Pebble Beach, CA" 
-                        {...field}
-                        data-testid="input-location"
-                      />
-                    </FormControl>
-                    <FormDescription>
-                      Type a location or select from popular destinations:
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+      {/* Main Content */}
+      <main
+        style={{
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "40px 24px",
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            maxWidth: "480px",
+            opacity: isAnimating ? 0 : 1,
+            transform: isAnimating ? "translateY(20px)" : "translateY(0)",
+            transition: "all 300ms ease-out",
+          }}
+        >
+          <Card
+            style={{
+              background: "var(--bg-white)",
+              border: "1px solid rgba(26, 47, 35, 0.08)",
+              boxShadow: "var(--shadow-md)",
+            }}
+          >
+            <CardContent style={{ padding: "32px" }}>
+              {renderStepContent()}
 
-              <div className="flex flex-wrap gap-2">
-                {popularCourses.slice(0, 4).map(course => (
+              {/* Navigation Buttons */}
+              <div
+                style={{
+                  marginTop: "32px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: currentStep > 0 ? "space-between" : "center",
+                  gap: "12px",
+                }}
+              >
+                {currentStep > 0 && currentStep < totalSteps - 1 && (
                   <Button
-                    key={course}
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => form.setValue("location", course)}
-                    className={watchLocation === course ? "border-primary bg-primary/5" : ""}
-                    data-testid={`button-course-${course.split(",")[0].toLowerCase().replace(/\s+/g, "-")}`}
+                    variant="ghost"
+                    onClick={goBack}
+                    data-testid="button-back"
+                    style={{
+                      fontFamily: "var(--font-sans)",
+                      gap: "6px",
+                    }}
                   >
-                    {course}
+                    <ArrowLeft className="h-4 w-4" />
+                    Back
                   </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                )}
 
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Calendar className="h-5 w-5 text-primary" />
-                When are you playing?
-              </CardTitle>
-              <CardDescription>
-                Select your trip dates
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Start Date</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date" 
-                          {...field}
-                          data-testid="input-start-date"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="endDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>End Date</FormLabel>
-                      <FormControl>
-                        <Input 
-                          type="date" 
-                          {...field}
-                          data-testid="input-end-date"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Users className="h-5 w-5 text-primary" />
-                Who is going?
-              </CardTitle>
-              <CardDescription>
-                Add email addresses to invite your group
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex gap-2">
-                <Input
-                  type="email"
-                  placeholder="friend@email.com"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  data-testid="input-guest-email"
-                />
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  onClick={addEmail}
-                  data-testid="button-add-guest"
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add
-                </Button>
-              </div>
-
-              {inviteEmails.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {inviteEmails.map((email, index) => (
-                    <Badge 
-                      key={email} 
-                      variant="secondary" 
-                      className="pl-3 pr-1 py-1 gap-1"
-                      data-testid={`badge-guest-${index}`}
+                {currentStep < totalSteps - 1 ? (
+                  <Button
+                    type="button"
+                    onClick={goNext}
+                    disabled={!canProceed()}
+                    data-testid="button-next"
+                    style={{
+                      background: canProceed()
+                        ? "var(--bg-accent)"
+                        : "var(--bg-surface)",
+                      color: canProceed()
+                        ? "var(--bg-primary)"
+                        : "var(--bg-muted)",
+                      fontFamily: "var(--font-sans)",
+                      fontWeight: 500,
+                      gap: "6px",
+                      padding: "12px 24px",
+                      border: "none",
+                      cursor: canProceed() ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    Next
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <div className="flex gap-3 w-full">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={goBack}
+                      data-testid="button-back-summary"
+                      style={{
+                        fontFamily: "var(--font-sans)",
+                        gap: "6px",
+                      }}
                     >
-                      {email}
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-5 w-5 ml-1"
-                        onClick={() => removeEmail(email)}
-                        data-testid={`button-remove-guest-${index}`}
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    </Badge>
-                  ))}
-                </div>
-              )}
-
-              {inviteEmails.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                  No guests added yet. Add email addresses above to send invitations.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Trophy className="h-5 w-5 text-primary" />
-                What style of play?
-              </CardTitle>
-              <CardDescription>
-                Choose how you want to compete (or not)
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <FormField
-                control={form.control}
-                name="playStyle"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {playStyles.map(style => (
-                          <div
-                            key={style.value}
-                            className={`relative flex items-start p-4 rounded-lg border cursor-pointer transition-colors hover-elevate ${
-                              field.value === style.value 
-                                ? "border-primary bg-primary/5" 
-                                : "border-border"
-                            }`}
-                            onClick={() => field.onChange(style.value)}
-                            data-testid={`option-play-style-${style.value}`}
-                          >
-                            {field.value === style.value && (
-                              <div className="absolute top-2 right-2">
-                                <Check className="h-4 w-4 text-primary" />
-                              </div>
-                            )}
-                            <div>
-                              <p className="font-medium text-sm">{style.label}</p>
-                              <p className="text-xs text-muted-foreground mt-0.5">
-                                {style.description}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+                      <ArrowLeft className="h-4 w-4" />
+                      Back
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleComplete}
+                      data-testid="button-view-trip"
+                      style={{
+                        flex: 1,
+                        background: "var(--bg-accent)",
+                        color: "var(--bg-primary)",
+                        fontFamily: "var(--font-sans)",
+                        fontWeight: 500,
+                        gap: "6px",
+                        padding: "12px 24px",
+                        border: "none",
+                      }}
+                    >
+                      View your trip
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                  </div>
                 )}
-              />
+              </div>
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Utensils className="h-5 w-5 text-primary" />
-                Group Dinners
-              </CardTitle>
-              <CardDescription>
-                Plan group meals for the trip
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormField
-                control={form.control}
-                name="dinnerPlan"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {dinnerPlanOptions.map(option => {
-                          const Icon = option.icon;
-                          return (
-                            <div
-                              key={option.value}
-                              className={`relative flex flex-col items-center p-4 rounded-lg border cursor-pointer transition-colors hover-elevate text-center ${
-                                field.value === option.value 
-                                  ? "border-primary bg-primary/5" 
-                                  : "border-border"
-                              }`}
-                              onClick={() => field.onChange(option.value)}
-                              data-testid={`option-dinner-${option.value}`}
-                            >
-                              {field.value === option.value && (
-                                <div className="absolute top-2 right-2">
-                                  <Check className="h-4 w-4 text-primary" />
-                                </div>
-                              )}
-                              <Icon className="h-5 w-5 text-muted-foreground mb-2" />
-                              <p className="font-medium text-sm">{option.label}</p>
-                              <p className="text-xs text-muted-foreground mt-0.5">
-                                {option.description}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {watchDinnerPlan === "specific_nights" && (
-                <div className="space-y-3">
-                  <FormLabel>Which nights?</FormLabel>
-                  {tripNights.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      Set your trip dates above to see available nights
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {tripNights.map((night) => {
-                        const dateStr = format(night, "yyyy-MM-dd");
-                        const isSelected = watchSelectedNights.includes(dateStr);
-                        return (
-                          <Button
-                            key={dateStr}
-                            type="button"
-                            variant={isSelected ? "default" : "outline"}
-                            size="sm"
-                            onClick={() => toggleNight(dateStr)}
-                            className="gap-1"
-                            data-testid={`button-night-${dateStr}`}
-                          >
-                            {isSelected && <Check className="h-3 w-3" />}
-                            {format(night, "EEE, MMM d")}
-                          </Button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {watchDinnerPlan !== "no_dinners" && (
-                <FormField
-                  control={form.control}
-                  name="dinnerNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Dining Preferences (optional)</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Cuisine preferences or restaurant requests..."
-                          className="resize-none"
-                          {...field}
-                          data-testid="textarea-dinner-notes"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              )}
-            </CardContent>
-          </Card>
-
-          <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="outline" data-testid="button-save-draft">
-              Save as Draft
-            </Button>
-            <Button type="submit" className="gap-2" data-testid="button-create-trip">
-              Create Trip
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+          {/* Step indicator */}
+          <div
+            style={{
+              textAlign: "center",
+              marginTop: "20px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "0.75rem",
+              color: "var(--bg-muted)",
+            }}
+            data-testid="text-step-indicator"
+          >
+            {currentStep + 1} of {totalSteps}
           </div>
-        </form>
-      </Form>
+        </div>
+      </main>
     </div>
   );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        gap: "16px",
+      }}
+    >
+      <span
+        style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: "0.75rem",
+          fontWeight: 500,
+          color: "var(--bg-muted)",
+          textTransform: "uppercase",
+          letterSpacing: "0.05em",
+          flexShrink: 0,
+        }}
+      >
+        {label}
+      </span>
+      <span
+        style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: "0.875rem",
+          color: "var(--bg-primary)",
+          textAlign: "right",
+          whiteSpace: "pre-wrap",
+        }}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function formatDate(dateStr: string): string {
+  if (!dateStr) return "";
+  try {
+    const date = new Date(dateStr + "T12:00:00");
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  } catch {
+    return dateStr;
+  }
 }
