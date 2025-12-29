@@ -85,12 +85,17 @@ function DraggablePoolBlock({
   const defaults = BLOCK_DEFAULTS[blockType];
   const style = getCategoryStyle(defaults.category);
   const displayLabel = defaults.label;
+  const [isDragging, setIsDragging] = useState(false);
 
   return (
     <div
       draggable
-      onDragStart={(e) => onDragStart(e, blockType)}
-      className="flex flex-col items-center justify-center gap-1 p-4 rounded-md cursor-grab active:cursor-grabbing border transition-all hover-elevate"
+      onDragStart={(e) => {
+        setIsDragging(true);
+        onDragStart(e, blockType);
+      }}
+      onDragEnd={() => setIsDragging(false)}
+      className={`flex flex-col items-center justify-center gap-1 p-4 rounded-md cursor-grab active:cursor-grabbing border transition-all hover-elevate active:scale-95 ${isDragging ? 'opacity-50 scale-95' : ''}`}
       style={style}
       data-testid={`pool-block-${blockType}`}
     >
@@ -115,14 +120,70 @@ function EventCard({
   const categoryColors = CATEGORY_COLORS[block.category];
   const statusConfig = STATUS_CONFIG[block.status];
   const time = formatTime12Hour(block.startTime || '');
+  
+  const [swipeX, setSwipeX] = useState(0);
+  const [startX, setStartX] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const swipeThreshold = 100;
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setStartX(e.touches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (startX === null) return;
+    const currentX = e.touches[0].clientX;
+    const diff = currentX - startX;
+    setSwipeX(diff);
+  };
+
+  const handleTouchEnd = () => {
+    if (Math.abs(swipeX) > swipeThreshold) {
+      setIsDeleting(true);
+      setTimeout(() => onDelete(block.id), 200);
+    } else {
+      setSwipeX(0);
+    }
+    setStartX(null);
+  };
+
+  const swipeOpacity = Math.max(0, 1 - Math.abs(swipeX) / 150);
+  const showDeleteHint = Math.abs(swipeX) > 30;
+
+  if (isDeleting) {
+    return (
+      <div 
+        className="flex items-center justify-center h-16 bg-destructive/10 rounded-md border border-destructive/30 text-destructive text-sm animate-pulse"
+      >
+        <Trash2 className="h-4 w-4 mr-2" />
+        Removing...
+      </div>
+    );
+  }
 
   return (
-    <div
-      draggable
-      onDragStart={(e) => onDragStart(e, block)}
-      className="flex items-stretch bg-card rounded-md border overflow-hidden group hover-elevate"
-      data-testid={`event-card-${block.id}`}
-    >
+    <div className="relative overflow-visible">
+      {showDeleteHint && (
+        <div 
+          className={`absolute inset-0 flex items-center px-4 rounded-md ${swipeX > 0 ? 'justify-start bg-destructive/20' : 'justify-end bg-destructive/20'}`}
+        >
+          <Trash2 className="h-5 w-5 text-destructive" />
+        </div>
+      )}
+      <div
+        draggable
+        onDragStart={(e) => onDragStart(e, block)}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        className="flex items-stretch bg-card rounded-md border overflow-hidden group hover-elevate active:scale-[0.99] transition-all"
+        style={{ 
+          transform: `translateX(${swipeX}px)`,
+          opacity: swipeOpacity,
+          transition: startX === null ? 'transform 0.2s, opacity 0.2s' : 'none'
+        }}
+        data-testid={`event-card-${block.id}`}
+      >
       <div 
         className="w-10 flex items-center justify-center cursor-grab active:cursor-grabbing text-muted-foreground"
         data-testid={`drag-handle-${block.id}`}
@@ -188,6 +249,7 @@ function EventCard({
         >
           <Trash2 className="h-4 w-4" />
         </Button>
+      </div>
       </div>
     </div>
   );
@@ -669,7 +731,7 @@ export default function Itinerary() {
           return (
             <Card 
               key={dayDate}
-              className={dropTargetDay === dayDate ? 'ring-2 ring-primary ring-offset-2' : ''}
+              className={`transition-all ${dropTargetDay === dayDate ? 'ring-2 ring-primary ring-offset-2 animate-pulse' : ''}`}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDropTargetDay(dayDate);
