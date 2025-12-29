@@ -383,9 +383,9 @@ export default function Landing() {
           width: '100%',
           padding: '32px 20px',
           backgroundColor: 'var(--bg-background)',
-          borderTop: '3px solid #9ca3af',
-          borderBottom: '3px solid #9ca3af',
-          borderLeft: '3px solid #9ca3af',
+          borderTop: '1px solid #9ca3af',
+          borderBottom: '1px solid #9ca3af',
+          borderLeft: '1px solid #9ca3af',
         }}
         data-testid="iphone-mockups-container"
       >
@@ -476,6 +476,9 @@ export default function Landing() {
           width: '100%',
           padding: '32px 20px',
           backgroundColor: 'var(--bg-background)',
+          borderTop: '1px solid #9ca3af',
+          borderBottom: '1px solid #9ca3af',
+          borderLeft: '1px solid #9ca3af',
         }}
         data-testid="second-phone-mockups-container"
       >
