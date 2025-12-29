@@ -1,4 +1,6 @@
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,10 +16,12 @@ import {
   MapPin,
   ChevronRight,
   AlertCircle,
-  Briefcase
+  Briefcase,
+  Plus
 } from "lucide-react";
 import { format, differenceInDays, isFuture } from "date-fns";
 import type { TripWithDetails, RiskSummary, Issue } from "@shared/domain";
+import { getSelectedTrip, getTrips, type LocalTrip } from "@/lib/trip-storage";
 
 const TRIP_ID = "trip-001";
 
@@ -61,6 +65,157 @@ function DashboardSkeleton() {
   );
 }
 
+function NoTripSelected() {
+  return (
+    <div className="p-6">
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16">
+          <Briefcase className="h-12 w-12 text-muted-foreground/50 mb-4" />
+          <h3 className="font-medium mb-2">No trip selected</h3>
+          <p className="text-sm text-muted-foreground mb-6">Create a new trip or select an existing one</p>
+          <div className="flex gap-3">
+            <Link href="/trip-designer">
+              <Button
+                data-testid="button-create-trip"
+                style={{
+                  background: "var(--bg-accent)",
+                  color: "var(--bg-primary)",
+                  gap: "6px",
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                Create trip
+              </Button>
+            </Link>
+            <Link href="/my-trips">
+              <Button variant="outline" data-testid="button-view-trips">
+                View my trips
+              </Button>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function LocalTripDashboard({ localTrip }: { localTrip: LocalTrip }) {
+  return (
+    <div className="p-6 space-y-6" data-testid="dashboard-container">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 
+            className="text-2xl font-semibold tracking-tight" 
+            style={{ fontFamily: "var(--font-serif)" }}
+            data-testid="text-trip-name"
+          >
+            {localTrip.name}
+          </h1>
+          <div className="flex items-center gap-3 mt-1 text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <MapPin className="h-3.5 w-3.5" />
+              {localTrip.location}
+            </span>
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3.5 w-3.5" />
+              {localTrip.month} {localTrip.startDay} ({localTrip.nights} nights)
+            </span>
+          </div>
+        </div>
+        <Badge variant="outline" data-testid="badge-status-planning">Planning</Badge>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Users className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-semibold">{localTrip.crewSize}</p>
+                <p className="text-xs text-muted-foreground">Guests</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <MapPin className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium truncate">{localTrip.lodging || "TBD"}</p>
+                <p className="text-xs text-muted-foreground">Lodging</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <Calendar className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-semibold">{localTrip.nights}</p>
+                <p className="text-xs text-muted-foreground">Nights</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-amber-500/10">
+                <Clock className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">In Progress</p>
+                <p className="text-xs text-muted-foreground">Status</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {localTrip.rounds && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Rounds Booked</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{localTrip.rounds}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {localTrip.notes && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Notes</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{localTrip.notes}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex gap-3">
+        <Link href="/my-trips">
+          <Button variant="outline" data-testid="button-switch-trip">
+            Switch trip
+          </Button>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function EmptyState() {
   return (
     <div className="p-6">
@@ -76,20 +231,46 @@ function EmptyState() {
 }
 
 export default function Dashboard() {
+  const [localTrip, setLocalTrip] = useState<LocalTrip | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    const selected = getSelectedTrip();
+    setLocalTrip(selected);
+    setChecked(true);
+  }, []);
+
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
-    queryKey: ["/api/trips", TRIP_ID, "full"]
+    queryKey: ["/api/trips", TRIP_ID, "full"],
+    enabled: checked && !localTrip, // Only fetch API trip if no local trip
   });
 
   const { data: riskData, isLoading: riskLoading } = useQuery<RiskSummary>({
-    queryKey: ["/api/trips", TRIP_ID, "risk"]
+    queryKey: ["/api/trips", TRIP_ID, "risk"],
+    enabled: checked && !localTrip,
   });
+
+  if (!checked) {
+    return <DashboardSkeleton />;
+  }
+
+  // If we have a local trip selected, show that
+  if (localTrip) {
+    return <LocalTripDashboard localTrip={localTrip} />;
+  }
+
+  // Check if there are any local trips at all
+  const allTrips = getTrips();
+  if (allTrips.length === 0 && !tripData && !tripLoading) {
+    return <NoTripSelected />;
+  }
 
   if (tripLoading || riskLoading) {
     return <DashboardSkeleton />;
   }
 
   if (!tripData) {
-    return <EmptyState />;
+    return <NoTripSelected />;
   }
 
   const trip = tripData;

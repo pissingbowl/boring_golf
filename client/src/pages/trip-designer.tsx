@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, ArrowLeft, Check, Users } from "lucide-react";
+import { saveTrip, setSelectedTrip } from "@/lib/trip-storage";
 
 interface TripData {
   name: string;
@@ -91,8 +92,10 @@ export default function TripDesigner() {
   };
 
   const handleComplete = () => {
-    console.log("Trip created:", tripData);
-    setLocation("/dashboard");
+    const newTrip = saveTrip(tripData);
+    setSelectedTrip(newTrip.id);
+    console.log("Trip created:", newTrip);
+    setLocation("/my-trips");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {

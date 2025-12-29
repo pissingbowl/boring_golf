@@ -1,48 +1,39 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect } from "react";
+import { Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MapPin, Calendar } from "lucide-react";
-import { Link } from "wouter";
-import { format } from "date-fns";
-import type { Trip } from "@shared/domain";
+import { Button } from "@/components/ui/button";
+import { MapPin, Calendar, Users, Plus } from "lucide-react";
+import { getTrips, setSelectedTrip, type LocalTrip } from "@/lib/trip-storage";
 
-function TripCard({ trip }: { trip: Trip }) {
-  const startDate = new Date(trip.startDate);
-  const endDate = new Date(trip.endDate);
-  
-  const statusVariant = trip.status === 'active' 
-    ? 'default' 
-    : trip.status === 'completed' 
-      ? 'secondary' 
-      : 'outline';
-
+function TripCard({ trip, onSelect }: { trip: LocalTrip; onSelect: () => void }) {
   return (
-    <Link href={`/trip/${trip.id}`}>
+    <div onClick={onSelect}>
       <Card 
         className="cursor-pointer hover-elevate active-elevate-2 transition-all"
         data-testid={`card-trip-${trip.id}`}
       >
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between gap-3 mb-3">
-            <h3 
-              className="font-semibold text-lg leading-tight"
-              data-testid={`text-trip-name-${trip.id}`}
-            >
-              {trip.name}
-            </h3>
-            <Badge 
-              variant={statusVariant}
-              className="flex-shrink-0"
-              data-testid={`badge-status-${trip.id}`}
-            >
-              {trip.status}
-            </Badge>
-          </div>
+        <CardContent style={{ padding: "20px" }}>
+          <h3 
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontSize: "1.25rem",
+              fontWeight: 500,
+              color: "var(--bg-primary)",
+              marginBottom: "12px",
+            }}
+            data-testid={`text-trip-name-${trip.id}`}
+          >
+            {trip.name}
+          </h3>
           
-          <div className="space-y-2 text-sm text-muted-foreground">
+          <div className="space-y-2">
             <p 
               className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
               data-testid={`text-location-${trip.id}`}
             >
               <MapPin className="h-4 w-4 flex-shrink-0" />
@@ -50,100 +41,98 @@ function TripCard({ trip }: { trip: Trip }) {
             </p>
             <p 
               className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
               data-testid={`text-dates-${trip.id}`}
             >
               <Calendar className="h-4 w-4 flex-shrink-0" />
-              <span>
-                {format(startDate, "MMM d")} - {format(endDate, "MMM d, yyyy")}
-              </span>
+              <span>{trip.month} {trip.startDay} ({trip.nights} nights)</span>
+            </p>
+            <p 
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
+              data-testid={`text-crew-${trip.id}`}
+            >
+              <Users className="h-4 w-4 flex-shrink-0" />
+              <span>{trip.crewSize} guests</span>
             </p>
           </div>
         </CardContent>
       </Card>
-    </Link>
-  );
-}
-
-function LoadingSkeleton() {
-  return (
-    <div className="space-y-4">
-      {[1, 2, 3].map((i) => (
-        <Card key={i}>
-          <CardContent className="p-4">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <Skeleton className="h-6 w-40" />
-              <Skeleton className="h-5 w-16" />
-            </div>
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-36" />
-            </div>
-          </CardContent>
-        </Card>
-      ))}
     </div>
   );
 }
 
 export default function MyTripsPage() {
-  const { data: trips, isLoading, error } = useQuery<Trip[]>({
-    queryKey: ["/api/trips"],
-  });
+  const [, setLocation] = useLocation();
+  const [trips, setTrips] = useState<LocalTrip[]>([]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <header className="px-4 pt-8 pb-6">
-          <h1 className="text-2xl font-semibold">My Trips</h1>
-        </header>
-        <main className="px-4 pb-8 max-w-lg mx-auto">
-          <LoadingSkeleton />
-        </main>
-      </div>
-    );
-  }
+  useEffect(() => {
+    setTrips(getTrips());
+  }, []);
 
-  if (error) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center" data-testid="error-state">
-          <h1 className="text-lg font-medium mb-2">Unable to load trips</h1>
-          <p className="text-sm text-muted-foreground mb-6">
-            {error instanceof Error ? error.message : "Please try again"}
-          </p>
-          <button 
-            onClick={() => window.location.reload()}
-            className="text-sm text-muted-foreground underline underline-offset-2"
-            data-testid="button-retry"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const handleSelectTrip = (tripId: string) => {
+    setSelectedTrip(tripId);
+    setLocation("/dashboard");
+  };
 
-  const hasTrips = trips && trips.length > 0;
+  const hasTrips = trips.length > 0;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="px-4 pt-8 pb-6">
-        <h1 
-          className="text-2xl font-semibold"
-          data-testid="text-page-title"
-        >
-          My Trips
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {hasTrips ? `${trips.length} trip${trips.length !== 1 ? 's' : ''}` : 'No trips yet'}
-        </p>
+    <div 
+      style={{ 
+        minHeight: "100vh", 
+        background: "var(--bg-background)",
+      }}
+    >
+      <header 
+        style={{ 
+          padding: "32px 24px 24px",
+          borderBottom: "1px solid rgba(26, 47, 35, 0.08)",
+          background: "var(--bg-white)",
+        }}
+      >
+        <div style={{ maxWidth: "480px", margin: "0 auto" }}>
+          <h1 
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontSize: "1.75rem",
+              fontWeight: 500,
+              color: "var(--bg-primary)",
+            }}
+            data-testid="text-page-title"
+          >
+            My Trips
+          </h1>
+          <p 
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "0.875rem",
+              color: "var(--bg-muted)",
+              marginTop: "4px",
+            }}
+          >
+            {hasTrips ? `${trips.length} trip${trips.length !== 1 ? 's' : ''}` : 'No trips yet'}
+          </p>
+        </div>
       </header>
       
-      <main className="px-4 pb-8 max-w-lg mx-auto">
+      <main style={{ padding: "24px", maxWidth: "480px", margin: "0 auto" }}>
         {hasTrips ? (
           <div className="space-y-4" data-testid="trips-list">
             {trips.map((trip) => (
-              <TripCard key={trip.id} trip={trip} />
+              <TripCard 
+                key={trip.id} 
+                trip={trip} 
+                onSelect={() => handleSelectTrip(trip.id)}
+              />
             ))}
           </div>
         ) : (
@@ -151,9 +140,38 @@ export default function MyTripsPage() {
             className="flex flex-col items-center justify-center py-24 text-center"
             data-testid="empty-state"
           >
-            <p className="text-muted-foreground">No trips found</p>
+            <p 
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "1rem",
+                color: "var(--bg-muted)",
+                marginBottom: "24px",
+              }}
+            >
+              You haven't created any trips yet
+            </p>
           </div>
         )}
+
+        <div style={{ marginTop: "24px" }}>
+          <Link href="/trip-designer">
+            <Button
+              data-testid="button-create-trip"
+              style={{
+                width: "100%",
+                background: "var(--bg-accent)",
+                color: "var(--bg-primary)",
+                fontFamily: "var(--font-sans)",
+                fontWeight: 500,
+                padding: "14px 24px",
+                gap: "8px",
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Create new trip
+            </Button>
+          </Link>
+        </div>
       </main>
     </div>
   );
