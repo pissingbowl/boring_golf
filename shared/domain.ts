@@ -798,3 +798,103 @@ export interface CourseData {
   location: string;
   holes: CourseHole[];
 }
+
+// ============================================
+// ITINERARY BUILDER TYPES
+// ============================================
+
+export type ItineraryBlockType =
+  // Meals
+  | 'breakfast' | 'brunch' | 'lunch' | 'dinner' | 'drinks' | 'late_night'
+  // Golf
+  | 'tee_time' | 'practice_round' | 'driving_range' | 'putting_green' | 'pro_shop' | 'lesson'
+  // Transportation
+  | 'flight_arrival' | 'flight_departure' | 'shuttle' | 'rental_pickup' | 'rental_return'
+  // Lodging
+  | 'check_in' | 'check_out'
+  // Activities
+  | 'spa' | 'pool' | 'cigars' | 'poker' | 'casino' | 'fishing'
+  // Logistics
+  | 'group_meeting' | 'bag_drop' | 'free_time' | 'custom';
+
+export type ItineraryBlockCategory = 'meal' | 'golf' | 'transport' | 'lodging' | 'activity' | 'logistics';
+export type ItineraryBlockStatus = 'open' | 'soft' | 'locked';
+
+export interface ItineraryBuilderBlock {
+  id: string;
+  tripId: string;
+  dayDate: string;           // "2025-12-29"
+  sortOrder: number;         // for ordering within day
+  blockType: ItineraryBlockType;
+  category: ItineraryBlockCategory;
+  title: string;             // display name (can override default)
+  startTime?: string;        // "08:30" (24hr format)
+  duration?: number;         // minutes
+  location?: string;
+  notes?: string;
+  confirmationNumber?: string;
+  status: ItineraryBlockStatus;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BlockDefault {
+  icon: string;
+  label: string;
+  time: string | null;
+  duration: number | null;
+  category: ItineraryBlockCategory;
+}
+
+export const BLOCK_DEFAULTS: Record<ItineraryBlockType, BlockDefault> = {
+  // Meals
+  breakfast: { icon: '🍳', label: 'Breakfast', time: '07:00', duration: 60, category: 'meal' },
+  brunch: { icon: '🥂', label: 'Brunch', time: '10:00', duration: 90, category: 'meal' },
+  lunch: { icon: '🥪', label: 'Lunch', time: '12:00', duration: 60, category: 'meal' },
+  dinner: { icon: '🍽️', label: 'Dinner', time: '19:00', duration: 120, category: 'meal' },
+  drinks: { icon: '🍺', label: 'Drinks', time: '21:00', duration: 120, category: 'meal' },
+  late_night: { icon: '🌙', label: 'Late Night', time: '23:00', duration: 120, category: 'meal' },
+  // Golf
+  tee_time: { icon: '⛳', label: 'Tee Time', time: '08:00', duration: 300, category: 'golf' },
+  practice_round: { icon: '🏌️', label: 'Practice Round', time: '08:00', duration: 240, category: 'golf' },
+  driving_range: { icon: '🎯', label: 'Driving Range', time: null, duration: 60, category: 'golf' },
+  putting_green: { icon: '🕳️', label: 'Putting Green', time: null, duration: 30, category: 'golf' },
+  pro_shop: { icon: '🛍️', label: 'Pro Shop', time: null, duration: 30, category: 'golf' },
+  lesson: { icon: '📋', label: 'Lesson', time: null, duration: 60, category: 'golf' },
+  // Transportation
+  flight_arrival: { icon: '✈️', label: 'Flight Arrival', time: null, duration: null, category: 'transport' },
+  flight_departure: { icon: '🛫', label: 'Flight Departure', time: null, duration: null, category: 'transport' },
+  shuttle: { icon: '🚐', label: 'Shuttle', time: null, duration: 30, category: 'transport' },
+  rental_pickup: { icon: '🔑', label: 'Car Pickup', time: null, duration: 30, category: 'transport' },
+  rental_return: { icon: '🚗', label: 'Car Return', time: null, duration: 30, category: 'transport' },
+  // Lodging
+  check_in: { icon: '🏨', label: 'Check In', time: '15:00', duration: 30, category: 'lodging' },
+  check_out: { icon: '🧳', label: 'Check Out', time: '11:00', duration: 30, category: 'lodging' },
+  // Activities
+  spa: { icon: '💆', label: 'Spa', time: null, duration: 120, category: 'activity' },
+  pool: { icon: '🏊', label: 'Pool', time: null, duration: 120, category: 'activity' },
+  cigars: { icon: '🚬', label: 'Cigars', time: '21:00', duration: 120, category: 'activity' },
+  poker: { icon: '🃏', label: 'Poker Night', time: '21:00', duration: 180, category: 'activity' },
+  casino: { icon: '🎰', label: 'Casino', time: '21:00', duration: 180, category: 'activity' },
+  fishing: { icon: '🎣', label: 'Fishing', time: '06:00', duration: 240, category: 'activity' },
+  // Logistics
+  group_meeting: { icon: '👥', label: 'Group Meeting', time: null, duration: 30, category: 'logistics' },
+  bag_drop: { icon: '🎒', label: 'Bag Drop', time: null, duration: 15, category: 'logistics' },
+  free_time: { icon: '⏸️', label: 'Free Time', time: null, duration: null, category: 'logistics' },
+  custom: { icon: '✏️', label: 'Custom Event', time: null, duration: null, category: 'logistics' },
+};
+
+export const CATEGORY_COLORS: Record<ItineraryBlockCategory, { bg: string; text: string; border: string }> = {
+  meal: { bg: 'rgba(230, 126, 34, 0.1)', text: '#E67E22', border: 'rgba(230, 126, 34, 0.3)' },
+  golf: { bg: 'rgba(39, 174, 96, 0.1)', text: '#27AE60', border: 'rgba(39, 174, 96, 0.3)' },
+  transport: { bg: 'rgba(52, 152, 219, 0.1)', text: '#3498DB', border: 'rgba(52, 152, 219, 0.3)' },
+  lodging: { bg: 'rgba(155, 89, 182, 0.1)', text: '#9B59B6', border: 'rgba(155, 89, 182, 0.3)' },
+  activity: { bg: 'rgba(233, 30, 99, 0.1)', text: '#E91E63', border: 'rgba(233, 30, 99, 0.3)' },
+  logistics: { bg: 'rgba(96, 125, 139, 0.1)', text: '#607D8B', border: 'rgba(96, 125, 139, 0.3)' },
+};
+
+export const STATUS_CONFIG: Record<ItineraryBlockStatus, { icon: string; label: string; color: string }> = {
+  open: { icon: '🔓', label: 'Open', color: 'rgba(96, 125, 139, 0.1)' },
+  soft: { icon: '🟡', label: 'Soft', color: 'rgba(201, 162, 39, 0.1)' },
+  locked: { icon: '🔒', label: 'Locked', color: 'rgba(184, 55, 45, 0.1)' },
+};
