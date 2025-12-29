@@ -17,6 +17,13 @@ import {
   getSettlementsByTrip, createSettlement, getPaymentMethods,
   getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness
 } from "./mocks";
+import {
+  mockPgaTourCards,
+  mockTourScheduleCards,
+  mockGolfNewsCards,
+  mockHistoryCards,
+  mockCourseSpotlightCards
+} from "./mocks/live-feed";
 
 const settlementSchema = z.object({
   fromMemberId: z.string().min(1, "Payer member ID is required"),
@@ -456,6 +463,85 @@ export async function registerRoutes(
       res.json(methods);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch payment methods" });
+    }
+  });
+
+  // ============================================
+  // LIVE FEED ROUTES
+  // ============================================
+
+  app.get("/api/live/pga-tour", async (req, res) => {
+    try {
+      const cards = mockPgaTourCards.map((card, i) => ({
+        ...card,
+        id: `pga-tour-${i}`
+      }));
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch PGA Tour data" });
+    }
+  });
+
+  app.get("/api/live/tour-schedule", async (req, res) => {
+    try {
+      const cards = mockTourScheduleCards.map((card, i) => ({
+        ...card,
+        id: `tour-schedule-${i}`
+      }));
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tour schedule" });
+    }
+  });
+
+  app.get("/api/live/news", async (req, res) => {
+    try {
+      const cards = mockGolfNewsCards.map((card, i) => ({
+        ...card,
+        id: `golf-news-${i}`
+      }));
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch golf news" });
+    }
+  });
+
+  app.get("/api/live/history", async (req, res) => {
+    try {
+      const cards = mockHistoryCards.map((card, i) => ({
+        ...card,
+        id: `history-${i}`
+      }));
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch history" });
+    }
+  });
+
+  app.get("/api/live/courses", async (req, res) => {
+    try {
+      const cards = mockCourseSpotlightCards.map((card, i) => ({
+        ...card,
+        id: `course-spotlight-${i}`
+      }));
+      res.json(cards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch course spotlights" });
+    }
+  });
+
+  app.get("/api/live/all", async (req, res) => {
+    try {
+      const allCards = [
+        ...mockPgaTourCards.map((card, i) => ({ ...card, id: `pga-tour-${i}` })),
+        ...mockTourScheduleCards.map((card, i) => ({ ...card, id: `tour-schedule-${i}` })),
+        ...mockGolfNewsCards.map((card, i) => ({ ...card, id: `golf-news-${i}` })),
+        ...mockHistoryCards.map((card, i) => ({ ...card, id: `history-${i}` })),
+        ...mockCourseSpotlightCards.map((card, i) => ({ ...card, id: `course-spotlight-${i}` })),
+      ];
+      res.json(allCards);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch live feed data" });
     }
   });
 
