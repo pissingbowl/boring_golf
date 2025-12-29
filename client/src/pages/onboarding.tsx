@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
@@ -91,6 +91,14 @@ export default function Onboarding() {
     });
   };
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setLocation("/");
+    } else if (!authLoading && user?.profileComplete) {
+      setLocation("/dashboard");
+    }
+  }, [authLoading, user, setLocation]);
+
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -99,14 +107,12 @@ export default function Onboarding() {
     );
   }
 
-  if (!user) {
-    setLocation("/");
-    return null;
-  }
-
-  if (user.profileComplete) {
-    setLocation("/dashboard");
-    return null;
+  if (!user || user.profileComplete) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (

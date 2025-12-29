@@ -18,12 +18,12 @@ export default function Landing() {
         </ul>
         <div className="bg-nav-actions">
           <VibeSwitcher />
-          <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-signin">
+          <a href="/api/login" className="bg-btn bg-btn-ghost" data-testid="link-signin">
             Sign in
-          </Link>
-          <Link href="/dashboard" className="bg-btn bg-btn-primary" data-testid="link-get-started">
+          </a>
+          <a href="/api/login" className="bg-btn bg-btn-primary" data-testid="link-get-started">
             Get started
-          </Link>
+          </a>
         </div>
       </nav>
 
