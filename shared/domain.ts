@@ -755,3 +755,46 @@ export interface PaginatedResponse<T> {
   pageSize: number;
   hasMore: boolean;
 }
+
+// ============================================
+// CADDIE MODE TYPES
+// ============================================
+
+export type CaddieRoundStatus = 'not_started' | 'in_progress' | 'complete';
+
+export interface CaddieRound {
+  id: string;
+  tripId: string;
+  gameId: string;
+  courseId: string;
+  courseName: string;
+  status: CaddieRoundStatus;
+  currentHole: number;
+  players: CaddieRoundPlayer[];
+  startedAt: Date;
+  completedAt?: Date;
+}
+
+export interface CaddieRoundPlayer {
+  playerId: string;
+  playerName: string;
+  avatarInitials: string;
+  holeScores: (number | null)[];
+  runningTotal: number;
+}
+
+export interface CourseHole {
+  number: number;
+  par: number;
+  yardage: number;
+  handicap: number;
+  notes?: string;
+  illustration?: string;
+}
+
+export interface CourseData {
+  id: string;
+  name: string;
+  location: string;
+  holes: CourseHole[];
+}

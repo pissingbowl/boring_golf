@@ -2664,3 +2664,524 @@
     gap: 12px;
   }
 }
+
+/* ============================================
+   CADDIE MODE STYLES
+   ============================================ */
+
+:root {
+  --caddie-live-red: #B8372D;
+  --caddie-birdie: #4CAF50;
+  --caddie-birdie-bg: rgba(76, 175, 80, 0.1);
+  --caddie-bogey: #F59E0B;
+  --caddie-bogey-bg: rgba(245, 158, 11, 0.1);
+  --caddie-double: #EF4444;
+  --caddie-double-bg: rgba(239, 68, 68, 0.1);
+  --caddie-eagle: #22C55E;
+  --caddie-eagle-bg: rgba(34, 197, 94, 0.1);
+  --caddie-header-bg: #1A2F23;
+  --caddie-gold: #C9A227;
+}
+
+.caddie-mode-container {
+  min-height: 100vh;
+  background: hsl(var(--background));
+}
+
+.caddie-mode-header {
+  background: var(--caddie-header-bg);
+  color: white;
+  padding: 20px 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.caddie-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.caddie-live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.caddie-live-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--caddie-live-red);
+  border-radius: 50%;
+  animation: caddie-pulse 2s ease-in-out infinite;
+}
+
+@keyframes caddie-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.caddie-course-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #F5F3EF;
+}
+
+.caddie-weather {
+  font-size: 0.875rem;
+  color: #8A9A8F;
+}
+
+.hole-progress {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hole-progress-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 2px solid transparent;
+}
+
+.hole-progress-dot.completed {
+  background: var(--caddie-birdie);
+  color: white;
+}
+
+.hole-progress-dot.current {
+  background: #1A2F23;
+  color: white;
+  border: 2px solid var(--caddie-gold);
+}
+
+.hole-progress-dot.future {
+  background: transparent;
+  color: #8A9A8F;
+  border: 2px solid #3A4F43;
+}
+
+.hole-progress-dot:hover {
+  transform: scale(1.1);
+}
+
+.caddie-main {
+  padding: 32px;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.hole-illustration {
+  position: relative;
+  background: linear-gradient(135deg, #2D4F3C 0%, #1A2F23 100%);
+  border-radius: 12px;
+  padding: 40px;
+  margin-bottom: 32px;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hole-illustration-placeholder {
+  width: 100%;
+  max-width: 400px;
+  opacity: 0.6;
+}
+
+.hole-number-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hole-info {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.hole-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: hsl(var(--foreground));
+  margin-bottom: 8px;
+}
+
+.hole-details {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  color: hsl(var(--muted-foreground));
+  font-size: 1rem;
+}
+
+.hole-detail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.hole-detail-value {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.hole-detail-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.caddie-notes {
+  background: hsl(var(--card));
+  border-left: 4px solid var(--caddie-gold);
+  padding: 20px 24px;
+  margin-bottom: 32px;
+  border-radius: 0 8px 8px 0;
+}
+
+.caddie-notes-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--caddie-gold);
+  margin-bottom: 8px;
+}
+
+.caddie-notes-text {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: hsl(var(--foreground));
+}
+
+.score-section {
+  background: hsl(var(--card));
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 32px;
+}
+
+.score-section-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid hsl(var(--border));
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: hsl(var(--muted-foreground));
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  padding: 16px 24px;
+  gap: 16px;
+  border-bottom: 1px solid hsl(var(--border));
+  transition: background 0.15s ease;
+}
+
+.score-row:last-child {
+  border-bottom: none;
+}
+
+.score-row.birdie {
+  background: var(--caddie-birdie-bg);
+}
+
+.score-row.eagle {
+  background: var(--caddie-eagle-bg);
+}
+
+.score-row.bogey {
+  background: var(--caddie-bogey-bg);
+}
+
+.score-row.double {
+  background: var(--caddie-double-bg);
+}
+
+.score-player-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: hsl(var(--muted));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  flex-shrink: 0;
+}
+
+.score-player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.score-player-name {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.score-player-total {
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.score-player-total.under-par {
+  color: var(--caddie-birdie);
+}
+
+.score-player-total.over-par {
+  color: var(--caddie-double);
+}
+
+.score-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.score-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid hsl(var(--border));
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.score-btn:hover {
+  border-color: hsl(var(--foreground));
+  background: hsl(var(--muted));
+}
+
+.score-btn:active {
+  transform: scale(0.95);
+}
+
+.score-value {
+  font-family: 'JetBrains Mono', 'SF Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 600;
+  min-width: 40px;
+  text-align: center;
+  color: hsl(var(--foreground));
+}
+
+.score-value.empty {
+  color: hsl(var(--muted-foreground));
+}
+
+.score-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  min-width: 60px;
+  text-align: center;
+}
+
+.score-label.eagle {
+  background: var(--caddie-eagle);
+  color: white;
+}
+
+.score-label.birdie {
+  background: var(--caddie-birdie);
+  color: white;
+}
+
+.score-label.bogey {
+  background: var(--caddie-bogey);
+  color: white;
+}
+
+.score-label.double {
+  background: var(--caddie-double);
+  color: white;
+}
+
+.hole-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nav-btn.primary {
+  background: var(--caddie-header-bg);
+  color: white;
+  border: none;
+}
+
+.nav-btn.primary:hover {
+  background: #2D4F3C;
+}
+
+.nav-btn.primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nav-btn.secondary {
+  background: transparent;
+  color: hsl(var(--foreground));
+  border: 2px solid hsl(var(--border));
+}
+
+.nav-btn.secondary:hover {
+  border-color: hsl(var(--foreground));
+}
+
+.nav-btn.danger {
+  background: transparent;
+  color: var(--caddie-double);
+  border: 2px solid var(--caddie-double);
+}
+
+.nav-btn.danger:hover {
+  background: var(--caddie-double-bg);
+}
+
+.end-round-dialog {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+
+.end-round-content {
+  background: hsl(var(--background));
+  border-radius: 16px;
+  padding: 32px;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+}
+
+.end-round-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: hsl(var(--foreground));
+}
+
+.end-round-message {
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 24px;
+}
+
+.end-round-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .caddie-mode-header {
+    padding: 16px 20px;
+  }
+  
+  .hole-progress-dot {
+    width: 24px;
+    height: 24px;
+    font-size: 0.625rem;
+  }
+  
+  .caddie-main {
+    padding: 20px;
+  }
+  
+  .hole-title {
+    font-size: 2rem;
+  }
+  
+  .hole-details {
+    gap: 16px;
+  }
+  
+  .score-row {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  
+  .score-player-info {
+    flex: 1 1 100%;
+    order: 1;
+    margin-bottom: 8px;
+  }
+  
+  .score-player-avatar {
+    order: 0;
+  }
+  
+  .score-controls {
+    order: 2;
+    width: 100%;
+    justify-content: flex-end;
+  }
+  
+  .hole-navigation {
+    flex-direction: column;
+  }
+  
+  .nav-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

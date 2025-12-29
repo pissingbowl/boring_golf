@@ -23,8 +23,12 @@ import type {
   LiveCardTourSchedule,
   LiveCardGolfNews,
   LiveCardHistory,
-  LiveCardCourseSpotlight
+  LiveCardCourseSpotlight,
+  CaddieRound,
+  CourseData
 } from "@shared/domain";
+import { CaddieMode } from "@/components/operator/caddie-mode";
+import { queryClient } from "@/lib/queryClient";
 
 interface TripLiveCard {
   id: string;
@@ -84,6 +88,15 @@ export default function Live() {
   const [isAnimating, setIsAnimating] = useState(false);
   const [animationClass, setAnimationClass] = useState('live-card-enter');
   const [currentTime, setCurrentTime] = useState('');
+
+  const { data: activeRound } = useQuery<CaddieRound | null>({
+    queryKey: ["/api/rounds/active?tripId=trip-001"],
+  });
+
+  const { data: courseData } = useQuery<CourseData | null>({
+    queryKey: [`/api/courses/${activeRound?.courseId}/holes`],
+    enabled: !!activeRound?.courseId,
+  });
 
   const { data: allLiveCards = [] } = useQuery<LiveCard[]>({
     queryKey: ["/api/live/all"],
@@ -392,6 +405,20 @@ export default function Live() {
         return null;
     }
   };
+
+  const handleRoundEnd = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/rounds/active?tripId=trip-001"] });
+  };
+
+  if (activeRound && activeRound.status === 'in_progress' && courseData) {
+    return (
+      <CaddieMode 
+        round={activeRound} 
+        courseData={courseData} 
+        onRoundEnd={handleRoundEnd}
+      />
+    );
+  }
 
   return (
     <div className="live-container" data-testid="live-page">

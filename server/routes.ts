@@ -18,6 +18,9 @@ import {
   getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness
 } from "./mocks";
 import {
+  getActiveRound, getCourseData, updatePlayerScore, advanceRound, goToHole, endRound
+} from "./mocks/rounds";
+import {
   mockPgaTourCards,
   mockTourScheduleCards,
   mockGolfNewsCards,
@@ -542,6 +545,116 @@ export async function registerRoutes(
       res.json(allCards);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch live feed data" });
+    }
+  });
+
+  // ============================================
+  // CADDIE MODE ROUTES
+  // ============================================
+
+  app.get("/api/rounds/active", async (req, res) => {
+    try {
+      const tripId = req.query.tripId as string;
+      if (!tripId) {
+        return res.status(400).json({ error: "tripId is required" });
+      }
+      const round = getActiveRound(tripId);
+      res.json(round);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch active round" });
+    }
+  });
+
+  app.get("/api/courses/:courseId/holes", async (req, res) => {
+    try {
+      const courseData = getCourseData(req.params.courseId);
+      if (!courseData) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+      res.json(courseData);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch course data" });
+    }
+  });
+
+  const scoreUpdateSchema = z.object({
+    playerId: z.string().min(1),
+    holeIndex: z.number().min(0).max(17),
+    score: z.number().min(1).max(15),
+  });
+
+  app.patch("/api/rounds/:roundId/scores", async (req, res) => {
+    try {
+      const parsed = scoreUpdateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid score data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const { playerId, holeIndex, score } = parsed.data;
+      const success = updatePlayerScore(req.params.roundId, playerId, holeIndex, score);
+      if (!success) {
+        return res.status(404).json({ error: "Round or player not found" });
+      }
+      const round = getActiveRound("trip-001");
+      res.json(round);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update score" });
+    }
+  });
+
+  const advanceSchema = z.object({
+    direction: z.enum(['next', 'prev']),
+  });
+
+  app.post("/api/rounds/:roundId/advance", async (req, res) => {
+    try {
+      const parsed = advanceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid direction" });
+      }
+      const success = advanceRound(req.params.roundId, parsed.data.direction);
+      if (!success) {
+        return res.status(400).json({ error: "Cannot advance in that direction" });
+      }
+      const round = getActiveRound("trip-001");
+      res.json(round);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to advance round" });
+    }
+  });
+
+  const goToHoleSchema = z.object({
+    holeNumber: z.number().min(1).max(18),
+  });
+
+  app.post("/api/rounds/:roundId/go-to-hole", async (req, res) => {
+    try {
+      const parsed = goToHoleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid hole number" });
+      }
+      const success = goToHole(req.params.roundId, parsed.data.holeNumber);
+      if (!success) {
+        return res.status(400).json({ error: "Cannot go to that hole" });
+      }
+      const round = getActiveRound("trip-001");
+      res.json(round);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to go to hole" });
+    }
+  });
+
+  app.post("/api/rounds/:roundId/end", async (req, res) => {
+    try {
+      const success = endRound(req.params.roundId);
+      if (!success) {
+        return res.status(404).json({ error: "Round not found" });
+      }
+      res.json({ success: true, message: "Round ended" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to end round" });
     }
   });
 
