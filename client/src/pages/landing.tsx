@@ -71,7 +71,6 @@ export default function Landing() {
           zIndex: 1,
         }}
       />
-
       <nav 
         className="bg-nav" 
         style={{ 
@@ -106,8 +105,7 @@ export default function Landing() {
           </a>
         </div>
       </nav>
-
-      <section className="bg-hero" style={{ position: 'relative', zIndex: 2 }}>
+      <section className="bg-hero pt-[70px] pb-[70px]" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-hero-content">
           <h1 data-testid="text-hero-title">
             Golf trips so smooth,<br />they're <em>boring</em>
@@ -130,7 +128,6 @@ export default function Landing() {
           <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
         </div>
       </section>
-
       {/* Triple Phone Demo */}
       <div 
         style={{ 
@@ -144,7 +141,6 @@ export default function Landing() {
       >
         <TriplePhoneDemo />
       </div>
-
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-container">
           <div>
@@ -195,7 +191,6 @@ export default function Landing() {
           </div>
         </div>
       </section>
-
       <footer className="bg-footer" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">

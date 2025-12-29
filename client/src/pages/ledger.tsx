@@ -1,18 +1,13 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -25,8 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
   DollarSign, 
-  TrendingUp, 
-  TrendingDown, 
   CreditCard, 
   Banknote,
   Trophy,
@@ -36,12 +29,23 @@ import {
   ArrowRightLeft,
   CheckCircle2,
   Clock,
-  Wallet
+  Wallet,
+  Download,
+  Mail,
+  Plus,
+  Camera,
+  Users,
+  AlertCircle,
+  ArrowRight,
+  Check,
+  Car,
+  Building
 } from "lucide-react";
 import { format } from "date-fns";
 import type { LedgerSummary, LedgerBalance, LedgerEntry, PaymentMethod, Settlement, TripMember } from "@shared/domain";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import "./ledger-page.css";
 
 const TRIP_ID = "trip-001";
 
@@ -53,6 +57,8 @@ const categoryIcons: Record<string, typeof DollarSign> = {
   game_winnings: Trophy,
   side_game_winnings: Trophy,
   tips: Banknote,
+  lodging: Building,
+  transport: Car,
   other: CircleDollarSign,
 };
 
@@ -63,118 +69,6 @@ const paymentMethodIcons: Record<string, typeof DollarSign> = {
   card: CreditCard,
   other: CircleDollarSign,
 };
-
-function SummaryCard({ 
-  title, 
-  value, 
-  icon: Icon, 
-  variant = "default",
-  subtitle 
-}: { 
-  title: string; 
-  value: string; 
-  icon: typeof DollarSign;
-  variant?: "default" | "positive" | "negative";
-  subtitle?: string;
-}) {
-  const colorClasses = {
-    default: "text-foreground",
-    positive: "text-emerald-600 dark:text-emerald-400",
-    negative: "text-red-600 dark:text-red-400",
-  };
-
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className={`text-2xl font-bold ${colorClasses[variant]}`}>{value}</div>
-        {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-function BalanceRow({ balance, onRecordPayment }: { balance: LedgerBalance; onRecordPayment: (balance: LedgerBalance) => void }) {
-  const initials = balance.memberName.split(' ').map(n => n[0]).join('');
-  const isOwing = balance.netBalance > 0;
-  const isOwed = balance.netBalance < 0;
-  const isSettled = balance.netBalance === 0;
-
-  return (
-    <div className="flex items-center justify-between py-3 border-b last:border-0">
-      <div className="flex items-center gap-3">
-        <Avatar className="h-10 w-10">
-          <AvatarFallback className="text-sm">{initials}</AvatarFallback>
-        </Avatar>
-        <div>
-          <p className="font-medium" data-testid={`text-member-name-${balance.memberId}`}>{balance.memberName}</p>
-          <div className="flex gap-3 text-xs text-muted-foreground">
-            <span>Expenses: ${balance.totalExpenses.toFixed(0)}</span>
-            {balance.totalWinnings > 0 && (
-              <span className="text-emerald-600 dark:text-emerald-400">Won: ${balance.totalWinnings.toFixed(0)}</span>
-            )}
-          </div>
-        </div>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="text-right">
-          {isSettled ? (
-            <Badge variant="outline" className="gap-1">
-              <CheckCircle2 className="h-3 w-3" />
-              Settled
-            </Badge>
-          ) : isOwing ? (
-            <div className="flex flex-col items-end">
-              <span className="font-semibold text-red-600 dark:text-red-400" data-testid={`text-balance-${balance.memberId}`}>
-                Owes ${balance.netBalance.toFixed(2)}
-              </span>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-6 text-xs px-2"
-                onClick={() => onRecordPayment(balance)}
-                data-testid={`button-record-payment-${balance.memberId}`}
-              >
-                Record Payment
-              </Button>
-            </div>
-          ) : (
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400" data-testid={`text-balance-${balance.memberId}`}>
-              Owed ${Math.abs(balance.netBalance).toFixed(2)}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EntryRow({ entry }: { entry: LedgerEntry }) {
-  const isCredit = entry.amount < 0;
-  const CategoryIcon = categoryIcons[entry.category] || CircleDollarSign;
-
-  return (
-    <div className="flex items-center justify-between py-2 border-b last:border-0">
-      <div className="flex items-center gap-3">
-        <div className={`p-2 rounded-md ${isCredit ? 'bg-emerald-100 dark:bg-emerald-900/30' : 'bg-muted'}`}>
-          <CategoryIcon className={`h-4 w-4 ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`} />
-        </div>
-        <div>
-          <p className="text-sm font-medium">{entry.description}</p>
-          <p className="text-xs text-muted-foreground">
-            {format(new Date(entry.date), "MMM d, h:mm a")}
-          </p>
-        </div>
-      </div>
-      <div className={`font-medium ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-        {isCredit ? '+' : '-'}${Math.abs(entry.amount).toFixed(2)}
-      </div>
-    </div>
-  );
-}
 
 function RecordPaymentDialog({ 
   open, 
@@ -291,41 +185,18 @@ function RecordPaymentDialog({
   );
 }
 
-function SettlementRow({ settlement, members }: { settlement: Settlement; members: TripMember[] }) {
-  const fromMember = members.find(m => m.id === settlement.fromMemberId);
-  const toMember = members.find(m => m.id === settlement.toMemberId);
-  const Icon = paymentMethodIcons[settlement.method] || CircleDollarSign;
-
+function VenmoIcon() {
   return (
-    <div className="flex items-center justify-between py-2 border-b last:border-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 rounded-md bg-emerald-100 dark:bg-emerald-900/30">
-          <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </div>
-        <div>
-          <p className="text-sm font-medium">
-            {fromMember?.profile.name || 'Unknown'} paid {toMember?.profile.name || 'Unknown'}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {format(new Date(settlement.createdAt), "MMM d, h:mm a")} via {settlement.method}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <span className="font-medium">${settlement.amount.toFixed(2)}</span>
-        {settlement.status === 'completed' ? (
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-        ) : (
-          <Clock className="h-4 w-4 text-amber-600" />
-        )}
-      </div>
-    </div>
+    <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
+      <path d="M19.5 3c.9 1.5 1.3 3 1.3 5 0 5.5-4.7 12.7-8.5 17H5l-2-14.5L9.3 9l1 8c1.8-3 4-7.5 4-10.3 0-1.3-.2-2.2-.5-3l5.7-.7z"/>
+    </svg>
   );
 }
 
 export default function Ledger() {
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [selectedBalance, setSelectedBalance] = useState<LedgerBalance | null>(null);
+  const [activeTab, setActiveTab] = useState<'balances' | 'activity' | 'payments'>('balances');
 
   const { toast } = useToast();
 
@@ -383,120 +254,246 @@ export default function Ledger() {
     createSettlementMutation.mutate(data);
   };
 
+  const handleVenmoPayment = (fromName: string, toName: string, amount: number, reason: string) => {
+    const venmoUsername = toName.toLowerCase().replace(/\s+/g, '-');
+    const note = encodeURIComponent(reason);
+    const venmoUrl = `venmo://paycharge?txn=pay&recipients=${venmoUsername}&amount=${amount}&note=${note}`;
+    window.open(venmoUrl, '_blank');
+  };
+
   if (summaryLoading) {
     return (
-      <div className="p-6 space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <Card key={i}>
-              <CardHeader className="pb-2">
-                <Skeleton className="h-4 w-24" />
-              </CardHeader>
-              <CardContent>
-                <Skeleton className="h-8 w-20" />
-              </CardContent>
-            </Card>
-          ))}
+      <div className="ledger-page">
+        <div className="ledger-summary-hero">
+          <div className="ledger-summary-content">
+            <Skeleton className="h-8 w-32 bg-white/10 mb-2" />
+            <Skeleton className="h-14 w-40 bg-white/10" />
+          </div>
         </div>
       </div>
     );
   }
 
   const balances = summary?.balances || [];
-  const totalOwed = balances.filter(b => b.netBalance > 0).reduce((sum, b) => sum + b.netBalance, 0);
-  const totalOwedTo = balances.filter(b => b.netBalance < 0).reduce((sum, b) => sum + Math.abs(b.netBalance), 0);
+  const unsettledCount = balances.filter(b => b.netBalance !== 0).length;
+  const owingBalances = balances.filter(b => b.netBalance > 0);
+  const owedBalances = balances.filter(b => b.netBalance < 0);
+
+  const getInitials = (name: string) => name.split(' ').map(n => n[0]).join('');
+
+  const suggestedSettlements = owingBalances.slice(0, 3).map(owing => {
+    const owedTo = owedBalances.find(o => Math.abs(o.netBalance) >= owing.netBalance) || owedBalances[0];
+    return {
+      from: owing,
+      to: owedTo,
+      amount: Math.min(owing.netBalance, owedTo ? Math.abs(owedTo.netBalance) : owing.netBalance),
+      reason: `For trip expenses`,
+    };
+  }).filter(s => s.to);
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold" data-testid="text-page-title">Ledger</h1>
-          <p className="text-muted-foreground">Track winnings, expenses, and settle up</p>
+    <div className="ledger-page" data-testid="ledger-page">
+      <header className="ledger-page-header">
+        <div className="ledger-page-header-left">
+          <div className="ledger-page-icon">
+            <CreditCard />
+          </div>
+          <div>
+            <h1 className="ledger-page-title" data-testid="text-page-title">Trip Ledger</h1>
+            <p className="ledger-page-subtitle">Pinehurst Invitational</p>
+          </div>
+        </div>
+        <div className="ledger-page-actions">
+          <Button variant="outline" className="gap-2" data-testid="button-export">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+          <Button variant="outline" className="gap-2" data-testid="button-send-summary">
+            <Mail className="h-4 w-4" />
+            Send Summary
+          </Button>
+          <Button className="gap-2" data-testid="button-add-expense">
+            <Plus className="h-4 w-4" />
+            Add Expense
+          </Button>
+        </div>
+      </header>
+
+      <div className="ledger-summary-hero">
+        <div className="ledger-summary-content">
+          <div className="ledger-summary-top">
+            <div>
+              <div className="ledger-summary-label">Total Trip Expenses</div>
+              <div className="ledger-summary-total" data-testid="text-total-expenses">
+                ${(summary?.totalPooled || 0).toLocaleString()}
+              </div>
+              <div className="ledger-summary-meta">
+                {balances.length} people
+              </div>
+            </div>
+            {unsettledCount > 0 && (
+              <div className="ledger-summary-badge warning" data-testid="badge-unsettled">
+                <AlertCircle className="h-3 w-3" />
+                {unsettledCount} unsettled balances
+              </div>
+            )}
+          </div>
+
+          <div className="ledger-summary-stats">
+            <div className="ledger-summary-stat">
+              <div className="ledger-summary-stat-value default" data-testid="stat-expenses">
+                ${(summary?.totalPooled || 0).toLocaleString()}
+              </div>
+              <div className="ledger-summary-stat-label">Expenses</div>
+            </div>
+            <div className="ledger-summary-stat">
+              <div className="ledger-summary-stat-value gold" data-testid="stat-winnings">
+                ${(summary?.totalWinningsDistributed || 0).toLocaleString()}
+              </div>
+              <div className="ledger-summary-stat-label">Game Winnings</div>
+            </div>
+            <div className="ledger-summary-stat">
+              <div className="ledger-summary-stat-value green" data-testid="stat-settled">
+                ${(summary?.totalSettled || 0).toLocaleString()}
+              </div>
+              <div className="ledger-summary-stat-label">Settled</div>
+            </div>
+            <div className="ledger-summary-stat">
+              <div className="ledger-summary-stat-value red" data-testid="stat-outstanding">
+                ${(summary?.totalOutstanding || 0).toLocaleString()}
+              </div>
+              <div className="ledger-summary-stat-label">Outstanding</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <SummaryCard
-          title="Total Expenses"
-          value={`$${(summary?.totalPooled || 0).toFixed(0)}`}
-          icon={DollarSign}
-          subtitle="All trip charges"
-        />
-        <SummaryCard
-          title="Winnings Distributed"
-          value={`$${(summary?.totalWinningsDistributed || 0).toFixed(0)}`}
-          icon={Trophy}
-          variant="positive"
-          subtitle="Tournament & game prizes"
-        />
-        <SummaryCard
-          title="Settled"
-          value={`$${(summary?.totalSettled || 0).toFixed(0)}`}
-          icon={CheckCircle2}
-          variant="positive"
-          subtitle="Payments completed"
-        />
-        <SummaryCard
-          title="Outstanding"
-          value={`$${(summary?.totalOutstanding || 0).toFixed(0)}`}
-          icon={Clock}
-          variant={summary?.totalOutstanding && summary.totalOutstanding > 0 ? "negative" : "default"}
-          subtitle="Still to settle"
-        />
+      <div className="ledger-tabs-container">
+        <div className="ledger-tabs">
+          <button
+            className={`ledger-tab ${activeTab === 'balances' ? 'active' : ''}`}
+            onClick={() => setActiveTab('balances')}
+            data-testid="tab-balances"
+          >
+            Balances
+          </button>
+          <button
+            className={`ledger-tab ${activeTab === 'activity' ? 'active' : ''}`}
+            onClick={() => setActiveTab('activity')}
+            data-testid="tab-activity"
+          >
+            Activity
+          </button>
+          <button
+            className={`ledger-tab ${activeTab === 'payments' ? 'active' : ''}`}
+            onClick={() => setActiveTab('payments')}
+            data-testid="tab-payments"
+          >
+            Payments
+          </button>
+        </div>
       </div>
 
-      <Tabs defaultValue="balances" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="balances" data-testid="tab-balances">Balances</TabsTrigger>
-          <TabsTrigger value="activity" data-testid="tab-activity">Activity</TabsTrigger>
-          <TabsTrigger value="payments" data-testid="tab-payments">Payments</TabsTrigger>
-        </TabsList>
+      <div className="ledger-content-grid">
+        <div className="ledger-card">
+          <div className="ledger-card-header">
+            <div className="ledger-card-header-left">
+              <div className="ledger-card-header-icon">
+                <Users />
+              </div>
+              <div>
+                <div className="ledger-card-title">
+                  {activeTab === 'balances' && 'Member Balances'}
+                  {activeTab === 'activity' && 'Recent Activity'}
+                  {activeTab === 'payments' && 'Payment History'}
+                </div>
+                <div className="ledger-card-subtitle">
+                  {activeTab === 'balances' && 'Who owes what after expenses and winnings'}
+                  {activeTab === 'activity' && 'Expenses, winnings, and charges'}
+                  {activeTab === 'payments' && 'Recorded settlements between members'}
+                </div>
+              </div>
+            </div>
+            {activeTab === 'balances' && unsettledCount > 0 && (
+              <span className="ledger-card-badge red">{unsettledCount} to settle</span>
+            )}
+          </div>
 
-        <TabsContent value="balances">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wallet className="h-5 w-5" />
-                Member Balances
-              </CardTitle>
-              <CardDescription>
-                Who owes what after expenses and winnings
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+          {activeTab === 'balances' && (
+            <div className="ledger-balance-list">
               {balances.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No balance data yet</p>
               ) : (
-                <div className="divide-y">
-                  {balances
-                    .sort((a, b) => b.netBalance - a.netBalance)
-                    .map(balance => (
-                      <BalanceRow 
-                        key={balance.memberId} 
-                        balance={balance} 
-                        onRecordPayment={handleRecordPayment}
-                      />
-                    ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                balances
+                  .sort((a, b) => b.netBalance - a.netBalance)
+                  .map(balance => {
+                    const initials = getInitials(balance.memberName);
+                    const isOwing = balance.netBalance > 0;
+                    const isOwed = balance.netBalance < 0;
+                    const isSettled = balance.netBalance === 0;
 
-        <TabsContent value="activity">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
-                Recent Activity
-              </CardTitle>
-              <CardDescription>
-                Expenses, winnings, and charges
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+                    return (
+                      <div
+                        key={balance.memberId}
+                        className={`ledger-balance-row ${isOwed ? 'positive' : ''} ${isOwing ? 'negative' : ''}`}
+                        data-testid={`balance-row-${balance.memberId}`}
+                      >
+                        <div className="ledger-balance-avatar">{initials}</div>
+                        <div className="ledger-balance-info">
+                          <div className="ledger-balance-name" data-testid={`text-member-name-${balance.memberId}`}>
+                            {balance.memberName}
+                          </div>
+                          <div className="ledger-balance-detail">
+                            <span>Expenses: ${balance.totalExpenses.toFixed(0)}</span>
+                            {balance.totalWinnings > 0 && (
+                              <span className="ledger-balance-winnings">Won: ${balance.totalWinnings.toFixed(0)}</span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="ledger-balance-amount">
+                          {isSettled ? (
+                            <div className="ledger-balance-value settled" data-testid={`text-balance-${balance.memberId}`}>$0</div>
+                          ) : isOwing ? (
+                            <div className="ledger-balance-value negative" data-testid={`text-balance-${balance.memberId}`}>
+                              -${balance.netBalance.toFixed(2)}
+                            </div>
+                          ) : (
+                            <div className="ledger-balance-value positive" data-testid={`text-balance-${balance.memberId}`}>
+                              +${Math.abs(balance.netBalance).toFixed(2)}
+                            </div>
+                          )}
+                          <div className="ledger-balance-status">
+                            {isSettled ? 'settled' : isOwing ? 'owes' : 'is owed'}
+                          </div>
+                        </div>
+                        <div className="ledger-balance-action">
+                          {isOwing ? (
+                            <button
+                              className="ledger-balance-action-btn"
+                              onClick={() => handleRecordPayment(balance)}
+                              data-testid={`button-record-payment-${balance.memberId}`}
+                            >
+                              <Plus className="h-3 w-3" />
+                              Request
+                            </button>
+                          ) : (
+                            <button className="ledger-balance-action-btn" data-testid={`button-view-details-${balance.memberId}`}>
+                              <Check className="h-3 w-3" />
+                              View Details
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
+          )}
+
+          {activeTab === 'activity' && (
+            <div className="ledger-activity-list">
               {entriesLoading ? (
-                <div className="space-y-3">
+                <div className="p-6 space-y-3">
                   {[1, 2, 3, 4, 5].map(i => (
                     <div key={i} className="flex items-center gap-3">
                       <Skeleton className="h-10 w-10 rounded-md" />
@@ -509,80 +506,151 @@ export default function Ledger() {
                   ))}
                 </div>
               ) : (
-                <div className="divide-y">
-                  {entries?.slice(0, 20).map(entry => (
-                    <EntryRow key={entry.id} entry={entry} />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                entries?.slice(0, 20).map(entry => {
+                  const isCredit = entry.amount < 0;
+                  const CategoryIcon = categoryIcons[entry.category] || CircleDollarSign;
+                  const iconClass = entry.category === 'food' ? 'food' :
+                    entry.category === 'golf' || entry.category.includes('winnings') ? 'golf' :
+                    entry.category === 'lodging' ? 'lodging' :
+                    entry.category === 'transport' ? 'transport' :
+                    entry.category === 'entertainment' ? 'drinks' : 'golf';
 
-        <TabsContent value="payments">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ArrowRightLeft className="h-5 w-5" />
-                Payment History
-              </CardTitle>
-              <CardDescription>
-                Recorded settlements between members
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {!settlements || settlements.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No payments recorded yet</p>
-              ) : (
-                <div className="divide-y">
-                  {settlements.map(settlement => (
-                    <SettlementRow 
-                      key={settlement.id} 
-                      settlement={settlement} 
-                      members={members || []}
-                    />
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="mt-4">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Payment Options
-              </CardTitle>
-              <CardDescription>
-                Accepted payment methods for settling up
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {paymentMethods?.map(method => {
-                  const Icon = paymentMethodIcons[method.type] || CircleDollarSign;
                   return (
-                    <div 
-                      key={method.id} 
-                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/50 border"
-                    >
-                      <div className="p-2 rounded-md bg-background">
-                        <Icon className="h-5 w-5 text-primary" />
+                    <div key={entry.id} className="ledger-activity-row" data-testid={`activity-row-${entry.id}`}>
+                      <div className={`ledger-activity-icon ${isCredit ? 'winnings' : iconClass}`}>
+                        <CategoryIcon />
                       </div>
-                      <div>
-                        <p className="font-medium text-sm">{method.label}</p>
-                        {method.details && (
-                          <p className="text-xs text-muted-foreground">{method.details}</p>
-                        )}
+                      <div className="ledger-activity-info">
+                        <div className="ledger-activity-title">{entry.description}</div>
+                        <div className="ledger-activity-meta">
+                          {format(new Date(entry.date), "MMM d, h:mm a")}
+                        </div>
+                      </div>
+                      <div className="ledger-activity-right">
+                        <div className={`ledger-activity-amount ${isCredit ? 'credit' : ''}`}>
+                          {isCredit ? '+' : ''}${Math.abs(entry.amount).toFixed(2)}
+                        </div>
                       </div>
                     </div>
                   );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                })
+              )}
+            </div>
+          )}
+
+          {activeTab === 'payments' && (
+            <div className="ledger-activity-list">
+              {!settlements || settlements.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">No payments recorded yet</p>
+              ) : (
+                settlements.map(settlement => {
+                  const fromMember = members?.find(m => m.id === settlement.fromMemberId);
+                  const toMember = members?.find(m => m.id === settlement.toMemberId);
+                  const Icon = paymentMethodIcons[settlement.method] || CircleDollarSign;
+
+                  return (
+                    <div key={settlement.id} className="ledger-activity-row" data-testid={`settlement-row-${settlement.id}`}>
+                      <div className="ledger-activity-icon golf">
+                        <Icon />
+                      </div>
+                      <div className="ledger-activity-info">
+                        <div className="ledger-activity-title">
+                          {fromMember?.profile.name || 'Unknown'} paid {toMember?.profile.name || 'Unknown'}
+                        </div>
+                        <div className="ledger-activity-meta">
+                          {format(new Date(settlement.createdAt), "MMM d, h:mm a")} via {settlement.method}
+                        </div>
+                      </div>
+                      <div className="ledger-activity-right">
+                        <div className="ledger-activity-amount credit">${settlement.amount.toFixed(2)}</div>
+                        <div className="ledger-activity-split">
+                          {settlement.status === 'completed' ? (
+                            <span className="flex items-center gap-1 text-emerald-600">
+                              <CheckCircle2 className="h-3 w-3" /> Completed
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1 text-amber-600">
+                              <Clock className="h-3 w-3" /> Pending
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <div className="ledger-settle-card">
+            <div className="ledger-settle-header">
+              <div className="ledger-settle-title">Quick Settle</div>
+              <div className="ledger-settle-subtitle">Suggested payments to balance the books</div>
+            </div>
+
+            <div className="ledger-settle-list">
+              {suggestedSettlements.length === 0 ? (
+                <div className="text-center text-muted-foreground py-6 text-sm">
+                  No outstanding balances to settle
+                </div>
+              ) : (
+                suggestedSettlements.map((settlement, index) => (
+                  <div key={index} className="ledger-settle-item" data-testid={`settle-item-${index}`}>
+                    <div className="ledger-settle-item-header">
+                      <div className="ledger-settle-avatars">
+                        <div className="ledger-settle-avatar">{getInitials(settlement.from.memberName)}</div>
+                        <div className="ledger-settle-arrow">
+                          <ArrowRight />
+                        </div>
+                        <div className="ledger-settle-avatar">{getInitials(settlement.to.memberName)}</div>
+                      </div>
+                      <div className="ledger-settle-item-info">
+                        <div className="ledger-settle-item-names">
+                          {settlement.from.memberName.split(' ')[0]} to {settlement.to.memberName.split(' ')[0]}
+                        </div>
+                        <div className="ledger-settle-item-reason">{settlement.reason}</div>
+                      </div>
+                      <div className="ledger-settle-item-amount">${settlement.amount.toFixed(0)}</div>
+                    </div>
+                    <div className="ledger-settle-item-actions">
+                      <button
+                        className="ledger-settle-btn venmo"
+                        onClick={() => handleVenmoPayment(
+                          settlement.from.memberName,
+                          settlement.to.memberName,
+                          settlement.amount,
+                          settlement.reason
+                        )}
+                        data-testid={`button-venmo-${index}`}
+                      >
+                        <VenmoIcon />
+                        Venmo
+                      </button>
+                      <button
+                        className="ledger-settle-btn mark-paid"
+                        onClick={() => {
+                          setSelectedBalance(settlement.from);
+                          setPaymentDialogOpen(true);
+                        }}
+                        data-testid={`button-mark-paid-${index}`}
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        Mark Paid
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button className="ledger-fab" data-testid="button-fab-camera">
+        <Camera />
+      </button>
 
       <RecordPaymentDialog
         open={paymentDialogOpen}
