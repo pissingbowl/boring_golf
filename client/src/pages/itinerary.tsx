@@ -44,38 +44,23 @@ import { BLOCK_DEFAULTS, CATEGORY_COLORS, STATUS_CONFIG } from "@shared/domain";
 
 const TRIP_ID = "trip-001";
 
-const BLOCK_POOL: { category: ItineraryBlockCategory; label: string; types: ItineraryBlockType[] }[] = [
-  { 
-    category: 'meal', 
-    label: 'Meals',
-    types: ['breakfast', 'brunch', 'lunch', 'dinner', 'drinks', 'late_night']
-  },
-  { 
-    category: 'golf', 
-    label: 'Golf',
-    types: ['tee_time', 'practice_round', 'driving_range', 'putting_green', 'pro_shop', 'lesson']
-  },
-  { 
-    category: 'transport', 
-    label: 'Transport',
-    types: ['flight_arrival', 'flight_departure', 'shuttle', 'rental_pickup', 'rental_return']
-  },
-  { 
-    category: 'lodging', 
-    label: 'Lodging',
-    types: ['check_in', 'check_out']
-  },
-  { 
-    category: 'activity', 
-    label: 'Activities',
-    types: ['spa', 'pool', 'cigars', 'poker', 'casino', 'fishing']
-  },
-  { 
-    category: 'logistics', 
-    label: 'Logistics',
-    types: ['group_meeting', 'bag_drop', 'free_time', 'custom']
-  },
+// Simplified event pool - flat list of 8 core block types
+const SIMPLIFIED_POOL: ItineraryBlockType[] = [
+  'flight_arrival',   // Arrival
+  'breakfast',        // Breakfast  
+  'lunch',            // Lunch
+  'dinner',           // Dinner
+  'tee_time',         // Tee Time
+  'extracurricular',  // Extracurricular
+  'check_out',        // Departure/Check-out
+  'custom',           // Custom
 ];
+
+// Custom labels for simplified pool (overrides BLOCK_DEFAULTS where needed)
+const POOL_LABELS: Partial<Record<ItineraryBlockType, string>> = {
+  flight_arrival: 'Arrival',
+  check_out: 'Departure',
+};
 
 function getCategoryStyle(category: ItineraryBlockCategory) {
   const colors = CATEGORY_COLORS[category];
@@ -106,17 +91,18 @@ function DraggablePoolBlock({
 }) {
   const defaults = BLOCK_DEFAULTS[blockType];
   const style = getCategoryStyle(defaults.category);
+  const displayLabel = POOL_LABELS[blockType] || defaults.label;
 
   return (
     <div
       draggable
       onDragStart={(e) => onDragStart(e, blockType)}
-      className="flex flex-col items-center justify-center gap-1 p-3 rounded-md cursor-grab active:cursor-grabbing border transition-all"
+      className="flex flex-col items-center justify-center gap-1 p-4 rounded-md cursor-grab active:cursor-grabbing border transition-all hover-elevate"
       style={style}
       data-testid={`pool-block-${blockType}`}
     >
-      <span className="text-lg">{defaults.icon}</span>
-      <span className="text-xs font-medium text-center">{defaults.label}</span>
+      <span className="text-2xl">{defaults.icon}</span>
+      <span className="text-sm font-medium text-center">{displayLabel}</span>
     </div>
   );
 }
@@ -666,26 +652,16 @@ export default function Itinerary() {
           </p>
         </CardHeader>
         {poolExpanded && (
-          <CardContent className="pt-0 space-y-6">
-            {BLOCK_POOL.map(({ category, label, types }) => (
-              <div key={category}>
-                <h4 
-                  className="text-sm font-medium mb-2 flex items-center gap-2"
-                  style={{ color: CATEGORY_COLORS[category].text }}
-                >
-                  {label}
-                </h4>
-                <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
-                  {types.map(blockType => (
-                    <DraggablePoolBlock
-                      key={blockType}
-                      blockType={blockType}
-                      onDragStart={handlePoolDragStart}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
+          <CardContent className="pt-0">
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+              {SIMPLIFIED_POOL.map(blockType => (
+                <DraggablePoolBlock
+                  key={blockType}
+                  blockType={blockType}
+                  onDragStart={handlePoolDragStart}
+                />
+              ))}
+            </div>
           </CardContent>
         )}
       </Card>

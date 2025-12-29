@@ -804,18 +804,22 @@ export interface CourseData {
 // ============================================
 
 export type ItineraryBlockType =
-  // Meals
-  | 'breakfast' | 'brunch' | 'lunch' | 'dinner' | 'drinks' | 'late_night'
-  // Golf
-  | 'tee_time' | 'practice_round' | 'driving_range' | 'putting_green' | 'pro_shop' | 'lesson'
-  // Transportation
-  | 'flight_arrival' | 'flight_departure' | 'shuttle' | 'rental_pickup' | 'rental_return'
-  // Lodging
-  | 'check_in' | 'check_out'
-  // Activities
+  // Core simplified pool (8 items)
+  | 'flight_arrival'    // Arrival
+  | 'breakfast'         // Breakfast
+  | 'lunch'             // Lunch
+  | 'dinner'            // Dinner
+  | 'tee_time'          // Tee Time
+  | 'extracurricular'   // Extracurricular activities
+  | 'check_out'         // Departure/Check-out
+  | 'custom'            // Custom event
+  // Legacy types (kept for existing data)
+  | 'brunch' | 'drinks' | 'late_night'
+  | 'practice_round' | 'driving_range' | 'putting_green' | 'pro_shop' | 'lesson'
+  | 'flight_departure' | 'shuttle' | 'rental_pickup' | 'rental_return'
+  | 'check_in'
   | 'spa' | 'pool' | 'cigars' | 'poker' | 'casino' | 'fishing'
-  // Logistics
-  | 'group_meeting' | 'bag_drop' | 'free_time' | 'custom';
+  | 'group_meeting' | 'bag_drop' | 'free_time';
 
 export type ItineraryBlockCategory = 'meal' | 'golf' | 'transport' | 'lodging' | 'activity' | 'logistics';
 export type ItineraryBlockStatus = 'open' | 'soft' | 'locked';
@@ -871,6 +875,7 @@ export const BLOCK_DEFAULTS: Record<ItineraryBlockType, BlockDefault> = {
   check_in: { icon: '🏨', label: 'Check In', time: '15:00', duration: 30, category: 'lodging' },
   check_out: { icon: '🧳', label: 'Check Out', time: '11:00', duration: 30, category: 'lodging' },
   // Activities
+  extracurricular: { icon: '🎯', label: 'Extracurricular', time: null, duration: 120, category: 'activity' },
   spa: { icon: '💆', label: 'Spa', time: null, duration: 120, category: 'activity' },
   pool: { icon: '🏊', label: 'Pool', time: null, duration: 120, category: 'activity' },
   cigars: { icon: '🚬', label: 'Cigars', time: '21:00', duration: 120, category: 'activity' },
