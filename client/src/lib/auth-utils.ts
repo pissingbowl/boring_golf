@@ -1,3 +1,5 @@
+import { supabase } from './supabase';
+
 export function isUnauthorizedError(error: Error): boolean {
   return /^401: .*Unauthorized/.test(error.message);
 }
@@ -14,4 +16,35 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
   setTimeout(() => {
     window.location.href = "/api/login";
   }, 500);
+}
+
+// Send magic link to email
+export async function sendMagicLink(email: string) {
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      emailRedirectTo: `${window.location.origin}/auth/callback`
+    }
+  });
+  
+  if (error) throw error;
+  return { success: true };
+}
+
+// Sign out
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+// Get current session
+export async function getSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session;
+}
+
+// Get current user
+export async function getUser() {
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
 }
