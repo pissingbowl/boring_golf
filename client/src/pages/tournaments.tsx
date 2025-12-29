@@ -41,7 +41,7 @@ function TournamentsSkeleton() {
 }
 
 export default function Tournaments() {
-  const [activeTab, setActiveTab] = useState<"games" | "tournaments">("games");
+  const [activeTab, setActiveTab] = useState<"tournaments" | "games" | "side_games">("tournaments");
   const { isCaptain } = useActiveTripRole();
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
@@ -88,89 +88,40 @@ export default function Tournaments() {
       {/* Tabs */}
       <div className="bg-tabs" data-testid="tabs-container">
         <button
-          className={`bg-tab ${activeTab === "games" ? "active" : ""}`}
-          onClick={() => setActiveTab("games")}
-          data-testid="tab-games"
-        >
-          Games & Side Games ({gamesCount})
-        </button>
-        <button
           className={`bg-tab ${activeTab === "tournaments" ? "active" : ""}`}
           onClick={() => setActiveTab("tournaments")}
           data-testid="tab-tournaments"
         >
           Tournaments ({tournamentsCount})
         </button>
+        <button
+          className={`bg-tab ${activeTab === "games" ? "active" : ""}`}
+          onClick={() => setActiveTab("games")}
+          data-testid="tab-games"
+        >
+          Games ({regularGames.length})
+        </button>
+        <button
+          className={`bg-tab ${activeTab === "side_games" ? "active" : ""}`}
+          onClick={() => setActiveTab("side_games")}
+          data-testid="tab-side-games"
+        >
+          Side Games ({sideGames.length})
+        </button>
       </div>
-
-      {/* Games & Side Games Tab */}
-      {activeTab === "games" && (
-        <div className="space-y-10">
-          {/* Side Games Section */}
-          {sideGames.length > 0 && (
-            <div>
-              <div className="bg-section-header">
-                <Star className="bg-section-icon" />
-                <span>Side Games</span>
-                <span className="bg-section-count">({sideGames.length})</span>
-              </div>
-              <div className="bg-games-grid">
-                {sideGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Regular Games Section */}
-          {regularGames.length > 0 && (
-            <div>
-              <div className="bg-section-header">
-                <Target className="bg-section-icon" />
-                <span>Games</span>
-                <span className="bg-section-count">({regularGames.length})</span>
-              </div>
-              <div className="bg-games-grid">
-                {regularGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Tournament-Style Games */}
-          {tournamentGames.length > 0 && (
-            <div>
-              <div className="bg-section-header">
-                <Trophy className="bg-section-icon" />
-                <span>Tournament-Style Games</span>
-                <span className="bg-section-count">({tournamentGames.length})</span>
-              </div>
-              <div className="bg-games-grid">
-                {tournamentGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {games.length === 0 && (
-            <div className="bg-empty-state">
-              <Target className="bg-empty-icon" />
-              <h3>No games yet</h3>
-              <p>Create a game, side game, or tournament to get started</p>
-              <div style={{ marginTop: "var(--space-4)" }}>
-                <TournamentDesigner tripId={TRIP_ID} members={members} />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Tournaments Tab */}
       {activeTab === "tournaments" && (
         <div className="space-y-10">
+          {/* Tournament-Style Games */}
+          {tournamentGames.length > 0 && (
+            <div className="bg-games-grid">
+              {tournamentGames.map(game => (
+                <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+              ))}
+            </div>
+          )}
+          
           {tournaments.length > 0 ? (
             tournaments.map(tournament => (
               <TournamentView 
@@ -179,11 +130,55 @@ export default function Tournaments() {
                 members={members} 
               />
             ))
-          ) : (
+          ) : tournamentGames.length === 0 ? (
             <div className="bg-empty-state">
               <Trophy className="bg-empty-icon" />
               <h3>No tournaments yet</h3>
               <p>Create a tournament from the button above</p>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* Games Tab */}
+      {activeTab === "games" && (
+        <div className="space-y-10">
+          {regularGames.length > 0 ? (
+            <div className="bg-games-grid">
+              {regularGames.map(game => (
+                <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-empty-state">
+              <Target className="bg-empty-icon" />
+              <h3>No games yet</h3>
+              <p>Create a game from the button above</p>
+              <div style={{ marginTop: "var(--space-4)" }}>
+                <TournamentDesigner tripId={TRIP_ID} members={members} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Side Games Tab */}
+      {activeTab === "side_games" && (
+        <div className="space-y-10">
+          {sideGames.length > 0 ? (
+            <div className="bg-games-grid">
+              {sideGames.map(game => (
+                <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-empty-state">
+              <Star className="bg-empty-icon" />
+              <h3>No side games yet</h3>
+              <p>Create a side game from the button above</p>
+              <div style={{ marginTop: "var(--space-4)" }}>
+                <TournamentDesigner tripId={TRIP_ID} members={members} />
+              </div>
             </div>
           )}
         </div>

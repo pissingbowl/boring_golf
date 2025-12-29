@@ -550,6 +550,7 @@ interface GameCardProps {
 
 export function GameCard({ game, members, tripId, onDeleted, showManageGroups = true }: GameCardProps) {
   const [, navigate] = useLocation();
+  const [showRules, setShowRules] = useState(false);
   const categoryConfig = CATEGORY_CONFIG[game.category];
   const Icon = categoryConfig.icon;
   const styleInfo = categoryConfig.styles.find(s => s.value === game.style);
@@ -631,7 +632,14 @@ export function GameCard({ game, members, tripId, onDeleted, showManageGroups = 
         <div className="flex items-start justify-between gap-4 pr-16">
           <CardTitle className="text-base flex items-center gap-2">
             <Icon className="h-4 w-4 text-muted-foreground" />
-            {game.name}
+            <button
+              type="button"
+              onClick={() => setShowRules(!showRules)}
+              className="text-left hover:underline focus:outline-none focus:underline transition-all"
+              data-testid={`button-toggle-rules-${game.id}`}
+            >
+              {game.name}
+            </button>
           </CardTitle>
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge variant="secondary" className="text-xs">{styleInfo?.label || game.style}</Badge>
@@ -693,10 +701,25 @@ export function GameCard({ game, members, tripId, onDeleted, showManageGroups = 
           </div>
         )}
 
-        {/* Rules */}
-        {game.rules && (
-          <p className="text-xs text-muted-foreground border-t pt-3">{game.rules}</p>
-        )}
+        {/* Rules - Collapsible with animation */}
+        <div 
+          className="overflow-hidden transition-all duration-300 ease-in-out"
+          style={{
+            maxHeight: showRules ? '200px' : '0',
+            opacity: showRules ? 1 : 0,
+          }}
+        >
+          {(game.rules || styleInfo?.description) && (
+            <div className="border-t pt-3 space-y-2">
+              {styleInfo?.description && (
+                <p className="text-sm font-medium text-foreground">{styleInfo.description}</p>
+              )}
+              {game.rules && (
+                <p className="text-xs text-muted-foreground">{game.rules}</p>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Manage Groups Button - Only shown for captains/admins */}
         {showManageGroups && (
