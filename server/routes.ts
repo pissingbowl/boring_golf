@@ -13,7 +13,8 @@ import {
   mockBags, mockTravelItems,
   getGamesByTrip, createGame, updateGame, deleteGame,
   getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
-  getSettlementsByTrip, createSettlement, getPaymentMethods
+  getSettlementsByTrip, createSettlement, getPaymentMethods,
+  getGroupsByGame, validateGameReadiness
 } from "./mocks";
 
 const settlementSchema = z.object({
@@ -317,6 +318,26 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete game" });
+    }
+  });
+
+  // === GAME READINESS (Group Validation) ===
+  
+  app.get("/api/games/:gameId/readiness", async (req, res) => {
+    try {
+      const readiness = validateGameReadiness(req.params.gameId);
+      res.json(readiness);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to validate game readiness" });
+    }
+  });
+
+  app.get("/api/games/:gameId/groups", async (req, res) => {
+    try {
+      const groups = getGroupsByGame(req.params.gameId);
+      res.json(groups);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch groups" });
     }
   });
 
