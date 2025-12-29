@@ -11,6 +11,7 @@ export default function Landing() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoSectionRef = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [textOverlayOpacity, setTextOverlayOpacity] = useState(0);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -33,6 +34,17 @@ export default function Landing() {
         if (videoRef.current.duration) {
           videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
         }
+
+        // Text overlay fade in/out
+        let opacity = 0;
+        if (scrollProgress > 0.3 && scrollProgress < 0.7) {
+          if (scrollProgress < 0.5) {
+            opacity = (scrollProgress - 0.3) / 0.2; // Fade in: 0 to 1
+          } else {
+            opacity = 1 - (scrollProgress - 0.5) / 0.2; // Fade out: 1 to 0
+          }
+        }
+        setTextOverlayOpacity(opacity);
       }
     };
 
@@ -165,24 +177,47 @@ export default function Landing() {
             padding: '40px 20px',
           }}
         >
-          <video
-            ref={videoRef}
-            className="scroll-video"
-            src="/videos/golf_aerial.mp4"
-            muted
-            playsInline
-            preload="auto"
-            style={{
-              width: '100%',
-              maxWidth: '1200px',
-              height: 'auto',
-              maxHeight: '80vh',
-              objectFit: 'cover',
-              borderRadius: '10px',
-              border: '1px solid rgba(201, 162, 39, 0.2)',
-            }}
-            data-testid="video-scroll"
-          />
+          <div style={{ position: 'relative' }}>
+            <video
+              ref={videoRef}
+              className="scroll-video"
+              src="/videos/golf_aerial.mp4"
+              muted
+              playsInline
+              preload="auto"
+              style={{
+                width: '100%',
+                maxWidth: '1200px',
+                height: 'auto',
+                maxHeight: '80vh',
+                objectFit: 'cover',
+                borderRadius: '10px',
+                border: '1px solid rgba(201, 162, 39, 0.2)',
+              }}
+              data-testid="video-scroll"
+            />
+            <div 
+              className="scroll-text-overlay"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontStyle: 'italic',
+                fontSize: '4rem',
+                color: 'white',
+                textShadow: '0 2px 20px rgba(0,0,0,0.5)',
+                opacity: textOverlayOpacity,
+                transition: 'opacity 0.1s ease-out',
+                pointerEvents: 'none',
+                whiteSpace: 'nowrap',
+              }}
+              data-testid="text-scroll-overlay"
+            >
+              this is boring
+            </div>
+          </div>
         </div>
       </div>
 
