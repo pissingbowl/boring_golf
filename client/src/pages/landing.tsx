@@ -170,6 +170,32 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Aerial Golf Video Divider */}
+      <div 
+        style={{ 
+          position: 'relative', 
+          zIndex: 1, 
+          width: '100%', 
+          height: '300px', 
+          overflow: 'hidden' 
+        }}
+      >
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+          }}
+          data-testid="video-aerial-divider"
+        >
+          <source src="/videos/TO REPLIT-HD 720p.mov" type="video/quicktime" />
+        </video>
+      </div>
+
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-container">
           <div>
