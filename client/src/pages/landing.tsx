@@ -12,9 +12,9 @@ export default function Landing() {
           boring golf<span className="accent">.</span>
         </Link>
         <ul className="bg-nav-links">
-          <li><a href="#how-it-works">How it works</a></li>
-          <li><a href="#pricing">Pricing</a></li>
-          <li><a href="#about">About</a></li>
+          <li><a href="#how-it-works" data-testid="link-nav-how-it-works">How it works</a></li>
+          <li><a href="#pricing" data-testid="link-nav-pricing">Pricing</a></li>
+          <li><a href="#about" data-testid="link-nav-about">About</a></li>
         </ul>
         <div className="bg-nav-actions">
           <VibeSwitcher />
@@ -79,7 +79,7 @@ export default function Landing() {
             </div>
             <div className="bg-trip-card-footer">
               <span>4 rounds booked</span>
-              <Link href="/dashboard" className="bg-btn bg-btn-ghost">Manage →</Link>
+              <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-manage-bandon">Manage →</Link>
             </div>
           </div>
 
@@ -100,7 +100,7 @@ export default function Landing() {
             </div>
             <div className="bg-trip-card-footer">
               <span>Awaiting 3 RSVPs</span>
-              <Link href="/dashboard" className="bg-btn bg-btn-ghost">Manage →</Link>
+              <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-manage-pinehurst">Manage →</Link>
             </div>
           </div>
 
@@ -118,7 +118,7 @@ export default function Landing() {
             </div>
             <div className="bg-trip-card-footer">
               <span>Just getting started</span>
-              <Link href="/trip-designer" className="bg-btn bg-btn-ghost">Continue →</Link>
+              <Link href="/trip-designer" className="bg-btn bg-btn-ghost" data-testid="link-continue-pebble">Continue →</Link>
             </div>
           </div>
         </div>
@@ -251,7 +251,7 @@ export default function Landing() {
       <footer className="bg-footer">
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
-            <Link href="/" className="bg-nav-logo">
+            <Link href="/" className="bg-nav-logo" data-testid="link-footer-home">
               boring golf<span className="accent">.</span>
             </Link>
             <p>
@@ -263,29 +263,29 @@ export default function Landing() {
           <div className="bg-footer-links">
             <h4>Product</h4>
             <ul>
-              <li><a href="#features">Features</a></li>
-              <li><a href="#pricing" id="pricing">Pricing</a></li>
-              <li><a href="#integrations">Integrations</a></li>
-              <li><a href="#api">API</a></li>
+              <li><a href="#features" data-testid="link-footer-features">Features</a></li>
+              <li><a href="#pricing" id="pricing" data-testid="link-footer-pricing">Pricing</a></li>
+              <li><a href="#integrations" data-testid="link-footer-integrations">Integrations</a></li>
+              <li><a href="#api" data-testid="link-footer-api">API</a></li>
             </ul>
           </div>
 
           <div className="bg-footer-links">
             <h4>Company</h4>
             <ul>
-              <li><a href="#about" id="about">About</a></li>
-              <li><a href="#blog">Blog</a></li>
-              <li><a href="#careers">Careers</a></li>
-              <li><a href="#contact">Contact</a></li>
+              <li><a href="#about" id="about" data-testid="link-footer-about">About</a></li>
+              <li><a href="#blog" data-testid="link-footer-blog">Blog</a></li>
+              <li><a href="#careers" data-testid="link-footer-careers">Careers</a></li>
+              <li><a href="#contact" data-testid="link-footer-contact">Contact</a></li>
             </ul>
           </div>
 
           <div className="bg-footer-links">
             <h4>Legal</h4>
             <ul>
-              <li><a href="#privacy">Privacy</a></li>
-              <li><a href="#terms">Terms</a></li>
-              <li><a href="#security">Security</a></li>
+              <li><a href="#privacy" data-testid="link-footer-privacy">Privacy</a></li>
+              <li><a href="#terms" data-testid="link-footer-terms">Terms</a></li>
+              <li><a href="#security" data-testid="link-footer-security">Security</a></li>
             </ul>
           </div>
         </div>
