@@ -19,7 +19,6 @@ import {
   Trophy, 
   Shirt,
   Users,
-  Settings,
   Flag,
   Wallet,
   Sparkles,
@@ -29,6 +28,7 @@ import {
   LogOut
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 
@@ -88,6 +88,7 @@ const menuItems = [
 export function AppSidebar() {
   const [location] = useLocation();
   const { user, isLoading, isAuthenticated, logout } = useAuth();
+  const { operationsHasChanges, markOperationsSeen } = useNotifications();
 
   const getInitials = (firstName?: string | null, lastName?: string | null) => {
     const first = firstName?.[0] || '';
@@ -128,7 +129,12 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarGroup>
-          <SidebarGroupLabel>Operations</SidebarGroupLabel>
+          <SidebarGroupLabel 
+            className={operationsHasChanges ? "operations-highlight" : ""}
+            data-testid="label-operations"
+          >
+            Operations
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => {
@@ -139,6 +145,7 @@ export function AppSidebar() {
                       asChild 
                       isActive={isActive}
                       data-testid={`nav-${item.title.toLowerCase()}`}
+                      onClick={markOperationsSeen}
                     >
                       <Link href={item.url}>
                         <item.icon className="h-4 w-4" />

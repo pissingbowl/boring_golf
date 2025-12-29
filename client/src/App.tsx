@@ -27,6 +27,7 @@ import MyTripsPage from "@/pages/my-trips";
 import TripPage from "@/pages/trip";
 import Onboarding from "@/pages/onboarding";
 import { Loader2 } from "lucide-react";
+import { NotificationProvider } from "@/hooks/use-notifications";
 
 function RequireProfileComplete({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -104,8 +105,9 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <VibeProvider>
-          <TooltipProvider>
-            <Switch>
+          <NotificationProvider>
+            <TooltipProvider>
+              <Switch>
               <Route path="/" component={Landing} />
               <Route path="/onboarding" component={Onboarding} />
               <Route path="/guest" component={GuestPage} />
@@ -113,8 +115,9 @@ function App() {
               <Route path="/trip/:tripId" component={TripPage} />
               <Route component={ProtectedOperatorLayout} />
             </Switch>
-            <Toaster />
-          </TooltipProvider>
+              <Toaster />
+            </TooltipProvider>
+          </NotificationProvider>
         </VibeProvider>
       </ThemeProvider>
     </QueryClientProvider>

@@ -1625,3 +1625,19 @@
     inset: -1px;
   }
 }
+
+/* Operations highlight animation - gentle red pulse for unread changes */
+.operations-highlight {
+  animation: gentle-red-pulse 2s ease-in-out infinite;
+}
+
+@keyframes gentle-red-pulse {
+  0%, 100% {
+    color: hsl(0 65% 50%);
+    text-shadow: 0 0 0 transparent;
+  }
+  50% {
+    color: hsl(0 70% 45%);
+    text-shadow: 0 0 8px hsla(0, 65%, 50%, 0.3);
+  }
+}
