@@ -797,7 +797,7 @@ html.dark body[data-vibe="alpine-morning"] {
 }
 
 .bg-hero-mascot {
-  max-width: 260px;
+  max-width: 338px;
   animation: fadeSlideIn 0.8s var(--ease-out) forwards;
   opacity: 0;
 }
@@ -1601,7 +1601,7 @@ html.dark body[data-vibe="alpine-morning"] {
   }
   
   .bg-hero-mascot {
-    max-width: 200px;
+    max-width: 260px;
     margin: 0 auto;
   }
   
