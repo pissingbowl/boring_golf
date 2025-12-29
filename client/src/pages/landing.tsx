@@ -252,8 +252,8 @@ export default function Landing() {
                 height: 'auto',
                 maxHeight: '80vh',
                 objectFit: 'cover',
-                borderRadius: '10px',
-                border: '1px solid rgba(201, 162, 39, 0.2)',
+                borderRadius: '8px',
+                border: '2px solid var(--bg-accent)',
                 display: 'block',
               }}
               data-testid="video-scroll"
