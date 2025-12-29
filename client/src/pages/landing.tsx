@@ -262,8 +262,10 @@ export default function Landing() {
         style={{ 
           position: 'relative', 
           zIndex: 2,
-          height: '200vh',
+          height: video1Disabled ? '0' : '200vh',
           background: '#EDEAE4',
+          overflow: 'hidden',
+          transition: 'height 0.8s ease-out',
         }}
         data-testid="video-scroll-section"
       >
@@ -276,6 +278,8 @@ export default function Landing() {
             alignItems: 'center',
             justifyContent: 'center',
             padding: 0,
+            opacity: video1Disabled ? 0 : 1,
+            transition: 'opacity 0.5s ease-out',
           }}
         >
           <div style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -414,10 +418,12 @@ export default function Landing() {
       {/* Second Scroll-Linked Video Section */}
       <div 
         style={{ 
-          height: '200vh',
+          height: video2Disabled ? '0' : '200vh',
           position: 'relative',
           zIndex: 1,
           background: '#EDEAE4',
+          overflow: 'hidden',
+          transition: 'height 0.8s ease-out',
         }}
         ref={videoSection2Ref}
         data-testid="video-scroll-section-2"
@@ -431,6 +437,8 @@ export default function Landing() {
             alignItems: 'center',
             justifyContent: 'center',
             padding: 0,
+            opacity: video2Disabled ? 0 : 1,
+            transition: 'opacity 0.5s ease-out',
           }}
         >
           <div style={{ position: 'relative', width: '100%', height: '100%' }}>
