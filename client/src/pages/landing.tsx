@@ -275,11 +275,28 @@ export default function Landing() {
           zIndex: 1,
         }}
       />
+      {/* Frosted Accent Bar */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '5px',
+          background: 'var(--accent)',
+          opacity: 0.65,
+          backdropFilter: 'blur(8px)',
+          WebkitBackdropFilter: 'blur(8px)',
+          zIndex: 100,
+          transition: 'background 0.3s ease',
+        }}
+        data-testid="frosted-accent-bar"
+      />
       <nav 
         className="bg-nav" 
         style={{ 
           position: 'sticky',
-          top: 0,
+          top: 5,
           zIndex: 50,
           background: 'rgba(245, 243, 239, 0.85)',
           backdropFilter: 'blur(12px)',
