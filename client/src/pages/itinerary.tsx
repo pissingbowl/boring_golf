@@ -44,23 +44,16 @@ import { BLOCK_DEFAULTS, CATEGORY_COLORS, STATUS_CONFIG } from "@shared/domain";
 
 const TRIP_ID = "trip-001";
 
-// Simplified event pool - flat list of 8 core block types
+// Simplified event pool - flat list of 7 core block types
 const SIMPLIFIED_POOL: ItineraryBlockType[] = [
-  'flight_arrival',   // Arrival
-  'breakfast',        // Breakfast  
-  'lunch',            // Lunch
-  'dinner',           // Dinner
-  'tee_time',         // Tee Time
-  'extracurricular',  // Extracurricular
-  'check_out',        // Departure/Check-out
-  'custom',           // Custom
+  'travel',      // Travel (blue)
+  'breakfast',   // Breakfast  
+  'lunch',       // Lunch
+  'dinner',      // Dinner
+  'tee_time',    // Tee Time (green)
+  'range',       // Range (green)
+  'custom',      // Custom
 ];
-
-// Custom labels for simplified pool (overrides BLOCK_DEFAULTS where needed)
-const POOL_LABELS: Partial<Record<ItineraryBlockType, string>> = {
-  flight_arrival: 'Arrival',
-  check_out: 'Departure',
-};
 
 function getCategoryStyle(category: ItineraryBlockCategory) {
   const colors = CATEGORY_COLORS[category];
@@ -91,7 +84,7 @@ function DraggablePoolBlock({
 }) {
   const defaults = BLOCK_DEFAULTS[blockType];
   const style = getCategoryStyle(defaults.category);
-  const displayLabel = POOL_LABELS[blockType] || defaults.label;
+  const displayLabel = defaults.label;
 
   return (
     <div
@@ -676,11 +669,17 @@ export default function Itinerary() {
           return (
             <Card 
               key={dayDate}
+              className={dropTargetDay === dayDate ? 'ring-2 ring-primary ring-offset-2' : ''}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDropTargetDay(dayDate);
               }}
-              onDragLeave={() => setDropTargetDay(null)}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                  setDropTargetDay(null);
+                }
+              }}
+              onDrop={(e) => { e.preventDefault(); handleDrop(dayDate); }}
               data-testid={`day-schedule-${dayDate}`}
             >
               <CardHeader 

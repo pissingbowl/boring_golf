@@ -804,20 +804,19 @@ export interface CourseData {
 // ============================================
 
 export type ItineraryBlockType =
-  // Core simplified pool (8 items)
-  | 'flight_arrival'    // Arrival
+  // Core simplified pool (7 items)
+  | 'travel'            // Travel (flights, transport)
   | 'breakfast'         // Breakfast
   | 'lunch'             // Lunch
   | 'dinner'            // Dinner
   | 'tee_time'          // Tee Time
-  | 'extracurricular'   // Extracurricular activities
-  | 'check_out'         // Departure/Check-out
+  | 'range'             // Driving Range / Practice
   | 'custom'            // Custom event
   // Legacy types (kept for existing data)
   | 'brunch' | 'drinks' | 'late_night'
   | 'practice_round' | 'driving_range' | 'putting_green' | 'pro_shop' | 'lesson'
-  | 'flight_departure' | 'shuttle' | 'rental_pickup' | 'rental_return'
-  | 'check_in'
+  | 'flight_arrival' | 'flight_departure' | 'shuttle' | 'rental_pickup' | 'rental_return'
+  | 'check_in' | 'check_out' | 'extracurricular'
   | 'spa' | 'pool' | 'cigars' | 'poker' | 'casino' | 'fishing'
   | 'group_meeting' | 'bag_drop' | 'free_time';
 
@@ -860,12 +859,14 @@ export const BLOCK_DEFAULTS: Record<ItineraryBlockType, BlockDefault> = {
   late_night: { icon: '🌙', label: 'Late Night', time: '23:00', duration: 120, category: 'meal' },
   // Golf
   tee_time: { icon: '⛳', label: 'Tee Time', time: '08:00', duration: 300, category: 'golf' },
+  range: { icon: '📍', label: 'Range', time: null, duration: 60, category: 'golf' },
   practice_round: { icon: '🏌️', label: 'Practice Round', time: '08:00', duration: 240, category: 'golf' },
   driving_range: { icon: '🎯', label: 'Driving Range', time: null, duration: 60, category: 'golf' },
   putting_green: { icon: '🕳️', label: 'Putting Green', time: null, duration: 30, category: 'golf' },
   pro_shop: { icon: '🛍️', label: 'Pro Shop', time: null, duration: 30, category: 'golf' },
   lesson: { icon: '📋', label: 'Lesson', time: null, duration: 60, category: 'golf' },
   // Transportation
+  travel: { icon: '✈️', label: 'Travel', time: null, duration: null, category: 'transport' },
   flight_arrival: { icon: '✈️', label: 'Flight Arrival', time: null, duration: null, category: 'transport' },
   flight_departure: { icon: '🛫', label: 'Flight Departure', time: null, duration: null, category: 'transport' },
   shuttle: { icon: '🚐', label: 'Shuttle', time: null, duration: 30, category: 'transport' },
