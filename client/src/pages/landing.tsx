@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
+import canvasTexture from "@assets/canvas_1766999306973.png";
 import { useEffect, useRef, useState } from "react";
 
 export default function Landing() {
@@ -32,6 +33,24 @@ export default function Landing() {
       className="min-h-screen" 
       style={{ background: "var(--bg-background)", position: 'relative', overflow: 'hidden' }}
     >
+      {/* Canvas texture - very back layer */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundImage: `url(${canvasTexture})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          backgroundRepeat: 'repeat',
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      />
+      {/* Contour pattern - sits above canvas */}
       <div
         ref={patternRef}
         aria-hidden="true"
@@ -48,7 +67,7 @@ export default function Landing() {
           opacity: 0.04,
           pointerEvents: 'none',
           willChange: 'transform',
-          zIndex: 0,
+          zIndex: 1,
         }}
       />
 
