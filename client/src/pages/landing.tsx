@@ -85,15 +85,24 @@ export default function Landing() {
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
 
-      // Scroll-linked video scrubbing (first video) - only if not disabled
+      // Auto-play video when it reaches top 10% of viewport (first video)
       if (videoRef.current && videoSectionRef.current && videoReady && !video1Disabled) {
         const rect = videoSectionRef.current.getBoundingClientRect();
-        const sectionHeight = rect.height - window.innerHeight;
-        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
+        const viewportHeight = window.innerHeight;
+        const triggerPoint = viewportHeight * 0.1; // Top 10% of viewport
         
-        if (videoRef.current.duration && !isNaN(videoRef.current.duration)) {
-          videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
+        // Check if the video section top has passed the trigger point
+        const shouldPlay = rect.top <= triggerPoint && rect.bottom > 0;
+        
+        if (shouldPlay && videoRef.current.paused) {
+          videoRef.current.play().catch(() => {});
+        } else if (!shouldPlay && !videoRef.current.paused) {
+          videoRef.current.pause();
         }
+
+        // Calculate scroll progress for text overlay
+        const sectionHeight = rect.height - viewportHeight;
+        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
 
         // Track play completions
         const isAtEnd = scrollProgress > 0.95;
@@ -138,15 +147,24 @@ export default function Landing() {
         }
       }
 
-      // Scroll-linked video scrubbing (second video) - only if not disabled
+      // Auto-play video when it reaches top 10% of viewport (second video)
       if (video2Ref.current && videoSection2Ref.current && video2Ready && !video2Disabled) {
         const rect = videoSection2Ref.current.getBoundingClientRect();
-        const sectionHeight = rect.height - window.innerHeight;
-        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
+        const viewportHeight = window.innerHeight;
+        const triggerPoint = viewportHeight * 0.1; // Top 10% of viewport
         
-        if (video2Ref.current.duration && !isNaN(video2Ref.current.duration)) {
-          video2Ref.current.currentTime = scrollProgress * video2Ref.current.duration;
+        // Check if the video section top has passed the trigger point
+        const shouldPlay = rect.top <= triggerPoint && rect.bottom > 0;
+        
+        if (shouldPlay && video2Ref.current.paused) {
+          video2Ref.current.play().catch(() => {});
+        } else if (!shouldPlay && !video2Ref.current.paused) {
+          video2Ref.current.pause();
         }
+
+        // Calculate scroll progress for text overlay
+        const sectionHeight = rect.height - viewportHeight;
+        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
 
         // Track play completions
         const isAtEnd = scrollProgress > 0.95;
@@ -346,6 +364,7 @@ export default function Landing() {
               src="/videos/golf_aerial.mp4"
               muted
               playsInline
+              loop
               preload="metadata"
               style={{
                 width: '100%',
@@ -533,6 +552,7 @@ export default function Landing() {
               src="/videos/2nd_vid.mp4"
               muted
               playsInline
+              loop
               preload="auto"
               style={{
                 width: '100%',
