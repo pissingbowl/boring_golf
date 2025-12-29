@@ -635,6 +635,110 @@ export interface LedgerSummary {
 }
 
 // ============================================
+// LIVE FEED CARD TYPES
+// ============================================
+
+export type LiveCardType = 
+  | 'hole' 
+  | 'weather' 
+  | 'time' 
+  | 'logistics'
+  | 'pga-tour'
+  | 'tour-schedule'
+  | 'golf-news'
+  | 'history'
+  | 'course-spotlight';
+
+export interface LiveCardBase {
+  id: string;
+  type: LiveCardType;
+}
+
+export interface LiveCardHole extends LiveCardBase {
+  type: 'hole';
+  hole: number;
+  par: number;
+  yards: number;
+  quote: string;
+  tip: string;
+}
+
+export interface LiveCardWeather extends LiveCardBase {
+  type: 'weather';
+  temp: number;
+  condition: string;
+  wind: string;
+}
+
+export interface LiveCardTime extends LiveCardBase {
+  type: 'time';
+  countdown: string;
+  event: string;
+  eventDetails: string;
+}
+
+export interface LiveCardLogistics extends LiveCardBase {
+  type: 'logistics';
+  status: string;
+  detail: string;
+}
+
+export interface LiveCardPgaTour extends LiveCardBase {
+  type: 'pga-tour';
+  tournamentName: string;
+  location: string;
+  currentLeader: string;
+  leaderScore: string;
+  roundStatus: string;
+  leaderboardUrl?: string;
+}
+
+export interface LiveCardTourSchedule extends LiveCardBase {
+  type: 'tour-schedule';
+  tournamentName: string;
+  dates: string;
+  location: string;
+  courseName: string;
+}
+
+export interface LiveCardGolfNews extends LiveCardBase {
+  type: 'golf-news';
+  headline: string;
+  source: string;
+  timeAgo: string;
+  thumbnailUrl?: string;
+}
+
+export interface LiveCardHistory extends LiveCardBase {
+  type: 'history';
+  year: number;
+  description: string;
+  playerName?: string;
+}
+
+export interface LiveCardCourseSpotlight extends LiveCardBase {
+  type: 'course-spotlight';
+  courseName: string;
+  location: string;
+  par: number;
+  yardage: number;
+  designer: string;
+  yearBuilt: number;
+  funFact: string;
+}
+
+export type LiveCard = 
+  | LiveCardHole
+  | LiveCardWeather
+  | LiveCardTime
+  | LiveCardLogistics
+  | LiveCardPgaTour
+  | LiveCardTourSchedule
+  | LiveCardGolfNews
+  | LiveCardHistory
+  | LiveCardCourseSpotlight;
+
+// ============================================
 // API RESPONSE TYPES
 // ============================================
 
