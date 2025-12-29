@@ -9,13 +9,23 @@ import { ArrowRight, ArrowLeft, Check, Users } from "lucide-react";
 interface TripData {
   name: string;
   location: string;
-  startDate: string;
-  endDate: string;
+  month: string;
+  startDay: string;
+  nights: string;
   crewSize: string;
   lodging: string;
   rounds: string;
   notes: string;
 }
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"
+];
+
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+const NIGHTS_OPTIONS = ["2", "3", "4", "5", "6", "7+"];
 
 const CREW_SIZE_OPTIONS = ["4", "6", "8", "10", "12+"];
 
@@ -26,8 +36,9 @@ export default function TripDesigner() {
   const [tripData, setTripData] = useState<TripData>({
     name: "",
     location: "",
-    startDate: "",
-    endDate: "",
+    month: "",
+    startDay: "",
+    nights: "",
     crewSize: "",
     lodging: "",
     rounds: "",
@@ -48,7 +59,7 @@ export default function TripDesigner() {
       case 1:
         return tripData.location.trim().length > 0;
       case 2:
-        return tripData.startDate.length > 0 && tripData.endDate.length > 0;
+        return tripData.month.length > 0 && tripData.startDay.length > 0 && tripData.nights.length > 0;
       case 3:
         return tripData.crewSize.length > 0;
       case 4:
@@ -201,10 +212,11 @@ export default function TripDesigner() {
                   color: "var(--bg-muted)",
                 }}
               >
-                Select your start and end dates
+                Pick a start date and duration
               </p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label
                   style={{
@@ -218,20 +230,35 @@ export default function TripDesigner() {
                     letterSpacing: "0.05em",
                   }}
                 >
-                  Start
+                  Month
                 </label>
-                <Input
-                  type="date"
-                  value={tripData.startDate}
-                  onChange={(e) => updateField("startDate", e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  data-testid="input-start-date"
+                <select
+                  value={tripData.month}
+                  onChange={(e) => updateField("month", e.target.value)}
+                  data-testid="select-month"
                   style={{
-                    fontFamily: "var(--font-sans)",
+                    width: "100%",
                     padding: "12px 14px",
+                    fontSize: "1rem",
+                    fontFamily: "var(--font-sans)",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius-md)",
+                    background: "var(--bg-white)",
+                    color: tripData.month ? "var(--bg-primary)" : "var(--bg-muted)",
+                    cursor: "pointer",
+                    appearance: "none",
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "right 12px center",
                   }}
-                />
+                >
+                  <option value="">Month</option>
+                  {MONTHS.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
               </div>
+              
               <div>
                 <label
                   style={{
@@ -245,19 +272,80 @@ export default function TripDesigner() {
                     letterSpacing: "0.05em",
                   }}
                 >
-                  End
+                  Day
                 </label>
-                <Input
-                  type="date"
-                  value={tripData.endDate}
-                  onChange={(e) => updateField("endDate", e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  data-testid="input-end-date"
+                <select
+                  value={tripData.startDay}
+                  onChange={(e) => updateField("startDay", e.target.value)}
+                  data-testid="select-day"
                   style={{
-                    fontFamily: "var(--font-sans)",
+                    width: "100%",
                     padding: "12px 14px",
+                    fontSize: "1rem",
+                    fontFamily: "var(--font-sans)",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius-md)",
+                    background: "var(--bg-white)",
+                    color: tripData.startDay ? "var(--bg-primary)" : "var(--bg-muted)",
+                    cursor: "pointer",
+                    appearance: "none",
+                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
+                    backgroundRepeat: "no-repeat",
+                    backgroundPosition: "right 12px center",
                   }}
-                />
+                >
+                  <option value="">Day</option>
+                  {DAYS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "0.75rem",
+                  fontWeight: 500,
+                  color: "var(--bg-muted)",
+                  marginBottom: "8px",
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  textAlign: "center",
+                }}
+              >
+                How many nights?
+              </label>
+              <div className="flex justify-center gap-2">
+                {NIGHTS_OPTIONS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => updateField("nights", n)}
+                    data-testid={`button-nights-${n}`}
+                    style={{
+                      width: "52px",
+                      height: "52px",
+                      borderRadius: "var(--radius-md)",
+                      border: tripData.nights === n
+                        ? "2px solid var(--bg-accent)"
+                        : "1px solid hsl(var(--border))",
+                      background: tripData.nights === n
+                        ? "rgba(201, 162, 39, 0.1)"
+                        : "var(--bg-white)",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "1rem",
+                      fontWeight: 600,
+                      color: "var(--bg-primary)",
+                      cursor: "pointer",
+                      transition: "all 150ms ease",
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -511,8 +599,8 @@ export default function TripDesigner() {
                 <SummaryRow label="Trip" value={tripData.name} />
                 <SummaryRow label="Destination" value={tripData.location} />
                 <SummaryRow
-                  label="Dates"
-                  value={`${formatDate(tripData.startDate)} - ${formatDate(tripData.endDate)}`}
+                  label="When"
+                  value={`${tripData.month} ${tripData.startDay} (${tripData.nights} nights)`}
                 />
                 <SummaryRow label="Crew size" value={tripData.crewSize} />
                 <SummaryRow label="Lodging" value={tripData.lodging} />
@@ -785,18 +873,4 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       </span>
     </div>
   );
-}
-
-function formatDate(dateStr: string): string {
-  if (!dateStr) return "";
-  try {
-    const date = new Date(dateStr + "T12:00:00");
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
 }
