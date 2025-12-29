@@ -42,8 +42,22 @@ import {
   Users,
   DollarSign,
   FileText,
-  Check
+  Check,
+  Trash2,
+  ClipboardList
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { 
   TripMember, 
@@ -482,12 +496,34 @@ export function TournamentDesigner({ tripId, members, onCreated }: TournamentDes
 }
 
 // Compact game card for displaying created games
-export function GameCard({ game, members }: { game: GameDefinition; members: TripMember[] }) {
+interface GameCardProps {
+  game: GameDefinition;
+  members: TripMember[];
+  tripId: string;
+  onDeleted?: () => void;
+}
+
+export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
+  const [, navigate] = useLocation();
   const categoryConfig = CATEGORY_CONFIG[game.category];
   const Icon = categoryConfig.icon;
   const styleInfo = categoryConfig.styles.find(s => s.value === game.style);
 
   const gamePlayers = members.filter(m => game.playerIds.includes(m.id));
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("DELETE", `/api/games/${game.id}`);
+      if (!response.ok) {
+        throw new Error("Failed to delete game");
+      }
+      return response.status === 204 ? {} : await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "games"] });
+      onDeleted?.();
+    },
+  });
 
   return (
     <Card data-testid={`card-game-${game.id}`}>
@@ -534,6 +570,49 @@ export function GameCard({ game, members }: { game: GameDefinition; members: Tri
         {game.rules && (
           <p className="text-xs text-muted-foreground border-t pt-2 mt-2">{game.rules}</p>
         )}
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate(`/scorecard?gameId=${game.id}`)}
+            data-testid={`button-scorecard-${game.id}`}
+          >
+            <ClipboardList className="h-4 w-4 mr-2" />
+            Scorecard
+          </Button>
+          
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-destructive"
+                data-testid={`button-delete-${game.id}`}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete {game.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently remove this {categoryConfig.label.toLowerCase()} and all associated scores. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => deleteMutation.mutate()}
+                  className="bg-destructive text-destructive-foreground"
+                  data-testid="button-confirm-delete"
+                >
+                  {deleteMutation.isPending ? "Deleting..." : "Delete"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </CardContent>
     </Card>
   );

@@ -22,7 +22,8 @@ import {
   Settings,
   Flag,
   Wallet,
-  Sparkles
+  Sparkles,
+  ClipboardList
 } from "lucide-react";
 
 const menuItems = [
@@ -60,6 +61,11 @@ const menuItems = [
     title: "Tournaments",
     url: "/tournaments",
     icon: Trophy,
+  },
+  {
+    title: "Scorecard",
+    url: "/scorecard",
+    icon: ClipboardList,
   },
   {
     title: "Ledger",
