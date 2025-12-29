@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { COURSES, getCourse, type Course } from "@/lib/courses";
+import { ChevronDown } from "lucide-react";
 
 // Design system colors
 const COLORS = {
@@ -19,28 +21,6 @@ const PLAYERS = [
   { id: "ro", name: "Ryan O'Connor", initials: "RO" },
   { id: "tn", name: "Tommy Nguyen", initials: "TN" },
   { id: "ah", name: "Alex Hartman", initials: "AH" },
-];
-
-// Course data
-const HOLES = [
-  { number: 1, par: 4, yards: 405 },
-  { number: 2, par: 4, yards: 385 },
-  { number: 3, par: 3, yards: 185 },
-  { number: 4, par: 5, yards: 545 },
-  { number: 5, par: 4, yards: 430 },
-  { number: 6, par: 4, yards: 395 },
-  { number: 7, par: 4, yards: 438 },
-  { number: 8, par: 3, yards: 175 },
-  { number: 9, par: 5, yards: 520 },
-  { number: 10, par: 4, yards: 410 },
-  { number: 11, par: 4, yards: 425 },
-  { number: 12, par: 3, yards: 195 },
-  { number: 13, par: 5, yards: 530 },
-  { number: 14, par: 4, yards: 440 },
-  { number: 15, par: 4, yards: 400 },
-  { number: 16, par: 3, yards: 165 },
-  { number: 17, par: 4, yards: 455 },
-  { number: 18, par: 5, yards: 555 },
 ];
 
 const SKIN_VALUE = 20;
@@ -72,16 +52,28 @@ interface SkinResult {
 
 export default function CharlieScorecard() {
   const [activeTab, setActiveTab] = useState<Tab>("leaderboard");
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("pinehurst-no2");
+  const [showCourseSelector, setShowCourseSelector] = useState(false);
   const [scores, setScores] = useState<Record<string, Record<number, number>>>(INITIAL_SCORES);
   const [editingCell, setEditingCell] = useState<{ playerId: string; hole: number } | null>(null);
   const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([]);
+
+  const selectedCourse = getCourse(selectedCourseId) || COURSES[0];
+  const holes = selectedCourse.holes;
+
+  // Handle course change
+  const handleCourseChange = (courseId: string) => {
+    setSelectedCourseId(courseId);
+    setShowCourseSelector(false);
+    setScores(INITIAL_SCORES);
+  };
 
   // Calculate skins results
   const calculateSkins = (): SkinResult[] => {
     const results: SkinResult[] = [];
     let carryoverPot = 0;
 
-    for (const hole of HOLES) {
+    for (const hole of holes) {
       const holeScores: { playerId: string; score: number }[] = [];
 
       for (const player of PLAYERS) {
@@ -131,7 +123,7 @@ export default function CharlieScorecard() {
 
       for (const [holeNum, score] of Object.entries(playerScores)) {
         totalScore += score;
-        const hole = HOLES.find((h) => h.number === parseInt(holeNum));
+        const hole = holes.find((h) => h.number === parseInt(holeNum));
         if (hole) totalPar += hole.par;
       }
 
@@ -176,7 +168,7 @@ export default function CharlieScorecard() {
   // Handle score update
   const updateScore = (playerId: string, hole: number, newScore: number) => {
     const player = PLAYERS.find((p) => p.id === playerId);
-    const holeData = HOLES.find((h) => h.number === hole);
+    const holeData = holes.find((h) => h.number === hole);
     if (!player || !holeData) return;
 
     const oldScore = scores[playerId]?.[hole];
@@ -230,7 +222,7 @@ export default function CharlieScorecard() {
   const skinsResults = calculateSkins();
   const totalSkinsWon = skinsResults.filter((s) => s.winner !== null).length;
   const currentCarryover = skinsResults.filter((s) => s.carryover).reduce((acc, s) => acc + SKIN_VALUE, 0);
-  const potRemaining = HOLES.length * SKIN_VALUE - totalSkinsWon * SKIN_VALUE;
+  const potRemaining = holes.length * SKIN_VALUE - totalSkinsWon * SKIN_VALUE;
 
   return (
     <div
@@ -250,6 +242,84 @@ export default function CharlieScorecard() {
         >
           Charlie Cup Invitational
         </h1>
+        
+        {/* Course Selector */}
+        <div className="relative mt-2">
+          <button
+            onClick={() => setShowCourseSelector(!showCourseSelector)}
+            data-testid="button-course-selector"
+            className="flex items-center gap-2 px-3 py-2 rounded-md transition-all"
+            style={{
+              backgroundColor: COLORS.rough,
+              border: `1px solid ${COLORS.brass}40`,
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontSize: "13px",
+                fontWeight: 500,
+                color: "white",
+              }}
+            >
+              {selectedCourse.name}
+            </span>
+            <span
+              style={{
+                fontFamily: "Inter, sans-serif",
+                fontSize: "11px",
+                color: COLORS.neutral,
+              }}
+            >
+              {selectedCourse.location}
+            </span>
+            <ChevronDown 
+              className={`w-4 h-4 transition-transform ${showCourseSelector ? 'rotate-180' : ''}`}
+              style={{ color: COLORS.brass }}
+            />
+          </button>
+          
+          {showCourseSelector && (
+            <div
+              className="absolute top-full left-0 mt-1 w-72 rounded-lg shadow-lg z-50 max-h-80 overflow-y-auto"
+              style={{ backgroundColor: COLORS.rough }}
+              data-testid="course-selector-dropdown"
+            >
+              {COURSES.map((course) => (
+                <button
+                  key={course.id}
+                  onClick={() => handleCourseChange(course.id)}
+                  data-testid={`button-course-${course.id}`}
+                  className="w-full px-4 py-3 text-left border-b border-white/10 last:border-0 transition-all"
+                  style={{
+                    backgroundColor: course.id === selectedCourseId ? `${COLORS.brass}20` : 'transparent',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontSize: "14px",
+                      fontWeight: 500,
+                      color: course.id === selectedCourseId ? COLORS.brass : "white",
+                    }}
+                  >
+                    {course.name}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "Inter, sans-serif",
+                      fontSize: "11px",
+                      color: COLORS.neutral,
+                    }}
+                  >
+                    {course.location} {course.rating && `• ${course.rating}/${course.slope}`}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        
         <p
           style={{
             fontFamily: "Inter, sans-serif",
@@ -258,10 +328,10 @@ export default function CharlieScorecard() {
             textTransform: "uppercase",
             letterSpacing: "0.1em",
             color: COLORS.neutral,
-            marginTop: "4px",
+            marginTop: "8px",
           }}
         >
-          Pinehurst No. 2 • Round 1
+          Round 1 • Par {holes.reduce((a, h) => a + h.par, 0)} • {holes.reduce((a, h) => a + h.yards, 0).toLocaleString()} yards
         </p>
       </div>
 
@@ -413,7 +483,7 @@ export default function CharlieScorecard() {
                 >
                   Hole
                 </div>
-                {HOLES.map((hole) => (
+                {holes.map((hole) => (
                   <div
                     key={hole.number}
                     className="w-12 py-2 text-center"
@@ -456,7 +526,7 @@ export default function CharlieScorecard() {
                 >
                   Par
                 </div>
-                {HOLES.map((hole) => (
+                {holes.map((hole) => (
                   <div
                     key={hole.number}
                     className="w-12 py-2 text-center"
@@ -478,7 +548,7 @@ export default function CharlieScorecard() {
                     color: COLORS.neutral,
                   }}
                 >
-                  {HOLES.reduce((a, h) => a + h.par, 0)}
+                  {holes.reduce((a, h) => a + h.par, 0)}
                 </div>
               </div>
 
@@ -513,7 +583,7 @@ export default function CharlieScorecard() {
                         {player.name.split(" ")[0]}
                       </span>
                     </div>
-                    {HOLES.map((hole) => {
+                    {holes.map((hole) => {
                       const score = playerScores[hole.number];
                       const isEditing =
                         editingCell?.playerId === player.id && editingCell?.hole === hole.number;
