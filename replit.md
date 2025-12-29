@@ -61,10 +61,11 @@ Preferred communication style: Simple, everyday language.
 
 **Authentication & Onboarding**:
 - Replit Auth integration via OIDC (server/replit_integrations/auth/)
-- User schema in `shared/models/auth.ts` with profile fields (handicap, dietary, tshirtSize, homeAirport, profileComplete)
+- User schema in `shared/models/auth.ts` with profile fields (handicap, dietary, tshirtSize, homeAirport, shipping address fields, profileComplete)
 - New users have profileComplete=false by default
 - RequireProfileComplete wrapper in App.tsx redirects incomplete profiles to /onboarding
-- Onboarding form collects: handicap, dietary restrictions, shirt size, home airport
+- Onboarding form collects: handicap, dietary restrictions, shirt size, home airport, shipping address (street, city, state, ZIP)
+- Shipping address is used for merch shipments and golf club shipping
 - PATCH /api/auth/profile endpoint updates user profile and sets profileComplete=true
 - "Skip for now" option available for users who want to complete profile later
 

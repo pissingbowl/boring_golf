@@ -29,6 +29,12 @@ export const users = pgTable("users", {
   handicap: varchar("handicap"),
   ghin: varchar("ghin"),
   homeAirport: varchar("home_airport"),
+  // Shipping address for merch and golf club shipments
+  shippingStreet: varchar("shipping_street"),
+  shippingCity: varchar("shipping_city"),
+  shippingState: varchar("shipping_state"),
+  shippingZip: varchar("shipping_zip"),
+  shippingCountry: varchar("shipping_country").default("USA"),
   profileComplete: boolean("profile_complete").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

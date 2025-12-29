@@ -35,6 +35,10 @@ export default function Onboarding() {
   const [otherDietary, setOtherDietary] = useState("");
   const [shirtSize, setShirtSize] = useState("");
   const [homeAirport, setHomeAirport] = useState("");
+  const [shippingStreet, setShippingStreet] = useState("");
+  const [shippingCity, setShippingCity] = useState("");
+  const [shippingState, setShippingState] = useState("");
+  const [shippingZip, setShippingZip] = useState("");
 
   const updateProfileMutation = useMutation({
     mutationFn: async (data: {
@@ -42,6 +46,10 @@ export default function Onboarding() {
       dietary: string;
       tshirtSize: string;
       homeAirport: string;
+      shippingStreet: string;
+      shippingCity: string;
+      shippingState: string;
+      shippingZip: string;
       profileComplete: boolean;
     }) => {
       return apiRequest("PATCH", "/api/auth/profile", data);
@@ -87,6 +95,10 @@ export default function Onboarding() {
       dietary: dietaryValue,
       tshirtSize: skip ? "" : shirtSize,
       homeAirport: skip ? "" : homeAirport.toUpperCase(),
+      shippingStreet: skip ? "" : shippingStreet,
+      shippingCity: skip ? "" : shippingCity,
+      shippingState: skip ? "" : shippingState.toUpperCase(),
+      shippingZip: skip ? "" : shippingZip,
       profileComplete: true,
     });
   };
@@ -206,6 +218,43 @@ export default function Onboarding() {
               onChange={(e) => setHomeAirport(e.target.value)}
               maxLength={5}
               data-testid="input-home-airport"
+            />
+          </div>
+
+          <div className="space-y-3">
+            <Label>Shipping Address</Label>
+            <p className="text-xs text-muted-foreground">For merch and golf club shipments</p>
+            <Input
+              id="shipping-street"
+              placeholder="Street address"
+              value={shippingStreet}
+              onChange={(e) => setShippingStreet(e.target.value)}
+              data-testid="input-shipping-street"
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                id="shipping-city"
+                placeholder="City"
+                value={shippingCity}
+                onChange={(e) => setShippingCity(e.target.value)}
+                data-testid="input-shipping-city"
+              />
+              <Input
+                id="shipping-state"
+                placeholder="State"
+                value={shippingState}
+                onChange={(e) => setShippingState(e.target.value)}
+                maxLength={2}
+                data-testid="input-shipping-state"
+              />
+            </div>
+            <Input
+              id="shipping-zip"
+              placeholder="ZIP code"
+              value={shippingZip}
+              onChange={(e) => setShippingZip(e.target.value)}
+              maxLength={10}
+              data-testid="input-shipping-zip"
             />
           </div>
 
