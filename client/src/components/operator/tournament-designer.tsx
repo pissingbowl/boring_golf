@@ -190,7 +190,7 @@ export function TournamentDesigner({ tripId, members, onCreated }: TournamentDes
           Create Tournament, Game, or Side Game
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-[0_0_30px_-5px_hsl(var(--primary)/0.25)] border-primary/20">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CategoryIcon className="h-5 w-5" />
