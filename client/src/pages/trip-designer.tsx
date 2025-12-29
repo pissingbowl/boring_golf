@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, useMemo, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -27,9 +27,34 @@ import {
   X,
   Sparkles,
   ArrowRight,
-  Check
+  Check,
+  HelpCircle,
+  CalendarCheck,
+  CalendarX
 } from "lucide-react";
+import { format, eachDayOfInterval, parseISO, isValid } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+
+const dinnerPlanOptions = [
+  { 
+    value: "undecided", 
+    label: "Not sure yet", 
+    description: "We'll figure out dinners later",
+    icon: HelpCircle
+  },
+  { 
+    value: "specific_nights", 
+    label: "Some nights", 
+    description: "Group dinner on select nights",
+    icon: CalendarCheck
+  },
+  { 
+    value: "no_dinners", 
+    label: "No group dinners", 
+    description: "Everyone handles their own meals",
+    icon: CalendarX
+  },
+];
 
 const tripDesignerSchema = z.object({
   name: z.string().min(1, "Trip name is required"),
@@ -38,7 +63,8 @@ const tripDesignerSchema = z.object({
   startDate: z.string().min(1, "Start date is required"),
   endDate: z.string().min(1, "End date is required"),
   playStyle: z.string().min(1, "Play style is required"),
-  includeGroupDinner: z.boolean().default(true),
+  dinnerPlan: z.enum(["undecided", "specific_nights", "no_dinners"]).default("undecided"),
+  selectedDinnerNights: z.array(z.string()).default([]),
   dinnerNotes: z.string().optional(),
   guests: z.array(z.string()).default([]),
   guestEmails: z.string().optional(),
@@ -81,7 +107,8 @@ export default function TripDesigner() {
       startDate: "",
       endDate: "",
       playStyle: "casual",
-      includeGroupDinner: true,
+      dinnerPlan: "undecided",
+      selectedDinnerNights: [],
       dinnerNotes: "",
       guests: [],
       guestEmails: "",
@@ -89,7 +116,32 @@ export default function TripDesigner() {
   });
 
   const watchLocation = form.watch("location");
-  const watchIncludeDinner = form.watch("includeGroupDinner");
+  const watchDinnerPlan = form.watch("dinnerPlan");
+  const watchStartDate = form.watch("startDate");
+  const watchEndDate = form.watch("endDate");
+  const watchSelectedNights = form.watch("selectedDinnerNights");
+
+  const tripNights = useMemo(() => {
+    if (!watchStartDate || !watchEndDate) return [];
+    try {
+      const start = parseISO(watchStartDate);
+      const end = parseISO(watchEndDate);
+      if (!isValid(start) || !isValid(end) || end <= start) return [];
+      const days = eachDayOfInterval({ start, end });
+      return days.slice(0, -1);
+    } catch {
+      return [];
+    }
+  }, [watchStartDate, watchEndDate]);
+
+  const toggleNight = (dateStr: string) => {
+    const current = form.getValues("selectedDinnerNights");
+    if (current.includes(dateStr)) {
+      form.setValue("selectedDinnerNights", current.filter(d => d !== dateStr));
+    } else {
+      form.setValue("selectedDinnerNights", [...current, dateStr]);
+    }
+  };
 
   const addEmail = () => {
     const email = newEmail.trim().toLowerCase();
@@ -376,38 +428,86 @@ export default function TripDesigner() {
             <CardHeader className="pb-4">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Utensils className="h-5 w-5 text-primary" />
-                Group Dinner?
+                Group Dinners
               </CardTitle>
               <CardDescription>
-                Plan meals for the group
+                Plan group meals for the trip
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <FormField
                 control={form.control}
-                name="includeGroupDinner"
+                name="dinnerPlan"
                 render={({ field }) => (
-                  <FormItem className="flex items-center gap-3">
+                  <FormItem>
                     <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                        data-testid="checkbox-group-dinner"
-                      />
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {dinnerPlanOptions.map(option => {
+                          const Icon = option.icon;
+                          return (
+                            <div
+                              key={option.value}
+                              className={`relative flex flex-col items-center p-4 rounded-lg border cursor-pointer transition-colors hover-elevate text-center ${
+                                field.value === option.value 
+                                  ? "border-primary bg-primary/5" 
+                                  : "border-border"
+                              }`}
+                              onClick={() => field.onChange(option.value)}
+                              data-testid={`option-dinner-${option.value}`}
+                            >
+                              {field.value === option.value && (
+                                <div className="absolute top-2 right-2">
+                                  <Check className="h-4 w-4 text-primary" />
+                                </div>
+                              )}
+                              <Icon className="h-5 w-5 text-muted-foreground mb-2" />
+                              <p className="font-medium text-sm">{option.label}</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">
+                                {option.description}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </FormControl>
-                    <div className="space-y-0.5">
-                      <FormLabel className="text-base cursor-pointer">
-                        Include group dinner each night
-                      </FormLabel>
-                      <FormDescription>
-                        We'll add dinner reservations to the itinerary
-                      </FormDescription>
-                    </div>
+                    <FormMessage />
                   </FormItem>
                 )}
               />
 
-              {watchIncludeDinner && (
+              {watchDinnerPlan === "specific_nights" && (
+                <div className="space-y-3">
+                  <FormLabel>Which nights?</FormLabel>
+                  {tripNights.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      Set your trip dates above to see available nights
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {tripNights.map((night) => {
+                        const dateStr = format(night, "yyyy-MM-dd");
+                        const isSelected = watchSelectedNights.includes(dateStr);
+                        return (
+                          <Button
+                            key={dateStr}
+                            type="button"
+                            variant={isSelected ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => toggleNight(dateStr)}
+                            className="gap-1"
+                            data-testid={`button-night-${dateStr}`}
+                          >
+                            {isSelected && <Check className="h-3 w-3" />}
+                            {format(night, "EEE, MMM d")}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {watchDinnerPlan !== "no_dinners" && (
                 <FormField
                   control={form.control}
                   name="dinnerNotes"
