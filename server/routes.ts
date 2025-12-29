@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { z } from "zod";
 import * as services from "./services";
+
 import { 
   activeTrip, tripMembers, computeRiskSummary,
   mockItinerary, mockTasks, mockShipments,
@@ -12,6 +14,16 @@ import {
   getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
   getSettlementsByTrip, createSettlement, getPaymentMethods
 } from "./mocks";
+
+const settlementSchema = z.object({
+  fromMemberId: z.string().min(1, "Payer member ID is required"),
+  toMemberId: z.string().min(1, "Recipient member ID is required"),
+  amount: z.number().positive("Amount must be positive"),
+  method: z.string().min(1, "Payment method is required"),
+  note: z.string().optional(),
+  status: z.enum(['pending', 'completed']).default('completed'),
+  completedAt: z.string().optional(),
+});
 
 export async function registerRoutes(
   httpServer: Server,
@@ -340,9 +352,16 @@ export async function registerRoutes(
 
   app.post("/api/trips/:tripId/ledger/settlements", async (req, res) => {
     try {
+      const parsed = settlementSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid settlement data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
       const settlement = createSettlement({
         tripId: req.params.tripId,
-        ...req.body,
+        ...parsed.data,
       });
       res.status(201).json(settlement);
     } catch (error) {

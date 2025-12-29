@@ -75,12 +75,12 @@ export {
 // Ledger & Payments
 export {
   mockLedgerEntries,
-  mockSettlements,
   mockPaymentMethods,
   getLedgerEntriesByTrip,
   getLedgerBalances,
   getLedgerSummary,
   getSettlementsByTrip,
   createSettlement,
-  getPaymentMethods
+  getPaymentMethods,
+  resetSettlements
 } from './ledger';

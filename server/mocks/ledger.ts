@@ -261,7 +261,7 @@ export const mockLedgerEntries: LedgerEntry[] = [
   },
 ];
 
-export let mockSettlements: Settlement[] = [
+const initialSettlements: Settlement[] = [
   {
     id: 'settle-001',
     tripId: 'trip-001',
@@ -276,6 +276,12 @@ export let mockSettlements: Settlement[] = [
   },
 ];
 
+let sessionSettlements: Settlement[] = [];
+
+function getSettlements(): Settlement[] {
+  return [...initialSettlements, ...sessionSettlements];
+}
+
 export function getLedgerEntriesByTrip(tripId: string): LedgerEntry[] {
   return mockLedgerEntries
     .filter(e => e.tripId === tripId)
@@ -284,7 +290,7 @@ export function getLedgerEntriesByTrip(tripId: string): LedgerEntry[] {
 
 export function getLedgerBalances(tripId: string): LedgerBalance[] {
   const entries = mockLedgerEntries.filter(e => e.tripId === tripId);
-  const settlements = mockSettlements.filter(s => s.tripId === tripId && s.status === 'completed');
+  const settlements = getSettlements().filter(s => s.tripId === tripId && s.status === 'completed');
   
   const members = tripMembers.filter(m => m.tripId === tripId);
   
@@ -333,7 +339,7 @@ export function getLedgerSummary(tripId: string): LedgerSummary {
     .filter(e => e.type === 'winning')
     .reduce((sum, e) => sum + Math.abs(e.amount), 0);
   
-  const totalSettled = mockSettlements
+  const totalSettled = getSettlements()
     .filter(s => s.tripId === tripId && s.status === 'completed')
     .reduce((sum, s) => sum + s.amount, 0);
   
@@ -353,7 +359,7 @@ export function getLedgerSummary(tripId: string): LedgerSummary {
 }
 
 export function getSettlementsByTrip(tripId: string): Settlement[] {
-  return mockSettlements
+  return getSettlements()
     .filter(s => s.tripId === tripId)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
@@ -364,8 +370,12 @@ export function createSettlement(settlement: Omit<Settlement, 'id' | 'createdAt'
     id: `settle-${Date.now()}`,
     createdAt: new Date(),
   };
-  mockSettlements.push(newSettlement);
+  sessionSettlements.push(newSettlement);
   return newSettlement;
+}
+
+export function resetSettlements(): void {
+  sessionSettlements = [];
 }
 
 export function getPaymentMethods(): PaymentMethod[] {
