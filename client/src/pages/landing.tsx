@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
+import { TriplePhoneDemo } from "@/components/triple-phone/TriplePhoneDemo";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import { useEffect, useRef, useState } from "react";
@@ -130,43 +131,18 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* iPhone Mockups Placeholder */}
+      {/* Triple Phone Demo */}
       <div 
-        className="flex items-center justify-center gap-8 py-16 px-4"
         style={{ 
           position: 'relative', 
           zIndex: 2, 
           width: '100%',
-          minHeight: '500px',
+          padding: '60px 20px',
           background: 'linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-dark) 100%)',
         }}
         data-testid="iphone-mockups-container"
       >
-        {/* Placeholder for left iPhone mockup */}
-        <div 
-          className="flex items-center justify-center rounded-3xl border-2 border-dashed border-muted-foreground/30"
-          style={{
-            width: '280px',
-            height: '580px',
-            background: 'rgba(0,0,0,0.05)',
-          }}
-          data-testid="iphone-mockup-left"
-        >
-          <span className="text-muted-foreground/50 text-sm">iPhone Left</span>
-        </div>
-        
-        {/* Placeholder for right iPhone mockup */}
-        <div 
-          className="flex items-center justify-center rounded-3xl border-2 border-dashed border-muted-foreground/30"
-          style={{
-            width: '280px',
-            height: '580px',
-            background: 'rgba(0,0,0,0.05)',
-          }}
-          data-testid="iphone-mockup-right"
-        >
-          <span className="text-muted-foreground/50 text-sm">iPhone Right</span>
-        </div>
+        <TriplePhoneDemo />
       </div>
 
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
