@@ -119,7 +119,8 @@ function ItinerarySkeleton() {
 }
 
 export default function Itinerary() {
-  const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
+  // Start with all days expanded by default
+  const [expandedDays, setExpandedDays] = useState<Set<string> | null>(null);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID]
@@ -163,13 +164,31 @@ export default function Itinerary() {
   }));
 
   const toggleDay = (dateStr: string) => {
-    const newExpanded = new Set(expandedDays);
-    if (newExpanded.has(dateStr)) {
-      newExpanded.delete(dateStr);
-    } else {
-      newExpanded.add(dateStr);
-    }
-    setExpandedDays(newExpanded);
+    setExpandedDays(prev => {
+      // Initialize with all days expanded if null
+      const current = prev ?? new Set(blocksByDay.map(d => format(d.date, "yyyy-MM-dd")));
+      const newExpanded = new Set(current);
+      if (newExpanded.has(dateStr)) {
+        newExpanded.delete(dateStr);
+      } else {
+        newExpanded.add(dateStr);
+      }
+      return newExpanded;
+    });
+  };
+
+  const expandAll = () => {
+    setExpandedDays(new Set(blocksByDay.map(d => format(d.date, "yyyy-MM-dd"))));
+  };
+
+  const collapseAll = () => {
+    setExpandedDays(new Set());
+  };
+
+  // Check if a day is expanded (null means all are expanded by default)
+  const isDayExpanded = (dateStr: string) => {
+    if (expandedDays === null) return true;
+    return expandedDays.has(dateStr);
   };
 
   const lockedCount = blocks.filter(b => b.firmness === "locked").length;
@@ -183,7 +202,25 @@ export default function Itinerary() {
           <h1 className="text-2xl font-semibold tracking-tight">Itinerary</h1>
           <p className="text-muted-foreground">{trip.name} - {format(new Date(trip.startDate), "MMM d")} to {format(new Date(trip.endDate), "MMM d, yyyy")}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={expandAll}
+            data-testid="button-expand-all"
+          >
+            <ChevronDown className="h-3 w-3 mr-1" />
+            Expand all
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={collapseAll}
+            data-testid="button-collapse-all"
+          >
+            <ChevronRight className="h-3 w-3 mr-1" />
+            Collapse all
+          </Button>
           <Badge variant="secondary" className="text-xs" data-testid="stat-locked">
             <Lock className="h-3 w-3 mr-1" />
             {lockedCount} locked
@@ -202,13 +239,14 @@ export default function Itinerary() {
       <div className="space-y-3">
         {blocksByDay.map(({ date, blocks: dayBlocks }) => {
           const dateStr = format(date, "yyyy-MM-dd");
-          const isExpanded = expandedDays.has(dateStr) || dayBlocks.length > 0;
+          const isExpanded = isDayExpanded(dateStr);
 
           return (
             <Card key={dateStr} data-testid={`day-${dateStr}`}>
               <CardHeader 
-                className="py-3 cursor-pointer"
+                className="py-3 cursor-pointer hover-elevate"
                 onClick={() => toggleDay(dateStr)}
+                data-testid={`button-toggle-${dateStr}`}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
