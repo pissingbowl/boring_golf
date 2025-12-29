@@ -1,16 +1,13 @@
-import { useState } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, type KeyboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Form,
   FormControl,
@@ -20,13 +17,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { 
   MapPin, 
   Calendar, 
@@ -39,9 +29,6 @@ import {
   ArrowRight,
   Check
 } from "lucide-react";
-import { format } from "date-fns";
-import type { UserProfile } from "@shared/domain";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 const tripDesignerSchema = z.object({
@@ -82,7 +69,6 @@ const popularCourses = [
 
 export default function TripDesigner() {
   const { toast } = useToast();
-  const [step, setStep] = useState(1);
   const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [newEmail, setNewEmail] = useState("");
 
@@ -103,7 +89,6 @@ export default function TripDesigner() {
   });
 
   const watchLocation = form.watch("location");
-  const watchPlayStyle = form.watch("playStyle");
   const watchIncludeDinner = form.watch("includeGroupDinner");
 
   const addEmail = () => {
@@ -118,7 +103,7 @@ export default function TripDesigner() {
     setInviteEmails(inviteEmails.filter(e => e !== email));
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
       e.preventDefault();
       addEmail();
@@ -138,8 +123,6 @@ export default function TripDesigner() {
     
     console.log("Trip data:", tripData);
   };
-
-  const selectedStyle = playStyles.find(s => s.value === watchPlayStyle);
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
