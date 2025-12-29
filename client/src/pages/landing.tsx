@@ -562,21 +562,42 @@ export default function Landing() {
           </div>
 
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const formData = new FormData(e.currentTarget);
-              const data = {
-                name: formData.get('name') as string,
-                email: formData.get('email') as string,
-                handicap: formData.get('handicap') as string,
-                homeAirport: formData.get('homeAirport') as string,
-                shirtSize: formData.get('shirtSize') as string,
-              };
-              // Store in localStorage for onboarding pre-fill
-              localStorage.setItem('onboardingPrefill', JSON.stringify(data));
-              // Redirect to signup/login
-              window.location.href = '/api/login';
-            }}
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                const email = formData.get('email') as string;
+                const data = {
+                  name: formData.get('name') as string,
+                  email: email,
+                  handicap: formData.get('handicap') as string,
+                  home_airport: (formData.get('homeAirport') as string).toUpperCase(),
+                  shirt_size: formData.get('shirtSize') as string,
+                };
+
+                // Store pending profile for after auth callback
+                localStorage.setItem('pendingProfile', JSON.stringify(data));
+
+                try {
+                  const { supabase } = await import('@/lib/supabase');
+                  const { error } = await supabase.auth.signInWithOtp({
+                    email,
+                    options: {
+                      emailRedirectTo: `${window.location.origin}/auth/callback`
+                    }
+                  });
+
+                  if (error) {
+                    alert('Error sending magic link. Please try again.');
+                    console.error(error);
+                    return;
+                  }
+
+                  alert('Check your email for the magic link!');
+                } catch (err) {
+                  console.error('Auth error:', err);
+                  alert('Something went wrong. Please try again.');
+                }
+              }}
             style={{
               background: 'var(--bg-surface)',
               borderRadius: '8px',
