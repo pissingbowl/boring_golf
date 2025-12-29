@@ -86,7 +86,18 @@ Preferred communication style: Simple, everyday language.
   - `/admin/trips` - Trip management (view, delete, join for testing)
   - `/admin/games` - Game management (view, delete)
   - `/admin/system` - System stats, environment info, background jobs, admin logs
+  - `/admin/ops-back` - Knowledge base control room (courses, cities, history, easter eggs, tips, quotes)
 - All admin actions are logged with timestamp, admin email, action type, and details
+
+**OPS_BACK Control Room** (`/admin/ops-back`):
+- Console-styled interface for managing knowledge entries
+- Categories: course, city, history, easter_egg, tip, quote
+- CRUD operations for adding/editing/deleting entries
+- Toggle active/inactive status per entry
+- In-memory storage (mock-first, ready for database migration)
+- Backend: `/api/admin/ops-back/entries` (GET, POST, PATCH, DELETE)
+- Backend: `/api/admin/ops-back/stats` (category counts)
+- Schema: `knowledgeEntries` table in `shared/schema.ts`
 - Admin routes are protected by `requireAdmin` middleware - redirects to login if not authenticated
 - Backend: `server/admin/` contains routes.ts, logging.ts
 - Frontend: `client/src/pages/admin/` contains all admin page components
