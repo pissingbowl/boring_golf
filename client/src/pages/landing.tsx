@@ -83,6 +83,9 @@ export default function Landing() {
         </ul>
         <div className="bg-nav-actions">
           <VibeSwitcher />
+          <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-ops">
+            Ops
+          </Link>
           <a href="/api/login" className="bg-btn bg-btn-ghost" data-testid="link-signin">
             Sign in
           </a>
