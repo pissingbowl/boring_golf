@@ -21,10 +21,16 @@ import {
   Users,
   Settings,
   Flag,
-  Wallet
+  Wallet,
+  Sparkles
 } from "lucide-react";
 
 const menuItems = [
+  {
+    title: "Trip Designer",
+    url: "/trip-designer",
+    icon: Sparkles,
+  },
   {
     title: "Dashboard",
     url: "/",
