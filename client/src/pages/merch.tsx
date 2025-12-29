@@ -1,9 +1,11 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { MerchManager } from "@/components/operator/merch-manager";
+import { BoringSwag } from "@/components/operator/boring-swag";
 import { Card, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Shirt } from "lucide-react";
+import { Shirt, ShoppingBag } from "lucide-react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useState } from "react";
 import type { Trip, MerchOrder, GuestMerch, Guest, InsertMerchOrder } from "@shared/schema";
@@ -90,14 +92,36 @@ export default function Merch() {
           <Skeleton className="h-48 w-full" />
         </div>
       ) : (
-        <MerchManager
-          tripId={selectedTripId}
-          merchOrders={merchOrders}
-          guestMerch={guestMerch}
-          guests={guests}
-          onAddMerchOrder={(order) => addMerchOrderMutation.mutate(order)}
-          onUpdateMerchOrder={(id, updates) => updateMerchOrderMutation.mutate({ id, updates })}
-        />
+        <Tabs defaultValue="team-gear" className="space-y-6">
+          <TabsList>
+            <TabsTrigger value="team-gear" data-testid="tab-team-gear">
+              <Shirt className="h-4 w-4 mr-2" />
+              Team Gear
+            </TabsTrigger>
+            <TabsTrigger value="boring-swag" data-testid="tab-boring-swag">
+              <ShoppingBag className="h-4 w-4 mr-2" />
+              Boring Swag
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="team-gear">
+            <MerchManager
+              tripId={selectedTripId}
+              merchOrders={merchOrders}
+              guestMerch={guestMerch}
+              guests={guests}
+              onAddMerchOrder={(order) => addMerchOrderMutation.mutate(order)}
+              onUpdateMerchOrder={(id, updates) => updateMerchOrderMutation.mutate({ id, updates })}
+            />
+          </TabsContent>
+
+          <TabsContent value="boring-swag">
+            <BoringSwag
+              tripId={selectedTripId}
+              tripName={trips.find(t => t.id === selectedTripId)?.name}
+            />
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   );
