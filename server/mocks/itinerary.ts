@@ -627,6 +627,13 @@ export function createBuilderBlock(
   tripId: string,
   block: Omit<ItineraryBuilderBlock, 'id' | 'tripId' | 'createdAt' | 'updatedAt'>
 ): ItineraryBuilderBlock {
+  // Shift existing blocks at or after the insertion position
+  mockBuilderBlocks
+    .filter(b => b.dayDate === block.dayDate && b.sortOrder >= block.sortOrder)
+    .forEach(b => {
+      b.sortOrder += 1;
+    });
+  
   const newBlock: ItineraryBuilderBlock = {
     ...block,
     id: `builder-${Date.now()}`,
@@ -635,6 +642,15 @@ export function createBuilderBlock(
     updatedAt: new Date(),
   };
   mockBuilderBlocks.push(newBlock);
+  
+  // Re-index to normalize sort orders
+  mockBuilderBlocks
+    .filter(b => b.dayDate === block.dayDate)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .forEach((b, idx) => {
+      b.sortOrder = idx;
+    });
+  
   return newBlock;
 }
 
@@ -680,6 +696,7 @@ export function reorderBuilderBlocks(
 }
 
 // Move a single block to a different day at a specific position
+// This pushes existing blocks at that position down
 export function moveBlockToDay(
   blockId: string,
   newDayDate: string,
@@ -689,23 +706,31 @@ export function moveBlockToDay(
   if (!block) return null;
   
   const oldDayDate = block.dayDate;
+  const oldSortOrder = block.sortOrder;
   
-  // Update the moved block
-  block.dayDate = newDayDate;
-  block.sortOrder = newSortOrder;
-  block.updatedAt = new Date();
-  
-  // Re-index blocks in the old day if different
+  // First, remove the block from its current position (re-index old day)
   if (oldDayDate !== newDayDate) {
     mockBuilderBlocks
-      .filter(b => b.dayDate === oldDayDate)
+      .filter(b => b.dayDate === oldDayDate && b.id !== blockId)
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .forEach((b, idx) => {
         b.sortOrder = idx;
       });
   }
   
-  // Re-index blocks in the new day
+  // Shift blocks in the target day at or after the insertion point
+  mockBuilderBlocks
+    .filter(b => b.dayDate === newDayDate && b.id !== blockId && b.sortOrder >= newSortOrder)
+    .forEach(b => {
+      b.sortOrder += 1;
+    });
+  
+  // Insert the block at the target position
+  block.dayDate = newDayDate;
+  block.sortOrder = newSortOrder;
+  block.updatedAt = new Date();
+  
+  // Re-index to clean up any gaps (normalize sort orders)
   mockBuilderBlocks
     .filter(b => b.dayDate === newDayDate)
     .sort((a, b) => a.sortOrder - b.sortOrder)

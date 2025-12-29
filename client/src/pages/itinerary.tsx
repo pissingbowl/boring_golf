@@ -263,34 +263,56 @@ function EventCard({
   );
 }
 
-function DropZone({ 
-  dayDate, 
+function InsertionZone({ 
+  dayDate,
+  position,
   isActive,
-  onDrop 
+  onDrop,
+  showLabel = false,
 }: { 
-  dayDate: string; 
+  dayDate: string;
+  position: number;
   isActive: boolean;
-  onDrop: (dayDate: string) => void;
+  onDrop: (dayDate: string, position: number) => void;
+  showLabel?: boolean;
 }) {
+  const [isHovered, setIsHovered] = useState(false);
+  
   return (
     <div
-      className={`flex items-center justify-center gap-2 py-4 px-6 border-2 border-dashed rounded-md transition-colors ${
-        isActive 
-          ? 'border-primary bg-primary/5 text-primary' 
-          : 'border-muted-foreground/20 text-muted-foreground'
+      className={`transition-all ${
+        isActive || isHovered
+          ? 'h-12 py-2' 
+          : 'h-2 py-0'
       }`}
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
+        setIsHovered(true);
       }}
+      onDragLeave={() => setIsHovered(false)}
       onDrop={(e) => {
         e.preventDefault();
-        onDrop(dayDate);
+        e.stopPropagation();
+        setIsHovered(false);
+        onDrop(dayDate, position);
       }}
-      data-testid={`dropzone-${dayDate}`}
+      data-testid={`insertzone-${dayDate}-${position}`}
     >
-      <Plus className="h-4 w-4" />
-      <span className="text-sm">Drop event here</span>
+      <div
+        className={`h-full flex items-center justify-center gap-2 border-2 border-dashed rounded-md transition-all ${
+          isActive || isHovered
+            ? 'border-primary bg-primary/5 text-primary opacity-100' 
+            : 'border-transparent opacity-0'
+        }`}
+      >
+        {(isActive || isHovered) && (
+          <>
+            <Plus className="h-3 w-3" />
+            <span className="text-xs">{showLabel ? 'Drop to add event' : 'Insert here'}</span>
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -558,14 +580,17 @@ export default function Itinerary() {
     setDropTargetDay(null);
   }, []);
 
-  const handleDrop = useCallback((dayDate: string) => {
+  const handleDrop = useCallback((dayDate: string, position?: number) => {
+    const dayBlocks = blocks.filter(b => b.dayDate === dayDate).sort((a, b) => a.sortOrder - b.sortOrder);
+    // Use provided position, or default to end of day
+    const insertPosition = position !== undefined ? position : dayBlocks.length;
+    
     if (draggedBlockType) {
-      // Creating new block from pool
+      // Creating new block from pool - insert at position, push others down
       const defaults = BLOCK_DEFAULTS[draggedBlockType];
-      const dayBlocks = blocks.filter(b => b.dayDate === dayDate);
       const newBlock = {
         dayDate,
-        sortOrder: dayBlocks.length,
+        sortOrder: insertPosition,
         blockType: draggedBlockType,
         category: defaults.category,
         title: defaults.label,
@@ -574,6 +599,7 @@ export default function Itinerary() {
         status: 'open' as ItineraryBlockStatus,
       };
       createBlockMutation.mutate(newBlock);
+      // Backend handles pushing existing blocks down automatically
     } else if (draggedBlock) {
       // Moving existing block - save previous position for undo
       setUndoStack(prev => [...prev, { 
@@ -583,14 +609,17 @@ export default function Itinerary() {
         previousSortOrder: draggedBlock.sortOrder 
       }]);
       
-      const dayBlocks = blocks.filter(b => b.dayDate === dayDate);
-      const newSortOrder = dayBlocks.length; // Drop at end of day
+      // Calculate actual insert position (account for moving within same day)
+      let actualPosition = insertPosition;
+      if (draggedBlock.dayDate === dayDate && draggedBlock.sortOrder < insertPosition) {
+        actualPosition = insertPosition - 1; // Adjust for the item being removed
+      }
       
-      // Move to a different day OR same day (appends to end)
+      // Move to the specified position
       moveBlockMutation.mutate({
         blockId: draggedBlock.id,
         newDayDate: dayDate,
-        newSortOrder,
+        newSortOrder: actualPosition,
       });
     }
     handleDragEnd();
@@ -862,21 +891,32 @@ export default function Itinerary() {
                 </div>
               </CardHeader>
               {isExpanded && (
-                <CardContent className="pt-0 space-y-2">
-                  {dayBlocks.map(block => (
-                    <EventCard
-                      key={block.id}
-                      block={block}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                      onDragStart={handleEventDragStart}
-                    />
-                  ))}
-                  <DropZone
+                <CardContent className="pt-0">
+                  {/* Insertion zone at top (position 0) */}
+                  <InsertionZone
                     dayDate={dayDate}
+                    position={0}
                     isActive={dropTargetDay === dayDate && (!!draggedBlockType || !!draggedBlock)}
                     onDrop={handleDrop}
+                    showLabel={dayBlocks.length === 0}
                   />
+                  {dayBlocks.map((block, index) => (
+                    <div key={block.id}>
+                      <EventCard
+                        block={block}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                        onDragStart={handleEventDragStart}
+                      />
+                      {/* Insertion zone after each event */}
+                      <InsertionZone
+                        dayDate={dayDate}
+                        position={index + 1}
+                        isActive={dropTargetDay === dayDate && (!!draggedBlockType || !!draggedBlock)}
+                        onDrop={handleDrop}
+                      />
+                    </div>
+                  ))}
                 </CardContent>
               )}
             </Card>
