@@ -1,134 +1,567 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, useCallback } from "react";
+import { format, parseISO, addDays, startOfDay } from "date-fns";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Calendar, 
-  Clock, 
-  MapPin, 
-  Lock, 
-  Unlock,
-  Circle,
-  CheckCircle2,
-  AlertCircle,
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  GripVertical,
+  Pencil,
+  Trash2,
+  Plus,
+  Calendar,
 } from "lucide-react";
-import { format, isSameDay, addDays, startOfDay } from "date-fns";
-import { useState } from "react";
-import type { ItineraryBlock, Trip, BlockFirmness } from "@shared/domain";
+import type { 
+  Trip, 
+  ItineraryBuilderBlock, 
+  ItineraryBlockType, 
+  ItineraryBlockCategory, 
+  ItineraryBlockStatus 
+} from "@shared/domain";
+import { BLOCK_DEFAULTS, CATEGORY_COLORS, STATUS_CONFIG } from "@shared/domain";
 
 const TRIP_ID = "trip-001";
 
-const blockTypeColors: Record<string, string> = {
-  tee_time: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
-  meal: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-400",
-  transport: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
-  lodging: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400",
-  activity: "bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-400",
-  free_time: "bg-gray-100 text-gray-800 dark:bg-gray-800/30 dark:text-gray-400"
-};
+const BLOCK_POOL: { category: ItineraryBlockCategory; label: string; types: ItineraryBlockType[] }[] = [
+  { 
+    category: 'meal', 
+    label: 'Meals',
+    types: ['breakfast', 'brunch', 'lunch', 'dinner', 'drinks', 'late_night']
+  },
+  { 
+    category: 'golf', 
+    label: 'Golf',
+    types: ['tee_time', 'practice_round', 'driving_range', 'putting_green', 'pro_shop', 'lesson']
+  },
+  { 
+    category: 'transport', 
+    label: 'Transport',
+    types: ['flight_arrival', 'flight_departure', 'shuttle', 'rental_pickup', 'rental_return']
+  },
+  { 
+    category: 'lodging', 
+    label: 'Lodging',
+    types: ['check_in', 'check_out']
+  },
+  { 
+    category: 'activity', 
+    label: 'Activities',
+    types: ['spa', 'pool', 'cigars', 'poker', 'casino', 'fishing']
+  },
+  { 
+    category: 'logistics', 
+    label: 'Logistics',
+    types: ['group_meeting', 'bag_drop', 'free_time', 'custom']
+  },
+];
 
-const firmnessConfig: Record<BlockFirmness, { label: string; icon: typeof Lock; color: string }> = {
-  locked: { label: "LOCKED", icon: Lock, color: "text-green-600 bg-green-100 dark:bg-green-900/30" },
-  soft: { label: "SOFT", icon: Circle, color: "text-amber-600 bg-amber-100 dark:bg-amber-900/30" },
-  open: { label: "OPEN", icon: Unlock, color: "text-muted-foreground bg-muted" }
-};
+function getCategoryStyle(category: ItineraryBlockCategory) {
+  const colors = CATEGORY_COLORS[category];
+  return {
+    backgroundColor: colors.bg,
+    borderColor: colors.border,
+    color: colors.text,
+  };
+}
 
-function FirmnessBadge({ firmness }: { firmness: BlockFirmness }) {
-  const config = firmnessConfig[firmness];
-  const Icon = config.icon;
-  
+function formatTime12Hour(time24: string): { value: string; period: string } {
+  if (!time24) return { value: '--:--', period: '' };
+  const [hours, minutes] = time24.split(':').map(Number);
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const hours12 = hours % 12 || 12;
+  return { 
+    value: `${hours12}:${minutes.toString().padStart(2, '0')}`, 
+    period 
+  };
+}
+
+function DraggablePoolBlock({ 
+  blockType, 
+  onDragStart 
+}: { 
+  blockType: ItineraryBlockType; 
+  onDragStart: (e: React.DragEvent, blockType: ItineraryBlockType) => void;
+}) {
+  const defaults = BLOCK_DEFAULTS[blockType];
+  const style = getCategoryStyle(defaults.category);
+
   return (
-    <div className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${config.color}`} data-testid={`badge-firmness-${firmness}`}>
-      <Icon className="h-3 w-3" />
-      {config.label}
+    <div
+      draggable
+      onDragStart={(e) => onDragStart(e, blockType)}
+      className="flex flex-col items-center justify-center gap-1 p-3 rounded-md cursor-grab active:cursor-grabbing border transition-all"
+      style={style}
+      data-testid={`pool-block-${blockType}`}
+    >
+      <span className="text-lg">{defaults.icon}</span>
+      <span className="text-xs font-medium text-center">{defaults.label}</span>
     </div>
   );
 }
 
-function BlockCard({ block }: { block: ItineraryBlock }) {
-  const isComplete = block.status === "complete";
-  const isCancelled = block.status === "cancelled";
-  const StatusIcon = isComplete ? CheckCircle2 : block.status === "changed" ? AlertCircle : Circle;
+function EventCard({
+  block,
+  onEdit,
+  onDelete,
+  onDragStart,
+}: {
+  block: ItineraryBuilderBlock;
+  onEdit: (block: ItineraryBuilderBlock) => void;
+  onDelete: (blockId: string) => void;
+  onDragStart: (e: React.DragEvent, block: ItineraryBuilderBlock) => void;
+}) {
+  const defaults = BLOCK_DEFAULTS[block.blockType];
+  const categoryColors = CATEGORY_COLORS[block.category];
+  const statusConfig = STATUS_CONFIG[block.status];
+  const time = formatTime12Hour(block.startTime || '');
 
   return (
-    <div 
-      className={`flex items-start gap-3 p-3 rounded-md border bg-card ${isCancelled ? "opacity-50" : ""}`}
-      data-testid={`block-${block.id}`}
+    <div
+      draggable
+      onDragStart={(e) => onDragStart(e, block)}
+      className="flex items-stretch bg-card rounded-md border overflow-hidden group hover-elevate"
+      data-testid={`event-card-${block.id}`}
     >
-      <div className="flex-shrink-0 w-16 text-center pt-0.5">
-        <p className="text-lg font-semibold tabular-nums">{format(new Date(block.startTime), "h:mm")}</p>
-        <p className="text-xs text-muted-foreground">{format(new Date(block.startTime), "a")}</p>
+      <div 
+        className="w-10 flex items-center justify-center cursor-grab active:cursor-grabbing text-muted-foreground"
+        data-testid={`drag-handle-${block.id}`}
+      >
+        <GripVertical className="h-4 w-4" />
       </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <StatusIcon className={`h-3.5 w-3.5 flex-shrink-0 ${isComplete ? "text-green-600" : "text-muted-foreground"}`} />
-          <h4 className={`font-medium truncate ${isComplete ? "line-through text-muted-foreground" : ""}`}>
-            {block.title}
-          </h4>
-          <Badge className={`text-xs ${blockTypeColors[block.type]}`}>
-            {block.type.replace("_", " ")}
-          </Badge>
-          <FirmnessBadge firmness={block.firmness} />
-        </div>
-        
-        {block.location && (
-          <p className="text-sm text-muted-foreground flex items-center gap-1">
-            <MapPin className="h-3 w-3" />
-            {block.location}
-          </p>
-        )}
-        
-        {block.description && (
-          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{block.description}</p>
-        )}
+      <div 
+        className="w-1 flex-shrink-0" 
+        style={{ backgroundColor: categoryColors.text }}
+      />
 
-        <div className="flex items-center gap-3 mt-2 text-xs text-muted-foreground flex-wrap">
-          <span className="flex items-center gap-1">
-            <Clock className="h-3 w-3" />
-            {format(new Date(block.startTime), "h:mm a")} - {format(new Date(block.endTime), "h:mm a")}
-          </span>
-          {block.confirmation && (
-            <span className="text-green-600">Confirmed: {block.confirmation}</span>
+      <div className="flex-1 flex items-center gap-4 p-3">
+        <div className="w-16 text-center flex-shrink-0">
+          <div className="text-xl font-semibold tabular-nums">{time.value}</div>
+          <div className="text-xs text-muted-foreground">{time.period}</div>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-base">{defaults.icon}</span>
+            <span className="font-medium truncate">{block.title}</span>
+            <Badge 
+              variant="secondary" 
+              className="text-xs"
+              style={getCategoryStyle(block.category)}
+            >
+              {block.category}
+            </Badge>
+            <Badge 
+              variant="outline" 
+              className="text-xs"
+              data-testid={`status-${block.id}`}
+            >
+              {statusConfig.icon} {statusConfig.label.toLowerCase()}
+            </Badge>
+          </div>
+          {block.location && (
+            <div className="text-sm text-muted-foreground mt-0.5">{block.location}</div>
+          )}
+          {block.confirmationNumber && (
+            <div className="text-xs text-green-600 mt-0.5">
+              Confirmed: {block.confirmationNumber}
+            </div>
           )}
         </div>
       </div>
+
+      <div className="flex items-center gap-1 px-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => onEdit(block)}
+          data-testid={`button-edit-${block.id}`}
+        >
+          <Pencil className="h-4 w-4" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={() => onDelete(block.id)}
+          data-testid={`button-delete-${block.id}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
+  );
+}
+
+function DropZone({ 
+  dayDate, 
+  isActive,
+  onDrop 
+}: { 
+  dayDate: string; 
+  isActive: boolean;
+  onDrop: (dayDate: string) => void;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-center gap-2 py-4 px-6 border-2 border-dashed rounded-md transition-colors ${
+        isActive 
+          ? 'border-primary bg-primary/5 text-primary' 
+          : 'border-muted-foreground/20 text-muted-foreground'
+      }`}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        onDrop(dayDate);
+      }}
+      data-testid={`dropzone-${dayDate}`}
+    >
+      <Plus className="h-4 w-4" />
+      <span className="text-sm">Drop event here</span>
+    </div>
+  );
+}
+
+function EditEventModal({
+  block,
+  open,
+  onClose,
+  onSave,
+}: {
+  block: ItineraryBuilderBlock | null;
+  open: boolean;
+  onClose: () => void;
+  onSave: (blockId: string, updates: Partial<ItineraryBuilderBlock>) => void;
+}) {
+  const [title, setTitle] = useState(block?.title || '');
+  const [location, setLocation] = useState(block?.location || '');
+  const [startTime, setStartTime] = useState(block?.startTime || '');
+  const [duration, setDuration] = useState(block?.duration?.toString() || '');
+  const [notes, setNotes] = useState(block?.notes || '');
+  const [confirmationNumber, setConfirmationNumber] = useState(block?.confirmationNumber || '');
+  const [status, setStatus] = useState<ItineraryBlockStatus>(block?.status || 'open');
+
+  const handleSave = () => {
+    if (!block) return;
+    onSave(block.id, {
+      title,
+      location: location || undefined,
+      startTime: startTime || undefined,
+      duration: duration ? parseInt(duration) : undefined,
+      notes: notes || undefined,
+      confirmationNumber: confirmationNumber || undefined,
+      status,
+    });
+    onClose();
+  };
+
+  if (!block) return null;
+
+  const defaults = BLOCK_DEFAULTS[block.blockType];
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <span>{defaults.icon}</span>
+            <span>Edit {defaults.label}</span>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4 py-2">
+          <div>
+            <Label htmlFor="edit-title">Title</Label>
+            <Input
+              id="edit-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={defaults.label}
+              data-testid="input-edit-title"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="edit-location">Location</Label>
+            <Input
+              id="edit-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Enter location"
+              data-testid="input-edit-location"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="edit-time">Time</Label>
+              <Input
+                id="edit-time"
+                type="time"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                data-testid="input-edit-time"
+              />
+            </div>
+            <div>
+              <Label htmlFor="edit-duration">Duration (minutes)</Label>
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger data-testid="select-edit-duration">
+                  <SelectValue placeholder="Select duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="30">30 min</SelectItem>
+                  <SelectItem value="60">1 hour</SelectItem>
+                  <SelectItem value="90">1.5 hours</SelectItem>
+                  <SelectItem value="120">2 hours</SelectItem>
+                  <SelectItem value="180">3 hours</SelectItem>
+                  <SelectItem value="240">4 hours</SelectItem>
+                  <SelectItem value="300">5 hours</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="edit-notes">Notes</Label>
+            <Textarea
+              id="edit-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Add notes..."
+              rows={2}
+              data-testid="input-edit-notes"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="edit-confirmation">Confirmation #</Label>
+            <Input
+              id="edit-confirmation"
+              value={confirmationNumber}
+              onChange={(e) => setConfirmationNumber(e.target.value)}
+              placeholder="Enter confirmation number"
+              data-testid="input-edit-confirmation"
+            />
+          </div>
+
+          <div>
+            <Label>Status</Label>
+            <div className="flex gap-2 mt-2">
+              {(['open', 'soft', 'locked'] as ItineraryBlockStatus[]).map((s) => (
+                <Button
+                  key={s}
+                  type="button"
+                  variant={status === s ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setStatus(s)}
+                  className="flex-1"
+                  data-testid={`button-status-${s}`}
+                >
+                  <span className="mr-1">{STATUS_CONFIG[s].icon}</span>
+                  {STATUS_CONFIG[s].label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} data-testid="button-cancel-edit">
+            Cancel
+          </Button>
+          <Button onClick={handleSave} data-testid="button-save-edit">
+            Save
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function ItinerarySkeleton() {
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-      </div>
-      <div className="space-y-4">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
+    <div className="p-6 space-y-6">
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-32 w-full" />
+      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full" />
     </div>
   );
 }
 
 export default function Itinerary() {
-  // Start with all days expanded by default
-  const [expandedDays, setExpandedDays] = useState<Set<string> | null>(null);
+  const { toast } = useToast();
+  const [poolExpanded, setPoolExpanded] = useState(true);
+  // null means "all expanded by default", Set contains collapsed day dates
+  const [collapsedDays, setCollapsedDays] = useState<Set<string>>(new Set());
+  const [editingBlock, setEditingBlock] = useState<ItineraryBuilderBlock | null>(null);
+  const [draggedBlockType, setDraggedBlockType] = useState<ItineraryBlockType | null>(null);
+  const [draggedBlock, setDraggedBlock] = useState<ItineraryBuilderBlock | null>(null);
+  const [dropTargetDay, setDropTargetDay] = useState<string | null>(null);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID]
+    queryKey: ["/api/trips", TRIP_ID],
   });
 
-  const { data: blocks = [], isLoading: blocksLoading } = useQuery<ItineraryBlock[]>({
-    queryKey: ["/api/trips", TRIP_ID, "blocks"]
+  const { data: blocks = [], isLoading: blocksLoading } = useQuery<ItineraryBuilderBlock[]>({
+    queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"],
   });
+
+  const createBlockMutation = useMutation({
+    mutationFn: async (block: Partial<ItineraryBuilderBlock>) => {
+      const res = await apiRequest("POST", `/api/trips/${TRIP_ID}/itinerary/builder`, block);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      toast({ title: "Event added" });
+    },
+  });
+
+  const updateBlockMutation = useMutation({
+    mutationFn: async ({ blockId, updates }: { blockId: string; updates: Partial<ItineraryBuilderBlock> }) => {
+      const res = await apiRequest("PATCH", `/api/itinerary/builder/${blockId}`, updates);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      toast({ title: "Event updated" });
+    },
+  });
+
+  const deleteBlockMutation = useMutation({
+    mutationFn: async (blockId: string) => {
+      await apiRequest("DELETE", `/api/itinerary/builder/${blockId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      toast({ title: "Event deleted" });
+    },
+  });
+
+  const reorderBlocksMutation = useMutation({
+    mutationFn: async ({ dayDate, blockIds }: { dayDate: string; blockIds: string[] }) => {
+      const res = await apiRequest("POST", `/api/trips/${TRIP_ID}/itinerary/builder/reorder`, {
+        dayDate,
+        blockIds,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+    },
+  });
+
+  const moveBlockMutation = useMutation({
+    mutationFn: async ({ blockId, newDayDate, newSortOrder }: { blockId: string; newDayDate: string; newSortOrder: number }) => {
+      const res = await apiRequest("POST", `/api/itinerary/builder/${blockId}/move`, {
+        newDayDate,
+        newSortOrder,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+    },
+  });
+
+  const handlePoolDragStart = useCallback((e: React.DragEvent, blockType: ItineraryBlockType) => {
+    setDraggedBlockType(blockType);
+    setDraggedBlock(null);
+    e.dataTransfer.effectAllowed = 'copy';
+  }, []);
+
+  const handleEventDragStart = useCallback((e: React.DragEvent, block: ItineraryBuilderBlock) => {
+    setDraggedBlock(block);
+    setDraggedBlockType(null);
+    e.dataTransfer.effectAllowed = 'move';
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggedBlockType(null);
+    setDraggedBlock(null);
+    setDropTargetDay(null);
+  }, []);
+
+  const handleDrop = useCallback((dayDate: string) => {
+    if (draggedBlockType) {
+      // Creating new block from pool
+      const defaults = BLOCK_DEFAULTS[draggedBlockType];
+      const dayBlocks = blocks.filter(b => b.dayDate === dayDate);
+      const newBlock = {
+        dayDate,
+        sortOrder: dayBlocks.length,
+        blockType: draggedBlockType,
+        category: defaults.category,
+        title: defaults.label,
+        startTime: defaults.time || undefined,
+        duration: defaults.duration || undefined,
+        status: 'open' as ItineraryBlockStatus,
+      };
+      createBlockMutation.mutate(newBlock);
+    } else if (draggedBlock) {
+      // Moving existing block
+      const dayBlocks = blocks.filter(b => b.dayDate === dayDate);
+      const newSortOrder = dayBlocks.length; // Drop at end of day
+      
+      // Move to a different day OR same day (appends to end)
+      moveBlockMutation.mutate({
+        blockId: draggedBlock.id,
+        newDayDate: dayDate,
+        newSortOrder,
+      });
+    }
+    handleDragEnd();
+  }, [draggedBlockType, draggedBlock, blocks, createBlockMutation, moveBlockMutation, handleDragEnd]);
+
+  const handleEdit = useCallback((block: ItineraryBuilderBlock) => {
+    setEditingBlock(block);
+  }, []);
+
+  const handleSaveEdit = useCallback((blockId: string, updates: Partial<ItineraryBuilderBlock>) => {
+    updateBlockMutation.mutate({ blockId, updates });
+  }, [updateBlockMutation]);
+
+  const handleDelete = useCallback((blockId: string) => {
+    deleteBlockMutation.mutate(blockId);
+  }, [deleteBlockMutation]);
+
+  const toggleDay = useCallback((dateStr: string) => {
+    setCollapsedDays(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(dateStr)) {
+        newSet.delete(dateStr); // expand it
+      } else {
+        newSet.add(dateStr); // collapse it
+      }
+      return newSet;
+    });
+  }, []);
 
   if (tripLoading || blocksLoading) {
     return <ItinerarySkeleton />;
@@ -148,105 +581,135 @@ export default function Itinerary() {
     );
   }
 
-  const days: Date[] = [];
+  const days: string[] = [];
   let currentDay = startOfDay(new Date(trip.startDate));
   const end = startOfDay(new Date(trip.endDate));
   while (currentDay <= end) {
-    days.push(currentDay);
+    days.push(format(currentDay, 'yyyy-MM-dd'));
     currentDay = addDays(currentDay, 1);
   }
 
-  const blocksByDay = days.map(day => ({
-    date: day,
+  const blocksByDay = days.map(dayDate => ({
+    dayDate,
+    displayDate: format(parseISO(dayDate), 'EEEE, MMMM d'),
     blocks: blocks
-      .filter(b => isSameDay(new Date(b.startTime), day))
-      .sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
+      .filter(b => b.dayDate === dayDate)
+      .sort((a, b) => a.sortOrder - b.sortOrder),
   }));
 
-  const toggleDay = (dateStr: string) => {
-    setExpandedDays(prev => {
-      // Initialize with all days expanded if null
-      const current = prev ?? new Set(blocksByDay.map(d => format(d.date, "yyyy-MM-dd")));
-      const newExpanded = new Set(current);
-      if (newExpanded.has(dateStr)) {
-        newExpanded.delete(dateStr);
-      } else {
-        newExpanded.add(dateStr);
-      }
-      return newExpanded;
-    });
-  };
+  // A day is expanded if it's NOT in the collapsedDays set
+  const isDayExpanded = (dayDate: string) => !collapsedDays.has(dayDate);
 
-  const expandAll = () => {
-    setExpandedDays(new Set(blocksByDay.map(d => format(d.date, "yyyy-MM-dd"))));
-  };
-
-  const collapseAll = () => {
-    setExpandedDays(new Set());
-  };
-
-  // Check if a day is expanded (null means all are expanded by default)
-  const isDayExpanded = (dateStr: string) => {
-    if (expandedDays === null) return true;
-    return expandedDays.has(dateStr);
-  };
-
-  const lockedCount = blocks.filter(b => b.firmness === "locked").length;
-  const softCount = blocks.filter(b => b.firmness === "soft").length;
-  const openCount = blocks.filter(b => b.firmness === "open").length;
+  const lockedCount = blocks.filter(b => b.status === 'locked').length;
+  const softCount = blocks.filter(b => b.status === 'soft').length;
+  const openCount = blocks.filter(b => b.status === 'open').length;
 
   return (
-    <div className="p-6" data-testid="itinerary-container">
-      <div className="flex items-center justify-between gap-4 mb-6">
+    <div 
+      className="p-6 space-y-6" 
+      onDragEnd={handleDragEnd}
+      data-testid="itinerary-builder"
+    >
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Itinerary</h1>
-          <p className="text-muted-foreground">{trip.name} - {format(new Date(trip.startDate), "MMM d")} to {format(new Date(trip.endDate), "MMM d, yyyy")}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Itinerary Builder</h1>
+          <p className="text-muted-foreground">
+            {trip.name} - {format(new Date(trip.startDate), "MMM d")} to {format(new Date(trip.endDate), "MMM d, yyyy")}
+          </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={expandAll}
-            data-testid="button-expand-all"
-          >
-            <ChevronDown className="h-3 w-3 mr-1" />
-            Expand all
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            onClick={collapseAll}
-            data-testid="button-collapse-all"
-          >
-            <ChevronRight className="h-3 w-3 mr-1" />
-            Collapse all
-          </Button>
           <Badge variant="secondary" className="text-xs" data-testid="stat-locked">
-            <Lock className="h-3 w-3 mr-1" />
-            {lockedCount} locked
+            {STATUS_CONFIG.locked.icon} {lockedCount} locked
           </Badge>
           <Badge variant="secondary" className="text-xs" data-testid="stat-soft">
-            <Circle className="h-3 w-3 mr-1" />
-            {softCount} soft
+            {STATUS_CONFIG.soft.icon} {softCount} soft
           </Badge>
           <Badge variant="secondary" className="text-xs" data-testid="stat-open">
-            <Unlock className="h-3 w-3 mr-1" />
-            {openCount} open
+            {STATUS_CONFIG.open.icon} {openCount} open
           </Badge>
         </div>
       </div>
 
-      <div className="space-y-3">
-        {blocksByDay.map(({ date, blocks: dayBlocks }) => {
-          const dateStr = format(date, "yyyy-MM-dd");
-          const isExpanded = isDayExpanded(dateStr);
+      <Card data-testid="event-pool">
+        <CardHeader 
+          className="py-3 cursor-pointer" 
+          onClick={() => setPoolExpanded(!poolExpanded)}
+        >
+          <div className="flex items-center justify-between gap-4">
+            <CardTitle className="text-base">Event Block Pool</CardTitle>
+            <div className="flex items-center gap-2">
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPoolExpanded(!poolExpanded);
+                }}
+                data-testid="button-toggle-pool"
+              >
+                {poolExpanded ? (
+                  <>
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                    Collapse
+                  </>
+                ) : (
+                  <>
+                    <ChevronRight className="h-4 w-4 mr-1" />
+                    Expand
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Drag blocks from here to add events to your schedule
+          </p>
+        </CardHeader>
+        {poolExpanded && (
+          <CardContent className="pt-0 space-y-6">
+            {BLOCK_POOL.map(({ category, label, types }) => (
+              <div key={category}>
+                <h4 
+                  className="text-sm font-medium mb-2 flex items-center gap-2"
+                  style={{ color: CATEGORY_COLORS[category].text }}
+                >
+                  {label}
+                </h4>
+                <div className="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-2">
+                  {types.map(blockType => (
+                    <DraggablePoolBlock
+                      key={blockType}
+                      blockType={blockType}
+                      onDragStart={handlePoolDragStart}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        )}
+      </Card>
+
+      <div className="space-y-4">
+        {blocksByDay.map(({ dayDate, displayDate, blocks: dayBlocks }) => {
+          const isExpanded = isDayExpanded(dayDate);
+          const dayMeta = dayBlocks.length === 0 
+            ? 'No events' 
+            : `${dayBlocks.length} event${dayBlocks.length !== 1 ? 's' : ''}`;
 
           return (
-            <Card key={dateStr} data-testid={`day-${dateStr}`}>
+            <Card 
+              key={dayDate}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDropTargetDay(dayDate);
+              }}
+              onDragLeave={() => setDropTargetDay(null)}
+              data-testid={`day-schedule-${dayDate}`}
+            >
               <CardHeader 
-                className="py-3 cursor-pointer hover-elevate"
-                onClick={() => toggleDay(dateStr)}
-                data-testid={`button-toggle-${dateStr}`}
+                className="py-3 cursor-pointer hover-elevate" 
+                onClick={() => toggleDay(dayDate)}
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
@@ -256,31 +719,28 @@ export default function Itinerary() {
                       <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     )}
                     <div>
-                      <CardTitle className="text-base font-medium">
-                        {format(date, "EEEE, MMMM d")}
-                      </CardTitle>
+                      <CardTitle className="text-lg">{displayDate}</CardTitle>
+                      <p className="text-sm text-muted-foreground">{dayMeta}</p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {dayBlocks.some(b => b.firmness === "locked") && (
-                      <Lock className="h-3.5 w-3.5 text-green-600" />
-                    )}
-                    <Badge variant="secondary">
-                      {dayBlocks.length} block{dayBlocks.length !== 1 ? "s" : ""}
-                    </Badge>
                   </div>
                 </div>
               </CardHeader>
               {isExpanded && (
                 <CardContent className="pt-0 space-y-2">
                   {dayBlocks.map(block => (
-                    <BlockCard key={block.id} block={block} />
+                    <EventCard
+                      key={block.id}
+                      block={block}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                      onDragStart={handleEventDragStart}
+                    />
                   ))}
-                  {dayBlocks.length === 0 && (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No events scheduled
-                    </p>
-                  )}
+                  <DropZone
+                    dayDate={dayDate}
+                    isActive={dropTargetDay === dayDate && (!!draggedBlockType || !!draggedBlock)}
+                    onDrop={handleDrop}
+                  />
                 </CardContent>
               )}
             </Card>
@@ -288,15 +748,12 @@ export default function Itinerary() {
         })}
       </div>
 
-      {blocks.length === 0 && (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Calendar className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <h3 className="font-medium mb-1">No itinerary blocks</h3>
-            <p className="text-sm text-muted-foreground">This trip has no scheduled events yet</p>
-          </CardContent>
-        </Card>
-      )}
+      <EditEventModal
+        block={editingBlock}
+        open={!!editingBlock}
+        onClose={() => setEditingBlock(null)}
+        onSave={handleSaveEdit}
+      />
     </div>
   );
 }

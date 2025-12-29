@@ -35,7 +35,8 @@ export {
   createBuilderBlock,
   updateBuilderBlock,
   deleteBuilderBlock,
-  reorderBuilderBlocks
+  reorderBuilderBlocks,
+  moveBlockToDay
 } from './itinerary';
 
 // Logistics (Travel & Bags)

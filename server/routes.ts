@@ -19,7 +19,7 @@ import {
   inviteMember, updateMember, removeMember, changeMemberRole,
   // Itinerary Builder
   getBuilderBlocksByTrip, createBuilderBlock, updateBuilderBlock,
-  deleteBuilderBlock, reorderBuilderBlocks
+  deleteBuilderBlock, reorderBuilderBlocks, moveBlockToDay
 } from "./mocks";
 import {
   getActiveRound, getCourseData, updatePlayerScore, advanceRound, goToHole, endRound
@@ -862,6 +862,35 @@ export async function registerRoutes(
       res.json(blocks);
     } catch (error) {
       res.status(500).json({ error: "Failed to reorder blocks" });
+    }
+  });
+
+  // Move a single block to a day at a specific position
+  const moveBlockSchema = z.object({
+    newDayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+    newSortOrder: z.number().int().min(0),
+  });
+
+  app.post("/api/itinerary/builder/:blockId/move", async (req, res) => {
+    try {
+      const parsed = moveBlockSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid move data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const block = moveBlockToDay(
+        req.params.blockId,
+        parsed.data.newDayDate,
+        parsed.data.newSortOrder
+      );
+      if (!block) {
+        return res.status(404).json({ error: "Block not found" });
+      }
+      res.json(block);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to move block" });
     }
   });
 

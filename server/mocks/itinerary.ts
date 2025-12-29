@@ -665,15 +665,53 @@ export function reorderBuilderBlocks(
   dayDate: string,
   blockIds: string[]
 ): ItineraryBuilderBlock[] {
-  // Update sortOrder for each block in the list
+  // Update sortOrder for each block in the provided list
+  // This handles both same-day reordering and cross-day moves
   blockIds.forEach((id, index) => {
     const block = mockBuilderBlocks.find(b => b.id === id);
     if (block) {
-      block.dayDate = dayDate;
-      block.sortOrder = index;
+      block.dayDate = dayDate;  // Update day (for cross-day moves)
+      block.sortOrder = index;  // Update order within day
       block.updatedAt = new Date();
     }
   });
   
   return getBuilderBlocksByTrip(tripId);
+}
+
+// Move a single block to a different day at a specific position
+export function moveBlockToDay(
+  blockId: string,
+  newDayDate: string,
+  newSortOrder: number
+): ItineraryBuilderBlock | null {
+  const block = mockBuilderBlocks.find(b => b.id === blockId);
+  if (!block) return null;
+  
+  const oldDayDate = block.dayDate;
+  
+  // Update the moved block
+  block.dayDate = newDayDate;
+  block.sortOrder = newSortOrder;
+  block.updatedAt = new Date();
+  
+  // Re-index blocks in the old day if different
+  if (oldDayDate !== newDayDate) {
+    mockBuilderBlocks
+      .filter(b => b.dayDate === oldDayDate)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .forEach((b, idx) => {
+        b.sortOrder = idx;
+      });
+  }
+  
+  // Re-index blocks in the new day
+  mockBuilderBlocks
+    .filter(b => b.dayDate === newDayDate)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .forEach((b, idx) => {
+      b.sortOrder = idx;
+    });
+  
+  return block;
 }
