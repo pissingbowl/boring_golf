@@ -4,6 +4,7 @@ import { VibeSwitcher } from "@/components/vibe-switcher";
 import { TriplePhoneDemo } from "@/components/triple-phone/TriplePhoneDemo";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
+import topoPattern from "@assets/4_1767013761580.png";
 import { useEffect, useRef, useState } from "react";
 
 export default function Landing() {
@@ -298,12 +299,24 @@ export default function Landing() {
           width: '100%',
           padding: '32px 20px',
           backgroundColor: '#F5F3EF',
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 1200 800' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 400 Q300 350 600 400 T1200 400' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.04'/%3E%3Cpath d='M0 300 Q300 250 600 300 T1200 300' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.04'/%3E%3Cpath d='M0 500 Q300 450 600 500 T1200 500' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.04'/%3E%3Cpath d='M0 200 Q300 150 600 200 T1200 200' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.03'/%3E%3Cpath d='M0 600 Q300 550 600 600 T1200 600' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.03'/%3E%3Cpath d='M0 100 Q300 50 600 100 T1200 100' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.02'/%3E%3Cpath d='M0 700 Q300 650 600 700 T1200 700' fill='none' stroke='%231A2F23' stroke-width='1' opacity='0.02'/%3E%3C/svg%3E")`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
         }}
         data-testid="iphone-mockups-container"
       >
+        <div 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(${topoPattern})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.04,
+            mixBlendMode: 'multiply',
+            pointerEvents: 'none',
+          }}
+        />
         <TriplePhoneDemo />
       </div>
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
