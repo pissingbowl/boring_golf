@@ -59,9 +59,19 @@ Preferred communication style: Simple, everyday language.
 
 **Shared Types**: Domain types in `shared/domain.ts` define the business logic types (Trip, Guest, ItineraryBlock, etc.) separately from database schema types.
 
+**Authentication & Onboarding**:
+- Replit Auth integration via OIDC (server/replit_integrations/auth/)
+- User schema in `shared/models/auth.ts` with profile fields (handicap, dietary, tshirtSize, homeAirport, profileComplete)
+- New users have profileComplete=false by default
+- RequireProfileComplete wrapper in App.tsx redirects incomplete profiles to /onboarding
+- Onboarding form collects: handicap, dietary restrictions, shirt size, home airport
+- PATCH /api/auth/profile endpoint updates user profile and sets profileComplete=true
+- "Skip for now" option available for users who want to complete profile later
+
 **Two Interface Approach**:
-- Operator routes: `/`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`
+- Operator routes: `/`, `/dashboard`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`
 - Guest routes: `/my-trips`, `/trip/:tripId`, `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
+- Onboarding route: `/onboarding` (for new user profile completion)
 
 ### Project Structure
 ```
