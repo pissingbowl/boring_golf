@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import { TriplePhoneDemo } from "@/components/triple-phone/TriplePhoneDemo";
+import { SecondPhoneRowDemo } from "@/components/triple-phone/SecondPhoneRowDemo";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import topoPattern from "@assets/4_1767013761580.png";
@@ -414,6 +415,35 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* Second Phone Row Demo */}
+      <div 
+        style={{ 
+          position: 'relative', 
+          zIndex: 2, 
+          width: '100%',
+          padding: '32px 20px',
+          backgroundColor: '#F5F3EF',
+        }}
+        data-testid="second-phone-mockups-container"
+      >
+        <div 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(${topoPattern})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.04,
+            mixBlendMode: 'multiply',
+            pointerEvents: 'none',
+          }}
+        />
+        <SecondPhoneRowDemo />
+      </div>
 
       {/* Second Scroll-Linked Video Section */}
       <div 
