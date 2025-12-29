@@ -117,8 +117,14 @@ const gameFormSchema = z.object({
   rules: z.string().optional(),
   handicapMethod: z.enum(["full", "percentage_80", "percentage_90", "none"]),
   playerIds: z.array(z.string()).min(2, "Select at least 2 players"),
-  prizePool: z.number().optional(),
-  buyIn: z.number().optional(),
+  prizePool: z.preprocess(
+    (val) => (val === "" || val === undefined ? undefined : Number(val)),
+    z.number().optional()
+  ),
+  buyIn: z.preprocess(
+    (val) => (val === "" || val === undefined ? undefined : Number(val)),
+    z.number().optional()
+  ),
 });
 
 type GameFormData = z.infer<typeof gameFormSchema>;
@@ -234,6 +240,25 @@ export function TournamentDesigner({ tripId, members, onCreated }: TournamentDes
                 )}
               />
 
+              {/* Name - First field */}
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        placeholder={`e.g., "Sunday Skins" or "The Invitational"`} 
+                        {...field}
+                        data-testid="input-game-name"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               {/* Game Style */}
               <FormField
                 control={form.control}
@@ -262,25 +287,6 @@ export function TournamentDesigner({ tripId, members, onCreated }: TournamentDes
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Name */}
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder={`e.g., "Sunday Skins" or "The Invitational"`} 
-                        {...field}
-                        data-testid="input-game-name"
-                      />
-                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
