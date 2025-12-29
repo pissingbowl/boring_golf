@@ -2,19 +2,23 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function Landing() {
   const patternRef = useRef<HTMLDivElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (!patternRef.current) return;
+      // Parallax pattern
+      if (patternRef.current) {
+        const scrollY = window.scrollY;
+        const parallaxOffset = scrollY * 0.5;
+        patternRef.current.style.transform = `translateY(${-parallaxOffset}px)`;
+      }
       
-      const pattern = patternRef.current;
-      const scrollY = window.scrollY;
-      const parallaxOffset = scrollY * 0.5;
-      pattern.style.transform = `translateY(${-parallaxOffset}px)`;
+      // Nav shadow on scroll
+      setIsScrolled(window.scrollY > 10);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
@@ -56,7 +60,20 @@ export default function Landing() {
         }}
       />
 
-      <nav className="bg-nav" style={{ position: 'relative', zIndex: 10 }}>
+      <nav 
+        className="bg-nav" 
+        style={{ 
+          position: 'sticky',
+          top: 0,
+          zIndex: 50,
+          background: 'rgba(245, 243, 239, 0.85)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          borderBottom: '1px solid rgba(26, 47, 35, 0.06)',
+          boxShadow: isScrolled ? '0 2px 8px rgba(0, 0, 0, 0.04)' : 'none',
+          transition: 'box-shadow 0.2s ease',
+        }}
+      >
         <Link href="/" className="bg-nav-logo" data-testid="link-home">
           boring golf<span className="accent">.</span>
         </Link>
