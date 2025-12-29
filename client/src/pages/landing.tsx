@@ -75,13 +75,13 @@ export default function Landing() {
           videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
         }
 
-        // Text overlay fade in/out
+        // Text overlay fade in/out (25% sooner: 0.05-0.45 instead of 0.3-0.7)
         let opacity = 0;
-        if (scrollProgress > 0.3 && scrollProgress < 0.7) {
-          if (scrollProgress < 0.5) {
-            opacity = (scrollProgress - 0.3) / 0.2; // Fade in: 0 to 1
+        if (scrollProgress > 0.05 && scrollProgress < 0.45) {
+          if (scrollProgress < 0.25) {
+            opacity = (scrollProgress - 0.05) / 0.2; // Fade in: 0 to 1
           } else {
-            opacity = 1 - (scrollProgress - 0.5) / 0.2; // Fade out: 1 to 0
+            opacity = 1 - (scrollProgress - 0.25) / 0.2; // Fade out: 1 to 0
           }
         }
         setTextOverlayOpacity(opacity);
@@ -97,13 +97,13 @@ export default function Landing() {
           video2Ref.current.currentTime = scrollProgress * video2Ref.current.duration;
         }
 
-        // Text overlay fade in/out for second video
+        // Text overlay fade in/out for second video (25% sooner: 0.05-0.45)
         let opacity2 = 0;
-        if (scrollProgress > 0.3 && scrollProgress < 0.7) {
-          if (scrollProgress < 0.5) {
-            opacity2 = (scrollProgress - 0.3) / 0.2;
+        if (scrollProgress > 0.05 && scrollProgress < 0.45) {
+          if (scrollProgress < 0.25) {
+            opacity2 = (scrollProgress - 0.05) / 0.2;
           } else {
-            opacity2 = 1 - (scrollProgress - 0.5) / 0.2;
+            opacity2 = 1 - (scrollProgress - 0.25) / 0.2;
           }
         }
         setTextOverlay2Opacity(opacity2);
@@ -268,8 +268,8 @@ export default function Landing() {
                 fontFamily: "'Cormorant Garamond', Georgia, serif",
                 fontStyle: 'italic',
                 fontSize: '4rem',
-                color: 'white',
-                textShadow: '0 2px 20px rgba(0,0,0,0.5)',
+                color: '#ffffff',
+                textShadow: '0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.6), 0 0 60px rgba(255,255,255,0.4), 2px 2px 10px rgba(0,0,0,0.9)',
                 opacity: textOverlayOpacity,
                 transition: 'opacity 0.1s ease-out',
                 pointerEvents: 'none',
