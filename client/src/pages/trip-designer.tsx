@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, ArrowLeft, Check, Users } from "lucide-react";
+import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { saveTrip, setSelectedTrip } from "@/lib/trip-storage";
 
 interface TripData {
@@ -28,12 +28,57 @@ const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
 
 const NIGHTS_OPTIONS = ["2", "3", "4", "5", "6", "7+"];
 
-const CREW_SIZE_OPTIONS = ["4", "6", "8", "10", "12+"];
+const CREW_SIZES = Array.from({ length: 31 }, (_, i) => String(i + 2));
+
+const GOLF_DESTINATIONS = [
+  "Pinehurst, NC",
+  "Scottsdale, AZ",
+  "Pebble Beach, CA",
+  "Bandon, OR",
+  "Kiawah Island, SC",
+  "Palm Springs, CA",
+  "St. Andrews, Scotland",
+  "Myrtle Beach, SC",
+  "Austin, TX",
+  "Las Vegas, NV",
+  "Phoenix, AZ",
+  "San Diego, CA",
+  "Orlando, FL",
+  "Hilton Head, SC",
+  "Naples, FL",
+];
+
+function generateTripName(month: string, startDay: string, nights: string): string {
+  const monthIndex = MONTHS.indexOf(month);
+  if (monthIndex === -1 || !startDay || !nights) return "";
+  
+  const year = new Date().getFullYear();
+  const startDate = new Date(year, monthIndex, parseInt(startDay));
+  
+  const nightsNum = nights === "7+" ? 7 : parseInt(nights);
+  const endDate = new Date(startDate);
+  endDate.setDate(startDate.getDate() + nightsNum);
+  
+  const startMonth = startDate.toLocaleDateString("en-US", { month: "short" });
+  const endMonth = endDate.toLocaleDateString("en-US", { month: "short" });
+  const endYear = endDate.getFullYear();
+  
+  if (startMonth === endMonth) {
+    return `${startMonth} ${startDate.getDate()}-${endDate.getDate()}, ${endYear}`;
+  } else {
+    return `${startMonth} ${startDate.getDate()} - ${endMonth} ${endDate.getDate()}, ${endYear}`;
+  }
+}
 
 export default function TripDesigner() {
-  const [, setLocation] = useLocation();
+  const [, setLocationPath] = useLocation();
   const [currentStep, setCurrentStep] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [filteredDestinations, setFilteredDestinations] = useState<string[]>([]);
+  const locationInputRef = useRef<HTMLInputElement>(null);
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  
   const [tripData, setTripData] = useState<TripData>({
     name: "",
     location: "",
@@ -46,29 +91,60 @@ export default function TripDesigner() {
     notes: "",
   });
 
-  const totalSteps = 8; // 7 questions + 1 summary
+  const totalSteps = 7;
   const progress = ((currentStep + 1) / totalSteps) * 100;
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        suggestionsRef.current &&
+        !suggestionsRef.current.contains(event.target as Node) &&
+        locationInputRef.current &&
+        !locationInputRef.current.contains(event.target as Node)
+      ) {
+        setShowSuggestions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const updateField = (field: keyof TripData, value: string) => {
     setTripData((prev) => ({ ...prev, [field]: value }));
+    
+    if (field === "location") {
+      if (value.trim().length > 0) {
+        const matches = GOLF_DESTINATIONS.filter(dest =>
+          dest.toLowerCase().includes(value.toLowerCase())
+        );
+        setFilteredDestinations(matches);
+        setShowSuggestions(matches.length > 0);
+      } else {
+        setFilteredDestinations([]);
+        setShowSuggestions(false);
+      }
+    }
+  };
+
+  const selectDestination = (destination: string) => {
+    setTripData((prev) => ({ ...prev, location: destination }));
+    setShowSuggestions(false);
   };
 
   const canProceed = (): boolean => {
     switch (currentStep) {
       case 0:
-        return tripData.name.trim().length > 0;
-      case 1:
         return tripData.location.trim().length > 0;
-      case 2:
+      case 1:
         return tripData.month.length > 0 && tripData.startDay.length > 0 && tripData.nights.length > 0;
-      case 3:
+      case 2:
         return tripData.crewSize.length > 0;
-      case 4:
+      case 3:
         return tripData.lodging.trim().length > 0;
+      case 4:
+        return true;
       case 5:
-        return true; // Optional
-      case 6:
-        return true; // Optional
+        return true;
       default:
         return true;
     }
@@ -92,10 +168,12 @@ export default function TripDesigner() {
   };
 
   const handleComplete = () => {
-    const newTrip = saveTrip(tripData);
+    const autoName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
+    const tripWithName = { ...tripData, name: autoName };
+    const newTrip = saveTrip(tripWithName);
     setSelectedTrip(newTrip.id);
     console.log("Trip created:", newTrip);
-    setLocation("/my-trips");
+    setLocationPath("/my-trips");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -120,49 +198,6 @@ export default function TripDesigner() {
                   marginBottom: "8px",
                 }}
               >
-                What should we call this trip?
-              </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                Give it a name your crew will remember
-              </p>
-            </div>
-            <Input
-              type="text"
-              placeholder="Pinehurst Invitational"
-              value={tripData.name}
-              onChange={(e) => updateField("name", e.target.value)}
-              onKeyDown={handleKeyDown}
-              autoFocus
-              data-testid="input-trip-name"
-              className="text-center text-lg"
-              style={{
-                fontFamily: "var(--font-sans)",
-                padding: "14px 16px",
-                fontSize: "1.125rem",
-              }}
-            />
-          </div>
-        );
-
-      case 1:
-        return (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
                 Where are you headed?
               </h2>
               <p
@@ -175,25 +210,86 @@ export default function TripDesigner() {
                 The destination for your golf adventure
               </p>
             </div>
-            <Input
-              type="text"
-              placeholder="Pinehurst, NC"
-              value={tripData.location}
-              onChange={(e) => updateField("location", e.target.value)}
-              onKeyDown={handleKeyDown}
-              autoFocus
-              data-testid="input-location"
-              className="text-center text-lg"
-              style={{
-                fontFamily: "var(--font-sans)",
-                padding: "14px 16px",
-                fontSize: "1.125rem",
-              }}
-            />
+            <div style={{ position: "relative" }}>
+              <Input
+                ref={locationInputRef}
+                type="text"
+                placeholder="Search destinations..."
+                value={tripData.location}
+                onChange={(e) => updateField("location", e.target.value)}
+                onFocus={() => {
+                  if (tripData.location.trim().length > 0 && filteredDestinations.length > 0) {
+                    setShowSuggestions(true);
+                  } else if (tripData.location.trim().length === 0) {
+                    setFilteredDestinations(GOLF_DESTINATIONS);
+                    setShowSuggestions(true);
+                  }
+                }}
+                onKeyDown={handleKeyDown}
+                autoFocus
+                autoComplete="off"
+                data-testid="input-location"
+                className="text-center text-lg"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  padding: "14px 16px",
+                  fontSize: "1.125rem",
+                }}
+              />
+              {showSuggestions && filteredDestinations.length > 0 && (
+                <div
+                  ref={suggestionsRef}
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    right: 0,
+                    marginTop: "4px",
+                    background: "var(--bg-white)",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "var(--radius-md)",
+                    boxShadow: "var(--shadow-md)",
+                    maxHeight: "240px",
+                    overflowY: "auto",
+                    zIndex: 50,
+                  }}
+                  data-testid="dropdown-location-suggestions"
+                >
+                  {filteredDestinations.map((dest) => (
+                    <button
+                      key={dest}
+                      type="button"
+                      onClick={() => selectDestination(dest)}
+                      data-testid={`option-location-${dest.replace(/[^a-zA-Z]/g, "-").toLowerCase()}`}
+                      style={{
+                        width: "100%",
+                        padding: "12px 16px",
+                        textAlign: "left",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: "0.9375rem",
+                        color: "var(--bg-primary)",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        transition: "background 150ms ease",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "var(--bg-surface)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "transparent";
+                      }}
+                    >
+                      {dest}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         );
 
-      case 2:
+      case 1:
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -354,7 +450,7 @@ export default function TripDesigner() {
           </div>
         );
 
-      case 3:
+      case 2:
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -379,51 +475,45 @@ export default function TripDesigner() {
                 Estimated group size
               </p>
             </div>
-            <div className="flex flex-wrap justify-center gap-3">
-              {CREW_SIZE_OPTIONS.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => updateField("crewSize", size)}
-                  data-testid={`button-crew-size-${size}`}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "6px",
-                    width: "72px",
-                    height: "72px",
-                    borderRadius: "var(--radius-md)",
-                    border:
-                      tripData.crewSize === size
-                        ? "2px solid var(--bg-accent)"
-                        : "1px solid var(--border)",
-                    background:
-                      tripData.crewSize === size
-                        ? "rgba(201, 162, 39, 0.1)"
-                        : "var(--bg-white)",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "1.25rem",
-                    fontWeight: 600,
-                    color: "var(--bg-primary)",
-                    cursor: "pointer",
-                    transition: "all 150ms ease",
-                  }}
-                >
-                  {tripData.crewSize === size && (
-                    <Users
-                      className="h-4 w-4"
-                      style={{ color: "var(--bg-accent)" }}
-                    />
-                  )}
-                  {size}
-                </button>
-              ))}
+            <div className="flex justify-center">
+              <select
+                value={tripData.crewSize}
+                onChange={(e) => updateField("crewSize", e.target.value)}
+                data-testid="select-crew-size"
+                style={{
+                  width: "200px",
+                  padding: "14px 18px",
+                  fontSize: "1.125rem",
+                  fontFamily: "var(--font-sans)",
+                  fontWeight: 500,
+                  border: tripData.crewSize
+                    ? "2px solid var(--bg-accent)"
+                    : "1px solid hsl(var(--border))",
+                  borderRadius: "var(--radius-md)",
+                  background: tripData.crewSize
+                    ? "rgba(201, 162, 39, 0.1)"
+                    : "var(--bg-white)",
+                  color: tripData.crewSize ? "var(--bg-primary)" : "var(--bg-muted)",
+                  cursor: "pointer",
+                  appearance: "none",
+                  textAlign: "center",
+                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
+                  backgroundRepeat: "no-repeat",
+                  backgroundPosition: "right 14px center",
+                }}
+              >
+                <option value="">Select...</option>
+                {CREW_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size} {parseInt(size) === 1 ? "person" : "people"}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         );
 
-      case 4:
+      case 3:
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -466,7 +556,7 @@ export default function TripDesigner() {
           </div>
         );
 
-      case 5:
+      case 4:
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -507,7 +597,7 @@ export default function TripDesigner() {
           </div>
         );
 
-      case 6:
+      case 5:
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -548,7 +638,8 @@ export default function TripDesigner() {
           </div>
         );
 
-      case 7:
+      case 6:
+        const generatedName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
         return (
           <div className="space-y-6">
             <div className="text-center">
@@ -599,7 +690,7 @@ export default function TripDesigner() {
               }}
             >
               <div className="space-y-3">
-                <SummaryRow label="Trip" value={tripData.name} />
+                <SummaryRow label="Trip" value={generatedName} />
                 <SummaryRow label="Destination" value={tripData.location} />
                 <SummaryRow
                   label="When"
@@ -632,7 +723,6 @@ export default function TripDesigner() {
         flexDirection: "column",
       }}
     >
-      {/* Progress Bar */}
       <div
         style={{
           height: "4px",
@@ -655,7 +745,6 @@ export default function TripDesigner() {
         />
       </div>
 
-      {/* Header */}
       <header
         style={{
           padding: "16px 24px",
@@ -679,7 +768,7 @@ export default function TripDesigner() {
         >
           Trip Designer
         </h1>
-        {tripData.name && (
+        {tripData.location && (
           <>
             <span
               style={{
@@ -695,15 +784,14 @@ export default function TripDesigner() {
                 fontSize: "0.875rem",
                 color: "var(--bg-muted)",
               }}
-              data-testid="text-trip-name-header"
+              data-testid="text-location-header"
             >
-              {tripData.name}
+              {tripData.location}
             </span>
           </>
         )}
       </header>
 
-      {/* Main Content */}
       <main
         style={{
           flex: 1,
@@ -732,7 +820,6 @@ export default function TripDesigner() {
             <CardContent style={{ padding: "32px" }}>
               {renderStepContent()}
 
-              {/* Navigation Buttons */}
               <div
                 style={{
                   marginTop: "32px",
@@ -821,7 +908,6 @@ export default function TripDesigner() {
             </CardContent>
           </Card>
 
-          {/* Step indicator */}
           <div
             style={{
               textAlign: "center",
@@ -853,11 +939,9 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
       <span
         style={{
           fontFamily: "var(--font-sans)",
-          fontSize: "0.75rem",
+          fontSize: "0.8125rem",
           fontWeight: 500,
           color: "var(--bg-muted)",
-          textTransform: "uppercase",
-          letterSpacing: "0.05em",
           flexShrink: 0,
         }}
       >
@@ -871,6 +955,7 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
           textAlign: "right",
           whiteSpace: "pre-wrap",
         }}
+        data-testid={`text-summary-${label.toLowerCase().replace(/\s+/g, "-")}`}
       >
         {value}
       </span>
