@@ -13,23 +13,29 @@ export default function Landing() {
       
       const pattern = patternRef.current;
       const scrollY = window.scrollY;
-      // Move pattern at 50% of scroll speed (parallax effect)
       const parallaxOffset = scrollY * 0.5;
       pattern.style.transform = `translateY(${-parallaxOffset}px)`;
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll(); // Initial call
+    handleScroll();
     
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const scrollToForm = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const formSection = document.getElementById('plan-trip');
+    if (formSection) {
+      formSection.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
 
   return (
     <div 
       className="min-h-screen" 
       style={{ background: "var(--bg-background)", position: 'relative', overflow: 'hidden' }}
     >
-      {/* Topographic pattern overlay for entire page */}
       <div
         ref={patternRef}
         aria-hidden="true"
@@ -49,13 +55,12 @@ export default function Landing() {
           zIndex: 0,
         }}
       />
-      {/* Navigation */}
+
       <nav className="bg-nav" style={{ position: 'relative', zIndex: 10 }}>
         <Link href="/" className="bg-nav-logo" data-testid="link-home">
           boring golf<span className="accent">.</span>
         </Link>
         <ul className="bg-nav-links">
-          <li><a href="#how-it-works" data-testid="link-nav-how-it-works">How it works</a></li>
           <li><a href="#pricing" data-testid="link-nav-pricing">Pricing</a></li>
           <li><a href="#about" data-testid="link-nav-about">About</a></li>
         </ul>
@@ -70,7 +75,6 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* Hero Section */}
       <section className="bg-hero" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-hero-content">
           <h1 data-testid="text-hero-title">
@@ -81,11 +85,13 @@ export default function Landing() {
             lodging, dinner reservations—so you can focus on the game.
           </p>
           <div className="bg-hero-buttons">
-            <Link href="/trip-designer" className="bg-btn bg-btn-primary" data-testid="link-plan-trip">
+            <a 
+              href="#plan-trip" 
+              onClick={scrollToForm}
+              className="bg-btn bg-btn-primary" 
+              data-testid="link-plan-trip"
+            >
               Plan your first trip
-            </Link>
-            <a href="#how-it-works" className="bg-btn bg-btn-secondary" data-testid="link-how-it-works">
-              See how it works
             </a>
           </div>
         </div>
@@ -94,133 +100,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Trip Cards Section */}
-      <section className="bg-section" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="bg-section-header">
-          <h2>Your trips</h2>
-          <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-view-all">
-            View all →
-          </Link>
-        </div>
-
-        <div className="bg-cards-grid">
-          {/* Trip Card 1 */}
-          <div className="bg-card bg-trip-card" data-testid="card-trip-bandon">
-            <div className="bg-trip-card-header">
-              <div>
-                <h3>Bandon Dunes</h3>
-                <span className="date">Oct 12–15, 2025</span>
-              </div>
-              <span className="bg-badge bg-badge-accent">8 Players</span>
-            </div>
-            <div className="bg-avatar-stack">
-              <div className="bg-avatar">MK</div>
-              <div className="bg-avatar">JT</div>
-              <div className="bg-avatar">RB</div>
-              <div className="bg-avatar">DL</div>
-              <div className="bg-avatar" style={{ background: "var(--bg-muted)" }}>+4</div>
-            </div>
-            <div className="bg-trip-card-footer">
-              <span>4 rounds booked</span>
-              <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-manage-bandon">Manage →</Link>
-            </div>
-          </div>
-
-          {/* Trip Card 2 */}
-          <div className="bg-card bg-trip-card" data-testid="card-trip-pinehurst">
-            <div className="bg-trip-card-header">
-              <div>
-                <h3>Pinehurst</h3>
-                <span className="date">Mar 8–11, 2026</span>
-              </div>
-              <span className="bg-badge bg-badge-secondary">Planning</span>
-            </div>
-            <div className="bg-avatar-stack">
-              <div className="bg-avatar">CH</div>
-              <div className="bg-avatar">PW</div>
-              <div className="bg-avatar">SM</div>
-              <div className="bg-avatar" style={{ background: "var(--bg-muted)" }}>+5</div>
-            </div>
-            <div className="bg-trip-card-footer">
-              <span>Awaiting 3 RSVPs</span>
-              <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-manage-pinehurst">Manage →</Link>
-            </div>
-          </div>
-
-          {/* Trip Card 3 */}
-          <div className="bg-card bg-trip-card" data-testid="card-trip-pebble">
-            <div className="bg-trip-card-header">
-              <div>
-                <h3>Pebble Beach</h3>
-                <span className="date">Jun 20–23, 2026</span>
-              </div>
-              <span className="bg-badge bg-badge-muted">Draft</span>
-            </div>
-            <div className="bg-avatar-stack">
-              <div className="bg-avatar">CH</div>
-            </div>
-            <div className="bg-trip-card-footer">
-              <span>Just getting started</span>
-              <Link href="/trip-designer" className="bg-btn bg-btn-ghost" data-testid="link-continue-pebble">Continue →</Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Dark Feature Section */}
-      <section className="bg-section-dark" id="how-it-works" style={{ position: 'relative', zIndex: 1 }}>
-        <div className="bg-container">
-          <div>
-            <h2 data-testid="text-feature-title">
-              The unseen concierge<br />for your crew
-            </h2>
-            <p>
-              Every logistics nightmare—solved silently. No group texts. No spreadsheets. 
-              No "who's got the tee times?"
-            </p>
-            <ul className="bg-feature-list">
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Automated tee time coordination across multiple courses</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Flight tracking with automatic shuttle adjustments</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Lodging & roommate pairing without the drama</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Split costs fairly—venmo requests sent automatically</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="bg-stats-grid">
-            <div className="bg-stat">
-              <span className="bg-stat-value">847</span>
-              <span className="bg-stat-label">Trips planned</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">6.2k</span>
-              <span className="bg-stat-label">Golfers served</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">94%</span>
-              <span className="bg-stat-label">On-time arrivals</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">0</span>
-              <span className="bg-stat-label">Group texts needed</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Form Section */}
-      <section className="bg-section" style={{ position: 'relative', zIndex: 1 }}>
+      <section className="bg-section" id="plan-trip" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-card-white bg-container-sm" style={{ margin: "0 auto" }}>
           <h3 style={{ textAlign: "center", marginBottom: "var(--space-2)" }}>Plan a trip</h3>
           <p style={{ textAlign: "center", color: "var(--bg-muted)", marginBottom: "var(--space-8)" }}>
@@ -290,7 +170,57 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
+      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 1 }}>
+        <div className="bg-container">
+          <div>
+            <h2 data-testid="text-feature-title">
+              The unseen concierge<br />for your crew
+            </h2>
+            <p>
+              Every logistics nightmare—solved silently. No group texts. No spreadsheets. 
+              No "who's got the tee times?"
+            </p>
+            <ul className="bg-feature-list">
+              <li>
+                <Check className="bg-feature-icon" />
+                <span>Automated tee time coordination across multiple courses</span>
+              </li>
+              <li>
+                <Check className="bg-feature-icon" />
+                <span>Flight tracking with automatic shuttle adjustments</span>
+              </li>
+              <li>
+                <Check className="bg-feature-icon" />
+                <span>Lodging & roommate pairing without the drama</span>
+              </li>
+              <li>
+                <Check className="bg-feature-icon" />
+                <span>Split costs fairly—venmo requests sent automatically</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="bg-stats-grid">
+            <div className="bg-stat">
+              <span className="bg-stat-value">847</span>
+              <span className="bg-stat-label">Trips planned</span>
+            </div>
+            <div className="bg-stat">
+              <span className="bg-stat-value">6.2k</span>
+              <span className="bg-stat-label">Golfers served</span>
+            </div>
+            <div className="bg-stat">
+              <span className="bg-stat-value">94%</span>
+              <span className="bg-stat-label">On-time arrivals</span>
+            </div>
+            <div className="bg-stat">
+              <span className="bg-stat-value">0</span>
+              <span className="bg-stat-label">Group texts needed</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <footer className="bg-footer" style={{ position: 'relative', zIndex: 1 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
