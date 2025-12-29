@@ -40,6 +40,23 @@ export default function Onboarding() {
   const [shippingState, setShippingState] = useState("");
   const [shippingZip, setShippingZip] = useState("");
 
+  // Load pre-filled data from landing page form
+  useEffect(() => {
+    const prefillData = localStorage.getItem('onboardingPrefill');
+    if (prefillData) {
+      try {
+        const data = JSON.parse(prefillData);
+        if (data.handicap) setHandicap(data.handicap);
+        if (data.homeAirport) setHomeAirport(data.homeAirport.toUpperCase());
+        if (data.shirtSize) setShirtSize(data.shirtSize);
+        // Clear after loading
+        localStorage.removeItem('onboardingPrefill');
+      } catch (e) {
+        // Ignore parse errors
+      }
+    }
+  }, []);
+
   const updateProfileMutation = useMutation({
     mutationFn: async (data: {
       handicap: string | null;

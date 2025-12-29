@@ -619,6 +619,298 @@ export default function Landing() {
         </div>
       </div>
 
+      {/* Plan Your Trip Form Section */}
+      <section
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          padding: '80px 20px',
+          minHeight: '60vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+        data-testid="section-plan-trip-form"
+      >
+        {/* Canvas texture background */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(${canvasTexture})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundRepeat: 'repeat',
+            pointerEvents: 'none',
+            zIndex: 0,
+          }}
+        />
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 1,
+            width: '100%',
+            maxWidth: '500px',
+          }}
+        >
+          <div 
+            style={{
+              textAlign: 'center',
+              marginBottom: '40px',
+            }}
+          >
+            <h2
+              style={{
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontSize: '2.5rem',
+                fontWeight: 500,
+                color: 'var(--text-primary)',
+                marginBottom: '12px',
+              }}
+              data-testid="text-plan-form-title"
+            >
+              Ready to plan your trip?
+            </h2>
+            <p
+              style={{
+                fontFamily: "'Cormorant Garamond', Georgia, serif",
+                fontStyle: 'italic',
+                fontSize: '1.125rem',
+                color: 'var(--text-muted)',
+              }}
+              data-testid="text-plan-form-subtitle"
+            >
+              Tell us a bit about yourself to get started
+            </p>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const data = {
+                name: formData.get('name') as string,
+                email: formData.get('email') as string,
+                handicap: formData.get('handicap') as string,
+                homeAirport: formData.get('homeAirport') as string,
+                shirtSize: formData.get('shirtSize') as string,
+              };
+              // Store in localStorage for onboarding pre-fill
+              localStorage.setItem('onboardingPrefill', JSON.stringify(data));
+              // Redirect to signup/login
+              window.location.href = '/api/login';
+            }}
+            style={{
+              background: 'var(--bg-surface)',
+              borderRadius: '8px',
+              padding: '32px',
+              boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08)',
+              border: '1px solid var(--border)',
+            }}
+          >
+            <div style={{ marginBottom: '20px' }}>
+              <label
+                htmlFor="prefill-name"
+                style={{
+                  display: 'block',
+                  fontFamily: 'Inter, sans-serif',
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  color: 'var(--text-primary)',
+                  marginBottom: '6px',
+                }}
+              >
+                Your name
+              </label>
+              <input
+                id="prefill-name"
+                name="name"
+                type="text"
+                required
+                placeholder="John Smith"
+                data-testid="input-prefill-name"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  fontSize: '1rem',
+                  fontFamily: 'Inter, sans-serif',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  background: 'var(--bg-background)',
+                  color: 'var(--text-primary)',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label
+                htmlFor="prefill-email"
+                style={{
+                  display: 'block',
+                  fontFamily: 'Inter, sans-serif',
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  color: 'var(--text-primary)',
+                  marginBottom: '6px',
+                }}
+              >
+                Email
+              </label>
+              <input
+                id="prefill-email"
+                name="email"
+                type="email"
+                required
+                placeholder="john@example.com"
+                data-testid="input-prefill-email"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  fontSize: '1rem',
+                  fontFamily: 'Inter, sans-serif',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  background: 'var(--bg-background)',
+                  color: 'var(--text-primary)',
+                  outline: 'none',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+              <div>
+                <label
+                  htmlFor="prefill-handicap"
+                  style={{
+                    display: 'block',
+                    fontFamily: 'Inter, sans-serif',
+                    fontSize: '0.875rem',
+                    fontWeight: 500,
+                    color: 'var(--text-primary)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Handicap
+                </label>
+                <input
+                  id="prefill-handicap"
+                  name="handicap"
+                  type="number"
+                  min="0"
+                  max="54"
+                  placeholder="0-54"
+                  data-testid="input-prefill-handicap"
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    fontSize: '1rem',
+                    fontFamily: 'Inter, sans-serif',
+                    border: '1px solid var(--border)',
+                    borderRadius: '6px',
+                    background: 'var(--bg-background)',
+                    color: 'var(--text-primary)',
+                    outline: 'none',
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="prefill-airport"
+                  style={{
+                    display: 'block',
+                    fontFamily: 'Inter, sans-serif',
+                    fontSize: '0.875rem',
+                    fontWeight: 500,
+                    color: 'var(--text-primary)',
+                    marginBottom: '6px',
+                  }}
+                >
+                  Home airport
+                </label>
+                <input
+                  id="prefill-airport"
+                  name="homeAirport"
+                  type="text"
+                  maxLength={4}
+                  placeholder="ORD"
+                  data-testid="input-prefill-airport"
+                  style={{
+                    width: '100%',
+                    padding: '10px 14px',
+                    fontSize: '1rem',
+                    fontFamily: 'Inter, sans-serif',
+                    border: '1px solid var(--border)',
+                    borderRadius: '6px',
+                    background: 'var(--bg-background)',
+                    color: 'var(--text-primary)',
+                    outline: 'none',
+                    textTransform: 'uppercase',
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '28px' }}>
+              <label
+                htmlFor="prefill-shirt"
+                style={{
+                  display: 'block',
+                  fontFamily: 'Inter, sans-serif',
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                  color: 'var(--text-primary)',
+                  marginBottom: '6px',
+                }}
+              >
+                T-shirt size
+              </label>
+              <select
+                id="prefill-shirt"
+                name="shirtSize"
+                data-testid="select-prefill-shirt"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  fontSize: '1rem',
+                  fontFamily: 'Inter, sans-serif',
+                  border: '1px solid var(--border)',
+                  borderRadius: '6px',
+                  background: 'var(--bg-background)',
+                  color: 'var(--text-primary)',
+                  outline: 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="">Select size</option>
+                <option value="S">Small</option>
+                <option value="M">Medium</option>
+                <option value="L">Large</option>
+                <option value="XL">X-Large</option>
+                <option value="XXL">XX-Large</option>
+                <option value="3XL">3X-Large</option>
+              </select>
+            </div>
+
+            <button
+              type="submit"
+              className="bg-btn bg-btn-primary"
+              data-testid="button-prefill-submit"
+              style={{
+                width: '100%',
+                fontSize: '1rem',
+                padding: '14px 24px',
+              }}
+            >
+              Get started
+            </button>
+          </form>
+        </div>
+      </section>
+
       <footer className="bg-footer" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
