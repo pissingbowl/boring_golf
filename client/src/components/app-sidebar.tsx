@@ -24,8 +24,13 @@ import {
   Wallet,
   Sparkles,
   ClipboardList,
-  Home
+  Home,
+  LogIn,
+  LogOut
 } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 
 const menuItems = [
   {
@@ -82,6 +87,13 @@ const menuItems = [
 
 export function AppSidebar() {
   const [location] = useLocation();
+  const { user, isLoading, isAuthenticated, logout } = useAuth();
+
+  const getInitials = (firstName?: string | null, lastName?: string | null) => {
+    const first = firstName?.[0] || '';
+    const last = lastName?.[0] || '';
+    return (first + last).toUpperCase() || '?';
+  };
 
   return (
     <Sidebar>
@@ -141,9 +153,49 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="p-4">
-        <div className="text-xs text-muted-foreground">
-          Concierge-grade ops
-        </div>
+        {isLoading ? (
+          <div className="text-xs text-muted-foreground">Loading...</div>
+        ) : isAuthenticated && user ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={user.profileImageUrl || undefined} alt={user.firstName || 'User'} />
+                <AvatarFallback className="text-xs">
+                  {getInitials(user.firstName, user.lastName)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate" data-testid="text-user-name">
+                  {user.firstName} {user.lastName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="w-full" 
+              onClick={() => logout()}
+              data-testid="button-logout"
+            >
+              <LogOut className="h-4 w-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
+        ) : (
+          <Button 
+            variant="default" 
+            size="sm" 
+            className="w-full" 
+            onClick={() => window.location.href = '/api/login'}
+            data-testid="button-login"
+          >
+            <LogIn className="h-4 w-4 mr-2" />
+            Sign In
+          </Button>
+        )}
       </SidebarFooter>
     </Sidebar>
   );

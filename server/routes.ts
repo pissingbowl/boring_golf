@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import * as services from "./services";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 import { 
   activeTrip, tripMembers, computeRiskSummary,
@@ -29,6 +30,13 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  
+  // ============================================
+  // AUTHENTICATION (Replit Auth)
+  // Must be setup before other routes
+  // ============================================
+  await setupAuth(app);
+  registerAuthRoutes(app);
   
   // ============================================
   // MOCK API ROUTES
