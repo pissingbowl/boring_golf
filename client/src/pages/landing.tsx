@@ -309,7 +309,7 @@ export default function Landing() {
         }}
       >
         <Link href="/" className="bg-nav-logo" data-testid="link-home">
-          boring golf<span className="accent">.</span>
+          <span style={{ fontSize: '1.5em', fontWeight: 700 }}>boring</span> golf<span className="accent">.</span>
         </Link>
         <ul className="bg-nav-links">
           <li><Link href="/" data-testid="link-nav-home">Home</Link></li>
