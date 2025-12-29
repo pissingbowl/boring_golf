@@ -361,7 +361,7 @@ export default function Landing() {
           <div style={{ position: 'relative', width: '80%', maxWidth: '900px' }}>
             <video
               ref={video2Ref}
-              src="/videos/golf_aerial.mp4"
+              src="/videos/2golf_aerial.mp4"
               muted
               playsInline
               preload="auto"
@@ -383,8 +383,8 @@ export default function Landing() {
                 fontFamily: "'Cormorant Garamond', serif",
                 fontStyle: 'italic',
                 fontSize: '4rem',
-                color: 'var(--text-cream)',
-                textShadow: '2px 2px 8px rgba(0,0,0,0.8)',
+                color: '#ffffff',
+                textShadow: '0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.6), 0 0 60px rgba(255,255,255,0.4), 2px 2px 10px rgba(0,0,0,0.9)',
                 opacity: textOverlay2Opacity,
                 transition: 'opacity 0.1s ease-out',
                 pointerEvents: 'none',
