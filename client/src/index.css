@@ -1931,6 +1931,180 @@
   color: var(--bg-muted);
 }
 
+/* PGA Tour Card */
+.live-card-badge-pga {
+  background: rgba(201, 162, 39, 0.15);
+  color: #C9A227;
+}
+
+.live-card-tournament-name {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--bg-primary);
+  margin-bottom: 4px;
+}
+
+.live-card-tournament-location {
+  font-size: 0.875rem;
+  color: var(--bg-muted);
+  margin-bottom: 16px;
+}
+
+.live-card-leader-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.live-card-leader-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--bg-primary);
+}
+
+.live-card-leader-score {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #C9A227;
+}
+
+.live-card-round-status {
+  font-size: 0.875rem;
+  color: var(--bg-secondary);
+  margin-bottom: 16px;
+}
+
+.live-card-link {
+  font-size: 0.8125rem;
+  color: var(--bg-accent);
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+
+.live-card-link:hover {
+  opacity: 0.8;
+}
+
+/* Tour Schedule Card */
+.live-card-badge-upcoming {
+  background: rgba(61, 90, 71, 0.15);
+  color: var(--bg-secondary);
+}
+
+.live-card-schedule-dates {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--bg-accent);
+  margin-bottom: 12px;
+}
+
+.live-card-course-name {
+  font-size: 0.9375rem;
+  color: var(--bg-muted);
+  font-style: italic;
+}
+
+/* Golf News Card */
+.live-card-badge-news {
+  background: rgba(26, 47, 35, 0.12);
+  color: var(--bg-primary);
+}
+
+.live-card-news-headline {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--bg-primary);
+  margin-bottom: 16px;
+}
+
+.live-card-news-meta {
+  font-size: 0.8125rem;
+  color: var(--bg-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-card-news-source {
+  font-weight: 500;
+}
+
+.live-card-news-time {
+  opacity: 0.7;
+}
+
+/* History Card */
+.live-card-badge-history {
+  background: rgba(139, 69, 19, 0.15);
+  color: #8B4513;
+}
+
+.live-card-history-year {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 2.5rem;
+  font-weight: 600;
+  color: var(--bg-primary);
+  margin-bottom: 12px;
+}
+
+.live-card-history-description {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--bg-primary);
+  margin-bottom: 12px;
+}
+
+.live-card-history-player {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--bg-accent);
+}
+
+/* Course Spotlight Card */
+.live-card-badge-course {
+  background: rgba(61, 90, 71, 0.12);
+  color: var(--bg-secondary);
+}
+
+.live-card-course-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--bg-primary);
+  margin-bottom: 4px;
+}
+
+.live-card-course-location {
+  font-size: 0.875rem;
+  color: var(--bg-muted);
+  margin-bottom: 12px;
+}
+
+.live-card-course-stats {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--bg-primary);
+  margin-bottom: 8px;
+}
+
+.live-card-course-designer {
+  font-size: 0.8125rem;
+  color: var(--bg-muted);
+  margin-bottom: 16px;
+}
+
+.live-card-course-fact {
+  font-size: 0.875rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--bg-secondary);
+}
+
 /* Pagination Dots */
 .live-dots {
   display: flex;
