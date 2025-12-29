@@ -105,7 +105,7 @@ export default function Landing() {
           </a>
         </div>
       </nav>
-      <section className="bg-hero pt-[70px] pb-[70px]" style={{ position: 'relative', zIndex: 2 }}>
+      <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-hero-content">
           <h1 data-testid="text-hero-title">
             Golf trips so smooth,<br />they're <em>boring</em>
