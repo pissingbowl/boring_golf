@@ -10,9 +10,13 @@ export default function Landing() {
   const patternRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoSectionRef = useRef<HTMLDivElement>(null);
+  const video2Ref = useRef<HTMLVideoElement>(null);
+  const videoSection2Ref = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [textOverlayOpacity, setTextOverlayOpacity] = useState(0);
+  const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
+  const [video2Ready, setVideo2Ready] = useState(false);
 
   // Handle video metadata loaded
   useEffect(() => {
@@ -32,6 +36,23 @@ export default function Landing() {
     return () => video.removeEventListener('loadedmetadata', handleLoadedMetadata);
   }, []);
 
+  // Handle second video metadata loaded
+  useEffect(() => {
+    const video = video2Ref.current;
+    if (!video) return;
+
+    const handleLoadedMetadata = () => {
+      setVideo2Ready(true);
+    };
+
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
+    if (video.readyState >= 1) {
+      setVideo2Ready(true);
+    }
+
+    return () => video.removeEventListener('loadedmetadata', handleLoadedMetadata);
+  }, []);
+
   useEffect(() => {
     const handleScroll = () => {
       // Parallax pattern
@@ -44,7 +65,7 @@ export default function Landing() {
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
 
-      // Scroll-linked video scrubbing
+      // Scroll-linked video scrubbing (first video)
       if (videoRef.current && videoSectionRef.current && videoReady) {
         const rect = videoSectionRef.current.getBoundingClientRect();
         const sectionHeight = rect.height - window.innerHeight;
@@ -65,13 +86,35 @@ export default function Landing() {
         }
         setTextOverlayOpacity(opacity);
       }
+
+      // Scroll-linked video scrubbing (second video)
+      if (video2Ref.current && videoSection2Ref.current && video2Ready) {
+        const rect = videoSection2Ref.current.getBoundingClientRect();
+        const sectionHeight = rect.height - window.innerHeight;
+        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
+        
+        if (video2Ref.current.duration && !isNaN(video2Ref.current.duration)) {
+          video2Ref.current.currentTime = scrollProgress * video2Ref.current.duration;
+        }
+
+        // Text overlay fade in/out for second video
+        let opacity2 = 0;
+        if (scrollProgress > 0.3 && scrollProgress < 0.7) {
+          if (scrollProgress < 0.5) {
+            opacity2 = (scrollProgress - 0.3) / 0.2;
+          } else {
+            opacity2 = 1 - (scrollProgress - 0.5) / 0.2;
+          }
+        }
+        setTextOverlay2Opacity(opacity2);
+      }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [videoReady]);
+  }, [videoReady, video2Ready]);
 
   return (
     <div 
@@ -293,6 +336,68 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* Second Scroll-Linked Video Section */}
+      <div 
+        style={{ 
+          height: '200vh',
+          position: 'relative',
+          zIndex: 1,
+        }}
+        ref={videoSection2Ref}
+        data-testid="video-scroll-section-2"
+      >
+        <div 
+          style={{
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'visible',
+          }}
+        >
+          <div style={{ position: 'relative', width: '80%', maxWidth: '900px' }}>
+            <video
+              ref={video2Ref}
+              src="/videos/golf_aerial.mp4"
+              muted
+              playsInline
+              preload="auto"
+              style={{
+                width: '100%',
+                height: 'auto',
+                display: 'block',
+                border: '2px solid var(--bg-accent)',
+                borderRadius: '8px',
+              }}
+              data-testid="video-scroll-2"
+            />
+            <div
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '50%',
+                transform: 'translate(-50%, -50%)',
+                fontFamily: "'Cormorant Garamond', serif",
+                fontStyle: 'italic',
+                fontSize: '4rem',
+                color: 'var(--text-cream)',
+                textShadow: '2px 2px 8px rgba(0,0,0,0.8)',
+                opacity: textOverlay2Opacity,
+                transition: 'opacity 0.1s ease-out',
+                pointerEvents: 'none',
+                whiteSpace: 'nowrap',
+              }}
+              data-testid="text-scroll-overlay-2"
+            >
+              boring is good
+            </div>
+          </div>
+        </div>
+      </div>
+
       <footer className="bg-footer" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
