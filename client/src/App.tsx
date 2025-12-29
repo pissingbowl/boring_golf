@@ -84,7 +84,7 @@ function OperatorLayout() {
       <div className="flex h-screen w-full" style={{ background: "var(--bg-background)" }}>
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="flex items-center justify-between gap-4 px-4 py-2 border-b sticky top-0 z-40" style={{ background: "var(--bg-white)", borderColor: "rgba(26, 47, 35, 0.08)" }}>
+          <header className="navbar flex items-center justify-between gap-4 px-4 py-2 border-b sticky top-0 z-40" style={{ background: "var(--bg-white)", borderColor: "rgba(26, 47, 35, 0.08)" }}>
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <div className="flex items-center gap-3">
               <VibeSwitcher />

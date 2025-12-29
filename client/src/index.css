@@ -51,6 +51,15 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
   
+  /* Contour Pattern (topographic lines) */
+  --contour-pattern: repeating-radial-gradient(
+    circle at 50% 50%,
+    transparent 0px,
+    transparent 8px,
+    currentColor 8px,
+    currentColor 9px
+  );
+  
   /* Transitions */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
@@ -596,6 +605,28 @@
 
 .bg-avatar-stack .bg-avatar:first-child {
   margin-left: 0;
+}
+
+/* ==============================================
+   5.5. NAVBAR COMPONENT
+   ============================================== */
+
+.navbar {
+  position: relative;
+}
+
+.navbar::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  background: var(--contour-pattern);
+  opacity: 0.02;
+  mask-image: linear-gradient(to bottom, transparent, black);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black);
+  pointer-events: none;
 }
 
 /* ==============================================
