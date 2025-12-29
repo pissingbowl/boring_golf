@@ -261,11 +261,10 @@ export default function Landing() {
         <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
-              The unseen concierge<br />for your crew
+              You're not a travel agent.
             </h2>
             <p>
-              Every logistics nightmare—solved silently. No group texts. No spreadsheets. 
-              No "who's got the tee times?"
+              Someone always ends up managing the trip. Spreadsheets, group texts, 'who owes what.' Not anymore.
             </p>
             <ul className="bg-feature-list">
               <li>
