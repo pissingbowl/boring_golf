@@ -28,7 +28,14 @@ export {
 export { 
   mockItinerary, 
   getItineraryByTripId, 
-  getItineraryBlockById 
+  getItineraryBlockById,
+  // Builder (drag-and-drop)
+  mockBuilderBlocks,
+  getBuilderBlocksByTrip,
+  createBuilderBlock,
+  updateBuilderBlock,
+  deleteBuilderBlock,
+  reorderBuilderBlocks
 } from './itinerary';
 
 // Logistics (Travel & Bags)

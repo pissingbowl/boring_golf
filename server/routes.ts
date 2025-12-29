@@ -16,7 +16,10 @@ import {
   getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
   getSettlementsByTrip, createSettlement, getPaymentMethods,
   getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness,
-  inviteMember, updateMember, removeMember, changeMemberRole
+  inviteMember, updateMember, removeMember, changeMemberRole,
+  // Itinerary Builder
+  getBuilderBlocksByTrip, createBuilderBlock, updateBuilderBlock,
+  deleteBuilderBlock, reorderBuilderBlocks
 } from "./mocks";
 import {
   getActiveRound, getCourseData, updatePlayerScore, advanceRound, goToHole, endRound
@@ -743,6 +746,122 @@ export async function registerRoutes(
       res.json({ success: true, message: "Round ended" });
     } catch (error) {
       res.status(500).json({ error: "Failed to end round" });
+    }
+  });
+
+  // ============================================
+  // ITINERARY BUILDER (Drag & Drop)
+  // ============================================
+
+  // Get all builder blocks for a trip
+  app.get("/api/trips/:tripId/itinerary/builder", async (req, res) => {
+    try {
+      const blocks = getBuilderBlocksByTrip(req.params.tripId);
+      res.json(blocks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch itinerary blocks" });
+    }
+  });
+
+  // Create a new builder block
+  const createBlockSchema = z.object({
+    dayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+    sortOrder: z.number().int().min(0),
+    blockType: z.string(),
+    category: z.enum(['meal', 'golf', 'transport', 'lodging', 'activity', 'logistics']),
+    title: z.string().min(1),
+    startTime: z.string().optional(),
+    duration: z.number().optional(),
+    location: z.string().optional(),
+    notes: z.string().optional(),
+    confirmationNumber: z.string().optional(),
+    status: z.enum(['open', 'soft', 'locked']).default('open'),
+  });
+
+  app.post("/api/trips/:tripId/itinerary/builder", async (req, res) => {
+    try {
+      const parsed = createBlockSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid block data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const block = createBuilderBlock(req.params.tripId, parsed.data as any);
+      res.status(201).json(block);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create block" });
+    }
+  });
+
+  // Update a builder block
+  const updateBlockSchema = z.object({
+    dayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    sortOrder: z.number().int().min(0).optional(),
+    title: z.string().optional(),
+    startTime: z.string().optional(),
+    duration: z.number().optional(),
+    location: z.string().optional(),
+    notes: z.string().optional(),
+    confirmationNumber: z.string().optional(),
+    status: z.enum(['open', 'soft', 'locked']).optional(),
+  });
+
+  app.patch("/api/itinerary/builder/:blockId", async (req, res) => {
+    try {
+      const parsed = updateBlockSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid update data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const block = updateBuilderBlock(req.params.blockId, parsed.data);
+      if (!block) {
+        return res.status(404).json({ error: "Block not found" });
+      }
+      res.json(block);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update block" });
+    }
+  });
+
+  // Delete a builder block
+  app.delete("/api/itinerary/builder/:blockId", async (req, res) => {
+    try {
+      const deleted = deleteBuilderBlock(req.params.blockId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Block not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete block" });
+    }
+  });
+
+  // Reorder blocks within a day (or move to different day)
+  const reorderBlocksSchema = z.object({
+    dayDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+    blockIds: z.array(z.string()),
+  });
+
+  app.post("/api/trips/:tripId/itinerary/builder/reorder", async (req, res) => {
+    try {
+      const parsed = reorderBlocksSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid reorder data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const blocks = reorderBuilderBlocks(
+        req.params.tripId, 
+        parsed.data.dayDate, 
+        parsed.data.blockIds
+      );
+      res.json(blocks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reorder blocks" });
     }
   });
 
