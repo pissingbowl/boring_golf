@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -9,6 +9,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { useAuth } from "@/hooks/use-auth";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Dashboard from "@/pages/dashboard";
@@ -24,6 +25,26 @@ import Scorecard from "@/pages/scorecard";
 import GuestPage from "@/pages/guest";
 import MyTripsPage from "@/pages/my-trips";
 import TripPage from "@/pages/trip";
+import Onboarding from "@/pages/onboarding";
+import { Loader2 } from "lucide-react";
+
+function RequireProfileComplete({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+  
+  if (user && user.profileComplete === false) {
+    return <Redirect to="/onboarding" />;
+  }
+  
+  return <>{children}</>;
+}
 
 function OperatorRouter() {
   return (
@@ -70,6 +91,14 @@ function OperatorLayout() {
   );
 }
 
+function ProtectedOperatorLayout() {
+  return (
+    <RequireProfileComplete>
+      <OperatorLayout />
+    </RequireProfileComplete>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -78,10 +107,11 @@ function App() {
           <TooltipProvider>
             <Switch>
               <Route path="/" component={Landing} />
+              <Route path="/onboarding" component={Onboarding} />
               <Route path="/guest" component={GuestPage} />
               <Route path="/my-trips" component={MyTripsPage} />
               <Route path="/trip/:tripId" component={TripPage} />
-              <Route component={OperatorLayout} />
+              <Route component={ProtectedOperatorLayout} />
             </Switch>
             <Toaster />
           </TooltipProvider>

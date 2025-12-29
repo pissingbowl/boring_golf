@@ -28,6 +28,7 @@ export const users = pgTable("users", {
   hatSize: varchar("hat_size"),
   handicap: varchar("handicap"),
   ghin: varchar("ghin"),
+  homeAirport: varchar("home_airport"),
   profileComplete: boolean("profile_complete").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
