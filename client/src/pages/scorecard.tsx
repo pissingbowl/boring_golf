@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,12 +24,161 @@ import {
   Trophy,
   Target,
   Sparkles,
-  Calendar
+  Calendar,
+  Zap,
+  Circle,
+  AlertTriangle,
+  Award,
+  Check
 } from "lucide-react";
 import { Link } from "wouter";
-import type { GameDefinition, TripMember, Round, TripWithDetails } from "@shared/domain";
+import type { GameDefinition, TripMember, Round, TripWithDetails, HoleChallengeConfig, ChallengeType } from "@shared/domain";
 
 const TRIP_ID = "trip-001";
+
+// Challenge display configuration
+const challengeConfig: Record<ChallengeType, { icon: typeof Zap; label: string; color: string; bgColor: string }> = {
+  long_drive: { icon: Zap, label: "Long Drive", color: "text-amber-600 dark:text-amber-400", bgColor: "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800" },
+  closest_to_pin: { icon: Target, label: "Closest to Pin", color: "text-green-600 dark:text-green-400", bgColor: "bg-green-50 dark:bg-green-950/50 border-green-200 dark:border-green-800" },
+  skins: { icon: Award, label: "Skin", color: "text-blue-600 dark:text-blue-400", bgColor: "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800" },
+  snake: { icon: AlertTriangle, label: "Snake", color: "text-red-600 dark:text-red-400", bgColor: "bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800" },
+  bingo_bango_bongo: { icon: Trophy, label: "Bingo Bango Bongo", color: "text-purple-600 dark:text-purple-400", bgColor: "bg-purple-50 dark:bg-purple-950/50 border-purple-200 dark:border-purple-800" },
+  greenies: { icon: Circle, label: "Greenie", color: "text-emerald-600 dark:text-emerald-400", bgColor: "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800" },
+  sandies: { icon: Sparkles, label: "Sandy", color: "text-yellow-600 dark:text-yellow-400", bgColor: "bg-yellow-50 dark:bg-yellow-950/50 border-yellow-200 dark:border-yellow-800" },
+  barkies: { icon: Sparkles, label: "Barkie", color: "text-orange-600 dark:text-orange-400", bgColor: "bg-orange-50 dark:bg-orange-950/50 border-orange-200 dark:border-orange-800" },
+};
+
+// Challenge indicator component
+function ChallengeIndicator({ 
+  challenge, 
+  players, 
+  onRecordResult 
+}: { 
+  challenge: HoleChallengeConfig; 
+  players: TripMember[];
+  onRecordResult?: (challengeId: string, winnerId?: string, metadata?: Record<string, unknown>) => void;
+}) {
+  const config = challengeConfig[challenge.challengeType];
+  const Icon = config.icon;
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [selectedWinner, setSelectedWinner] = useState<string>("");
+  const [threePutters, setThreePutters] = useState<Set<string>>(new Set());
+
+  const handleConfirm = () => {
+    if (challenge.challengeType === 'snake') {
+      onRecordResult?.(challenge.id, undefined, { threePuttPlayerIds: Array.from(threePutters) });
+    } else if (selectedWinner) {
+      onRecordResult?.(challenge.id, selectedWinner);
+    }
+    setShowPrompt(false);
+  };
+
+  const toggleThreePutter = (playerId: string) => {
+    setThreePutters(prev => {
+      const next = new Set(prev);
+      if (next.has(playerId)) {
+        next.delete(playerId);
+      } else {
+        next.add(playerId);
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div className={`rounded-md border p-3 ${config.bgColor}`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Icon className={`h-4 w-4 ${config.color}`} />
+          <span className={`font-medium text-sm ${config.color}`}>{config.label}</span>
+          {challenge.prizeAmount && (
+            <Badge variant="secondary" className="text-xs">${challenge.prizeAmount}</Badge>
+          )}
+        </div>
+        <Button 
+          size="sm" 
+          variant="outline"
+          onClick={() => setShowPrompt(!showPrompt)}
+          data-testid={`button-challenge-${challenge.id}`}
+        >
+          {showPrompt ? "Cancel" : "Record"}
+        </Button>
+      </div>
+      
+      {showPrompt && (
+        <div className="mt-3 pt-3 border-t space-y-3">
+          {challenge.challengeType === 'snake' ? (
+            <>
+              <p className="text-sm font-medium">Who three-putted this hole?</p>
+              <div className="space-y-2">
+                {players.map(player => (
+                  <label 
+                    key={player.id} 
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={threePutters.has(player.id)}
+                      onChange={() => toggleThreePutter(player.id)}
+                      className="rounded"
+                    />
+                    <span className="text-sm">{player.profile?.name}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Last player to three-putt holds the snake
+              </p>
+            </>
+          ) : challenge.challengeType === 'bingo_bango_bongo' ? (
+            <>
+              <p className="text-sm font-medium">Record BBB Points</p>
+              <div className="grid gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs text-muted-foreground">Bingo (First on green)</label>
+                  <Select value={selectedWinner} onValueChange={setSelectedWinner}>
+                    <SelectTrigger className="h-8">
+                      <SelectValue placeholder="Select player..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {players.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.profile?.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-medium">Who won?</p>
+              <Select value={selectedWinner} onValueChange={setSelectedWinner}>
+                <SelectTrigger className="h-8">
+                  <SelectValue placeholder="Select winner..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="tie">No winner (tie/push)</SelectItem>
+                  {players.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.profile?.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          )}
+          <Button 
+            size="sm" 
+            onClick={handleConfirm}
+            className="w-full"
+            data-testid={`button-confirm-${challenge.id}`}
+          >
+            <Check className="h-4 w-4 mr-2" />
+            Confirm
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Scorecard() {
   const searchString = useSearch();
@@ -40,6 +189,11 @@ export default function Scorecard() {
   const [selectedRoundId, setSelectedRoundId] = useState<string>("");
   const [currentHole, setCurrentHole] = useState(1);
   const [scores, setScores] = useState<Record<string, number[]>>({});
+  
+  // Local state for challenge tracking (will be persisted to backend later)
+  const [snakeHolderId, setSnakeHolderId] = useState<string | undefined>();
+  const [skinsCarryover, setSkinsCarryover] = useState(0);
+  const [challengeResults, setChallengeResults] = useState<Record<string, { winnerId?: string; metadata?: Record<string, unknown> }>>({});
 
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
     queryKey: ["/api/trips", TRIP_ID, "full"],
@@ -60,6 +214,28 @@ export default function Scorecard() {
   const gamePlayers = selectedGame 
     ? members.filter(m => selectedGame.playerIds.includes(m.id))
     : [];
+
+  // Auto-select first linked round when game is selected
+  useEffect(() => {
+    if (selectedGame && rounds.length > 0) {
+      // Check if current round is linked to selected game
+      const currentRoundIsLinked = selectedRoundId && 
+        selectedGame.linkedRoundIds?.includes(selectedRoundId);
+      
+      // If no round selected or current round isn't linked to new game, auto-select
+      if (!selectedRoundId || !currentRoundIsLinked) {
+        if (selectedGame.linkedRoundIds && selectedGame.linkedRoundIds.length > 0) {
+          const linkedRound = rounds.find(r => selectedGame.linkedRoundIds?.includes(r.id));
+          if (linkedRound) {
+            setSelectedRoundId(linkedRound.id);
+          }
+        } else if (rounds.length > 0) {
+          // Default to first available round
+          setSelectedRoundId(rounds[0].id);
+        }
+      }
+    }
+  }, [selectedGame, rounds, selectedRoundId]);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
@@ -95,6 +271,54 @@ export default function Scorecard() {
 
   const goToPrevHole = () => setCurrentHole(h => Math.max(1, h - 1));
   const goToNextHole = () => setCurrentHole(h => Math.min(18, h + 1));
+
+  // Get challenges for current hole from selected game
+  const getCurrentHoleChallenges = (): HoleChallengeConfig[] => {
+    if (!selectedGame?.holeChallenges) return [];
+    return selectedGame.holeChallenges.filter(c => c.hole === currentHole);
+  };
+
+  const currentHoleChallenges = getCurrentHoleChallenges();
+  
+  // Get unique non-skins challenges (skins appear on every hole, so filter for display)
+  const displayChallenges = currentHoleChallenges.filter(c => c.challengeType !== 'skins');
+  const hasSkins = currentHoleChallenges.some(c => c.challengeType === 'skins');
+  
+  // Handle recording challenge results with local state update
+  const handleRecordChallengeResult = (challengeId: string, winnerId?: string, metadata?: Record<string, unknown>) => {
+    console.log('Recording challenge result:', { challengeId, winnerId, metadata });
+    
+    // Update local challenge results
+    setChallengeResults(prev => ({
+      ...prev,
+      [challengeId]: { winnerId, metadata }
+    }));
+    
+    // Handle snake-specific updates
+    if (metadata?.threePuttPlayerIds) {
+      const threePutters = metadata.threePuttPlayerIds as string[];
+      if (threePutters.length > 0) {
+        // Last person to three-putt holds the snake
+        setSnakeHolderId(threePutters[threePutters.length - 1]);
+      }
+    }
+    
+    // Handle skins carryover
+    if (winnerId === 'tie' || !winnerId) {
+      const challenge = currentHoleChallenges.find(c => c.id === challengeId);
+      if (challenge?.challengeType === 'skins') {
+        setSkinsCarryover(prev => prev + 1);
+      }
+    } else {
+      // Skin was won, reset carryover
+      const challenge = currentHoleChallenges.find(c => c.id === challengeId);
+      if (challenge?.challengeType === 'skins') {
+        setSkinsCarryover(0);
+      }
+    }
+    
+    // TODO: Persist to backend when connected
+  };
 
   const isLoading = tripLoading || gamesLoading || roundsLoading;
 
@@ -252,6 +476,60 @@ export default function Scorecard() {
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
+
+              {/* Contextual Challenge Indicators */}
+              {(displayChallenges.length > 0 || hasSkins) && (
+                <div className="space-y-2" data-testid="challenges-section">
+                  <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                    <Award className="h-4 w-4" />
+                    Active Challenges
+                  </div>
+                  <div className="space-y-2">
+                    {displayChallenges.map(challenge => (
+                      <ChallengeIndicator
+                        key={challenge.id}
+                        challenge={challenge}
+                        players={gamePlayers}
+                        onRecordResult={handleRecordChallengeResult}
+                      />
+                    ))}
+                    {hasSkins && (
+                      <div className="rounded-md border p-3 bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800">
+                        <div className="flex items-center gap-2">
+                          <Award className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                          <span className="font-medium text-sm text-blue-600 dark:text-blue-400">
+                            Skin in play
+                          </span>
+                          {skinsCarryover > 0 && (
+                            <Badge variant="secondary" className="text-xs">
+                              +{skinsCarryover} carryover
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Snake holder status */}
+              {selectedGame.style === 'snake' && (
+                <div className="rounded-md border p-3 bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800" data-testid="snake-status">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                      <span className="font-medium text-sm text-red-600 dark:text-red-400">
+                        {snakeHolderId 
+                          ? `Snake held by ${gamePlayers.find(p => p.id === snakeHolderId)?.profile?.name || 'Unknown'}`
+                          : 'No snake holder yet'}
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Record any three-putts after completing this hole
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-3">
                 {gamePlayers.map(player => (
