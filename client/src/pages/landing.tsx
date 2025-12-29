@@ -177,8 +177,10 @@ export default function Landing() {
           boring golf<span className="accent">.</span>
         </Link>
         <ul className="bg-nav-links">
-          <li><a href="#pricing" data-testid="link-nav-pricing">Pricing</a></li>
+          <li><Link href="/" data-testid="link-nav-home">Home</Link></li>
+          <li><a href="#merch" data-testid="link-nav-merch">Merch</a></li>
           <li><a href="#about" data-testid="link-nav-about">About</a></li>
+          <li><a href="#help" data-testid="link-nav-help">Help</a></li>
         </ul>
         <div className="bg-nav-actions">
           <VibeSwitcher />
