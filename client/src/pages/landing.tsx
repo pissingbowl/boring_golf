@@ -368,7 +368,7 @@ export default function Landing() {
         style={{ 
           position: 'relative', 
           zIndex: 2,
-          height: video1Disabled ? '0' : '200vh',
+          height: video1Disabled ? '0' : '100vh',
           background: 'var(--bg-surface)',
           overflow: 'hidden',
           transition: 'height 0.8s ease-out',
@@ -379,7 +379,7 @@ export default function Landing() {
           style={{
             position: 'sticky',
             top: 0,
-            height: '100vh',
+            height: '50vh',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -401,6 +401,7 @@ export default function Landing() {
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                objectPosition: 'center center',
                 display: 'block',
               }}
               data-testid="video-scroll"
@@ -554,7 +555,7 @@ export default function Landing() {
       {/* Second Scroll-Linked Video Section */}
       <div 
         style={{ 
-          height: video2Disabled ? '0' : '200vh',
+          height: video2Disabled ? '0' : '100vh',
           position: 'relative',
           zIndex: 1,
           background: 'var(--bg-surface)',
@@ -568,7 +569,7 @@ export default function Landing() {
           style={{
             position: 'sticky',
             top: 0,
-            height: '100vh',
+            height: '50vh',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -589,6 +590,7 @@ export default function Landing() {
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                objectPosition: 'center center',
                 display: 'block',
               }}
               data-testid="video-scroll-2"
