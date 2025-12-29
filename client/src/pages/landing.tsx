@@ -106,7 +106,7 @@ export default function Landing() {
         </div>
       </nav>
 
-      <section className="bg-hero" style={{ position: 'relative', zIndex: 1 }}>
+      <section className="bg-hero" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-hero-content">
           <h1 data-testid="text-hero-title">
             Golf trips so smooth,<br />they're <em>boring</em>
@@ -134,7 +134,7 @@ export default function Landing() {
       <div 
         style={{ 
           position: 'relative', 
-          zIndex: 1, 
+          zIndex: 2, 
           width: '100%', 
           height: '300px', 
           overflow: 'hidden' 
@@ -152,12 +152,12 @@ export default function Landing() {
           }}
           data-testid="video-aerial-divider"
         >
-          <source src="/videos/aerial-golf.mov" type="video/mp4" />
+          <source src="/videos/aerial-golf.mov" type="video/quicktime" />
           Your browser does not support the video tag.
         </video>
       </div>
 
-      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 1 }}>
+      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
@@ -208,7 +208,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="bg-footer" style={{ position: 'relative', zIndex: 1 }}>
+      <footer className="bg-footer" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-footer-content">
           <div className="bg-footer-brand">
             <Link href="/" className="bg-nav-logo" data-testid="link-footer-home">
