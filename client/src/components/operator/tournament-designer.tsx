@@ -505,7 +505,6 @@ interface GameCardProps {
 
 export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
   const [, navigate] = useLocation();
-  const [showActions, setShowActions] = useState(false);
   const categoryConfig = CATEGORY_CONFIG[game.category];
   const Icon = categoryConfig.icon;
   const styleInfo = categoryConfig.styles.find(s => s.value === game.style);
@@ -527,101 +526,102 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
   });
 
   return (
-    <div 
-      className="bg-game-card"
+    <Card 
+      className="bg-game-card group relative"
       data-testid={`card-game-${game.id}`}
-      onMouseEnter={() => setShowActions(true)}
-      onMouseLeave={() => setShowActions(false)}
     >
-      {/* Hover Actions */}
-      <div 
-        className="bg-card-actions"
-        style={{ opacity: showActions ? 1 : 0 }}
-      >
-        <button
-          className="bg-btn-icon"
-          onClick={() => navigate(`/scorecard?gameId=${game.id}`)}
-          title="Open Scorecard"
-          data-testid={`button-scorecard-${game.id}`}
-        >
-          <ClipboardList className="w-4 h-4" />
-        </button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <button
-              className="bg-btn-icon"
-              title="Delete"
-              data-testid={`button-delete-${game.id}`}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete {game.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will permanently remove this {categoryConfig.label.toLowerCase()} and all associated scores. This action cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => deleteMutation.mutate()}
-                className="bg-destructive text-destructive-foreground"
-                data-testid="button-confirm-delete"
+      <CardHeader className="pb-3">
+        {/* Card Actions - Visible on hover/focus, always accessible */}
+        <div className="absolute top-3 right-3 flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(`/scorecard?gameId=${game.id}`)}
+            title="Open Scorecard"
+            data-testid={`button-scorecard-${game.id}`}
+          >
+            <ClipboardList className="h-4 w-4" />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Delete"
+                data-testid={`button-delete-${game.id}`}
               >
-                {deleteMutation.isPending ? "Deleting..." : "Delete"}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-
-      {/* Card Header */}
-      <div className="bg-card-header">
-        <div className="bg-card-title-row">
-          <Icon className="bg-card-icon" />
-          <span className="bg-card-title">{game.name}</span>
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete {game.name}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will permanently remove this {categoryConfig.label.toLowerCase()} and all associated scores. This action cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => deleteMutation.mutate()}
+                  className="bg-destructive text-destructive-foreground"
+                  data-testid="button-confirm-delete"
+                >
+                  {deleteMutation.isPending ? "Deleting..." : "Delete"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
-        <div className="bg-badges">
-          <span className="bg-badge bg-badge-type">{styleInfo?.label || game.style}</span>
-          {game.isActive && <span className="bg-badge bg-badge-active">Active</span>}
+
+        {/* Card Title Row */}
+        <div className="flex items-start justify-between gap-4 pr-16">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Icon className="h-4 w-4 text-muted-foreground" />
+            {game.name}
+          </CardTitle>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge variant="secondary" className="text-xs">{styleInfo?.label || game.style}</Badge>
+            {game.isActive && <Badge className="bg-green-600 text-white text-xs">Active</Badge>}
+          </div>
         </div>
-      </div>
+      </CardHeader>
+      
+      <CardContent className="space-y-3">
+        {/* Description */}
+        {game.description && (
+          <p className="text-sm text-muted-foreground">{game.description}</p>
+        )}
 
-      {/* Description */}
-      {game.description && (
-        <p className="bg-card-description">{game.description}</p>
-      )}
-
-      {/* Player Chips - Horizontal Layout */}
-      <div className="bg-player-chips">
-        {gamePlayers.map((member) => (
-          <span key={member.id} className="bg-player-chip">
-            {member.profile?.name}
-          </span>
-        ))}
-      </div>
-
-      {/* Stakes Row */}
-      {(game.buyIn || game.prizePool) && (
-        <div className="bg-stakes-row">
-          {game.buyIn && (
-            <>Buy-in: <strong>${game.buyIn}</strong></>
-          )}
-          {game.buyIn && game.prizePool && (
-            <span className="bg-stakes-divider">·</span>
-          )}
-          {game.prizePool && (
-            <>Prize: <strong>${game.prizePool}</strong></>
-          )}
+        {/* Player Chips - Horizontal Layout */}
+        <div className="flex flex-wrap gap-1.5">
+          {gamePlayers.map((member) => (
+            <Badge key={member.id} variant="outline" className="text-xs font-medium">
+              {member.profile?.name}
+            </Badge>
+          ))}
         </div>
-      )}
 
-      {/* Rules */}
-      {game.rules && (
-        <p className="bg-rules-text">{game.rules}</p>
-      )}
-    </div>
+        {/* Stakes Row */}
+        {(game.buyIn || game.prizePool) && (
+          <div className="text-sm text-muted-foreground">
+            {game.buyIn && (
+              <>Buy-in: <span className="font-semibold text-foreground">${game.buyIn}</span></>
+            )}
+            {game.buyIn && game.prizePool && (
+              <span className="mx-2 opacity-50">·</span>
+            )}
+            {game.prizePool && (
+              <>Prize: <span className="font-semibold text-foreground">${game.prizePool}</span></>
+            )}
+          </div>
+        )}
+
+        {/* Rules */}
+        {game.rules && (
+          <p className="text-xs text-muted-foreground border-t pt-3">{game.rules}</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }
