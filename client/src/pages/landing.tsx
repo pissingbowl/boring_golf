@@ -282,7 +282,7 @@ export default function Landing() {
           top: 0,
           left: 0,
           right: 0,
-          height: '5px',
+          height: '15px',
           background: 'var(--accent)',
           opacity: 0.65,
           backdropFilter: 'blur(8px)',
@@ -296,7 +296,7 @@ export default function Landing() {
         className="bg-nav" 
         style={{ 
           position: 'sticky',
-          top: 5,
+          top: 15,
           zIndex: 50,
           background: 'rgba(245, 243, 239, 0.85)',
           backdropFilter: 'blur(12px)',
