@@ -117,7 +117,7 @@ export default function Landing() {
           <div className="bg-hero-buttons">
             <Link 
               href="/trip-designer"
-              className="bg-btn bg-btn-primary" 
+              className="bg-btn-primary text-[17px]" 
               data-testid="link-plan-trip"
             >
               Plan your first trip
