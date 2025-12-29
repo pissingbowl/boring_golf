@@ -42,7 +42,7 @@ export function getTrip(id: string): LocalTrip | null {
   const trips = getTrips();
   return trips.find(t => t.id === id) || null;
 }
-
+  
 export function deleteTrip(id: string): void {
   const trips = getTrips().filter(t => t.id !== id);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
