@@ -32,6 +32,7 @@ import {
   Trash2,
   Plus,
   Calendar,
+  Undo2,
 } from "lucide-react";
 import type { 
   Trip, 
@@ -54,6 +55,13 @@ const SIMPLIFIED_POOL: ItineraryBlockType[] = [
   'range',       // Range (green)
   'custom',      // Custom
 ];
+
+// Undo action types
+type UndoAction = 
+  | { type: 'delete'; block: ItineraryBuilderBlock }
+  | { type: 'create'; blockId: string }
+  | { type: 'update'; blockId: string; previousState: Partial<ItineraryBuilderBlock> }
+  | { type: 'move'; blockId: string; previousDayDate: string; previousSortOrder: number };
 
 function getCategoryStyle(category: ItineraryBlockCategory) {
   const colors = CATEGORY_COLORS[category];
@@ -464,6 +472,7 @@ export default function Itinerary() {
   const [draggedBlockType, setDraggedBlockType] = useState<ItineraryBlockType | null>(null);
   const [draggedBlock, setDraggedBlock] = useState<ItineraryBuilderBlock | null>(null);
   const [dropTargetDay, setDropTargetDay] = useState<string | null>(null);
+  const [undoStack, setUndoStack] = useState<UndoAction[]>([]);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID],
@@ -566,7 +575,14 @@ export default function Itinerary() {
       };
       createBlockMutation.mutate(newBlock);
     } else if (draggedBlock) {
-      // Moving existing block
+      // Moving existing block - save previous position for undo
+      setUndoStack(prev => [...prev, { 
+        type: 'move', 
+        blockId: draggedBlock.id, 
+        previousDayDate: draggedBlock.dayDate,
+        previousSortOrder: draggedBlock.sortOrder 
+      }]);
+      
       const dayBlocks = blocks.filter(b => b.dayDate === dayDate);
       const newSortOrder = dayBlocks.length; // Drop at end of day
       
@@ -585,12 +601,76 @@ export default function Itinerary() {
   }, []);
 
   const handleSaveEdit = useCallback((blockId: string, updates: Partial<ItineraryBuilderBlock>) => {
+    // Save previous state for undo
+    const block = blocks.find(b => b.id === blockId);
+    if (block) {
+      const previousState: Partial<ItineraryBuilderBlock> = {};
+      Object.keys(updates).forEach(key => {
+        previousState[key as keyof ItineraryBuilderBlock] = block[key as keyof ItineraryBuilderBlock] as any;
+      });
+      setUndoStack(prev => [...prev, { type: 'update', blockId, previousState }]);
+    }
     updateBlockMutation.mutate({ blockId, updates });
-  }, [updateBlockMutation]);
+  }, [updateBlockMutation, blocks]);
 
   const handleDelete = useCallback((blockId: string) => {
+    // Save block for undo
+    const block = blocks.find(b => b.id === blockId);
+    if (block) {
+      setUndoStack(prev => [...prev, { type: 'delete', block }]);
+    }
     deleteBlockMutation.mutate(blockId);
-  }, [deleteBlockMutation]);
+  }, [deleteBlockMutation, blocks]);
+
+  const handleUndo = useCallback(() => {
+    if (undoStack.length === 0) return;
+    
+    const lastAction = undoStack[undoStack.length - 1];
+    setUndoStack(prev => prev.slice(0, -1));
+
+    switch (lastAction.type) {
+      case 'delete':
+        // Recreate the deleted block
+        const { id, ...blockData } = lastAction.block;
+        createBlockMutation.mutate(blockData, {
+          onSuccess: () => {
+            toast({ title: "Undo: Event restored" });
+          }
+        });
+        break;
+      case 'create':
+        // Delete the created block
+        deleteBlockMutation.mutate(lastAction.blockId, {
+          onSuccess: () => {
+            toast({ title: "Undo: Event removed" });
+          }
+        });
+        break;
+      case 'update':
+        // Revert to previous state
+        updateBlockMutation.mutate({ 
+          blockId: lastAction.blockId, 
+          updates: lastAction.previousState 
+        }, {
+          onSuccess: () => {
+            toast({ title: "Undo: Changes reverted" });
+          }
+        });
+        break;
+      case 'move':
+        // Move back to previous day/position
+        moveBlockMutation.mutate({
+          blockId: lastAction.blockId,
+          newDayDate: lastAction.previousDayDate,
+          newSortOrder: lastAction.previousSortOrder,
+        }, {
+          onSuccess: () => {
+            toast({ title: "Undo: Event moved back" });
+          }
+        });
+        break;
+    }
+  }, [undoStack, createBlockMutation, deleteBlockMutation, updateBlockMutation, moveBlockMutation, toast]);
 
   const toggleDay = useCallback((dateStr: string) => {
     setCollapsedDays(prev => {
@@ -679,6 +759,25 @@ export default function Itinerary() {
           <div className="flex items-center justify-between gap-4">
             <CardTitle className="text-base">Event Block Pool</CardTitle>
             <div className="flex items-center gap-2">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleUndo();
+                }}
+                disabled={undoStack.length === 0}
+                className={undoStack.length === 0 ? 'opacity-50' : ''}
+                data-testid="button-undo"
+              >
+                <Undo2 className="h-4 w-4 mr-1" />
+                Undo
+                {undoStack.length > 0 && (
+                  <Badge variant="secondary" className="ml-1 px-1.5 py-0 text-xs">
+                    {undoStack.length}
+                  </Badge>
+                )}
+              </Button>
               <Button 
                 variant="ghost" 
                 size="sm"
