@@ -460,6 +460,68 @@ export interface VisibilityWindow {
 }
 
 // ============================================
+// LEDGER & PAYMENTS
+// ============================================
+
+export type LedgerEntryType = 'expense' | 'winning' | 'adjustment' | 'payment';
+export type PaymentMethodType = 'cash' | 'venmo' | 'zelle' | 'card' | 'other';
+export type SettlementStatus = 'pending' | 'completed' | 'cancelled';
+
+export interface LedgerEntry {
+  id: string;
+  tripId: string;
+  memberId: string;
+  type: LedgerEntryType;
+  category: ExpenseCategory | 'tournament_winnings' | 'game_winnings' | 'side_game_winnings';
+  description: string;
+  amount: number; // positive = owes, negative = credit/winnings
+  relatedId?: string; // expense, game, or tournament ID
+  date: Date;
+  createdAt: Date;
+}
+
+export interface PaymentMethod {
+  id: string;
+  type: PaymentMethodType;
+  label: string;
+  details?: string; // e.g., @venmo-handle, email for zelle
+  icon?: string;
+}
+
+export interface Settlement {
+  id: string;
+  tripId: string;
+  fromMemberId: string;
+  toMemberId: string;
+  amount: number;
+  method: PaymentMethodType;
+  note?: string;
+  status: SettlementStatus;
+  createdAt: Date;
+  completedAt?: Date;
+}
+
+export interface LedgerBalance {
+  memberId: string;
+  memberName: string;
+  avatarUrl?: string;
+  totalExpenses: number;    // what they owe from expenses
+  totalWinnings: number;    // what they've won (credit)
+  totalPaid: number;        // payments made
+  netBalance: number;       // positive = owes, negative = owed to them
+}
+
+export interface LedgerSummary {
+  tripId: string;
+  totalPooled: number;
+  totalWinningsDistributed: number;
+  totalSettled: number;
+  totalOutstanding: number;
+  balances: LedgerBalance[];
+  recentEntries: LedgerEntry[];
+}
+
+// ============================================
 // API RESPONSE TYPES
 // ============================================
 

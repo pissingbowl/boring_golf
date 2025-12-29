@@ -8,7 +8,9 @@ import {
   mockIssues, mockAnnouncements, mockExpenses,
   computeLeaderboard, computeExpenseSummary,
   mockBags, mockTravelItems,
-  getGamesByTrip, createGame, updateGame, deleteGame
+  getGamesByTrip, createGame, updateGame, deleteGame,
+  getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
+  getSettlementsByTrip, createSettlement, getPaymentMethods
 } from "./mocks";
 
 export async function registerRoutes(
@@ -295,6 +297,65 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete game" });
+    }
+  });
+
+  // === LEDGER & PAYMENTS ===
+  
+  app.get("/api/trips/:tripId/ledger", async (req, res) => {
+    try {
+      const summary = getLedgerSummary(req.params.tripId);
+      res.json(summary);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ledger" });
+    }
+  });
+
+  app.get("/api/trips/:tripId/ledger/entries", async (req, res) => {
+    try {
+      const entries = getLedgerEntriesByTrip(req.params.tripId);
+      res.json(entries);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ledger entries" });
+    }
+  });
+
+  app.get("/api/trips/:tripId/ledger/balances", async (req, res) => {
+    try {
+      const balances = getLedgerBalances(req.params.tripId);
+      res.json(balances);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch balances" });
+    }
+  });
+
+  app.get("/api/trips/:tripId/ledger/settlements", async (req, res) => {
+    try {
+      const settlements = getSettlementsByTrip(req.params.tripId);
+      res.json(settlements);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch settlements" });
+    }
+  });
+
+  app.post("/api/trips/:tripId/ledger/settlements", async (req, res) => {
+    try {
+      const settlement = createSettlement({
+        tripId: req.params.tripId,
+        ...req.body,
+      });
+      res.status(201).json(settlement);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create settlement" });
+    }
+  });
+
+  app.get("/api/payment-methods", async (req, res) => {
+    try {
+      const methods = getPaymentMethods();
+      res.json(methods);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch payment methods" });
     }
   });
 

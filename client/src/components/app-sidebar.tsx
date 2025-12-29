@@ -20,7 +20,8 @@ import {
   Shirt,
   Users,
   Settings,
-  Flag
+  Flag,
+  Wallet
 } from "lucide-react";
 
 const menuItems = [
@@ -53,6 +54,11 @@ const menuItems = [
     title: "Tournaments",
     url: "/tournaments",
     icon: Trophy,
+  },
+  {
+    title: "Ledger",
+    url: "/ledger",
+    icon: Wallet,
   },
   {
     title: "Merchandise",
