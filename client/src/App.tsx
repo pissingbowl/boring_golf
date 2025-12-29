@@ -22,6 +22,7 @@ import Merch from "@/pages/merch";
 import Ledger from "@/pages/ledger";
 import TripDesigner from "@/pages/trip-designer";
 import Scorecard from "@/pages/scorecard";
+import Live from "@/pages/live";
 import GuestPage from "@/pages/guest";
 import MyTripsPage from "@/pages/my-trips";
 import TripPage from "@/pages/trip";
@@ -56,6 +57,7 @@ function OperatorRouter() {
       <Route path="/tasks" component={Tasks} />
       <Route path="/shipping" component={Shipping} />
       <Route path="/tournaments" component={Tournaments} />
+      <Route path="/live" component={Live} />
       <Route path="/ledger" component={Ledger} />
       <Route path="/trip-designer" component={TripDesigner} />
       <Route path="/scorecard" component={Scorecard} />

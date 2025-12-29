@@ -25,7 +25,8 @@ import {
   ClipboardList,
   Home,
   LogIn,
-  LogOut
+  LogOut,
+  Radio
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -122,6 +123,19 @@ export function AppSidebar() {
                   <Link href="/">
                     <Home className="h-4 w-4" />
                     <span>Home</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={location === "/live"}
+                  data-testid="nav-live"
+                  className="live-nav-item"
+                >
+                  <Link href="/live">
+                    <span className="live-dot" />
+                    <span>LIVE</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
