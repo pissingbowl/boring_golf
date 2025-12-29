@@ -145,7 +145,7 @@ function MemberCard({ member }: { member: TripMember }) {
   );
 }
 
-function GuestsSkeleton() {
+function RosterSkeleton() {
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -163,7 +163,7 @@ function GuestsSkeleton() {
   );
 }
 
-export default function Guests() {
+export default function Roster() {
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID]
   });
@@ -173,7 +173,7 @@ export default function Guests() {
   });
 
   if (tripLoading || membersLoading) {
-    return <GuestsSkeleton />;
+    return <RosterSkeleton />;
   }
 
   const confirmedCount = members.filter(m => m.rsvpStatus === "confirmed").length;
@@ -181,10 +181,10 @@ export default function Guests() {
   const captains = members.filter(m => m.role === "captain");
 
   return (
-    <div className="p-6" data-testid="guests-container">
+    <div className="p-6" data-testid="roster-container">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Trip Members</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Roster</h1>
           <p className="text-muted-foreground">
             {trip?.name} - {confirmedCount} confirmed, {pendingCount} pending
           </p>

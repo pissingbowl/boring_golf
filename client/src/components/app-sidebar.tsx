@@ -43,8 +43,8 @@ const menuItems = [
     icon: Calendar,
   },
   {
-    title: "Guests",
-    url: "/guests",
+    title: "Roster",
+    url: "/roster",
     icon: Users,
   },
   {

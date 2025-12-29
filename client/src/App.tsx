@@ -10,7 +10,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Itinerary from "@/pages/itinerary";
-import Guests from "@/pages/guests";
+import Roster from "@/pages/roster";
 import Tasks from "@/pages/tasks";
 import Shipping from "@/pages/shipping";
 import Tournaments from "@/pages/tournaments";
@@ -27,7 +27,7 @@ function OperatorRouter() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/itinerary" component={Itinerary} />
-      <Route path="/guests" component={Guests} />
+      <Route path="/roster" component={Roster} />
       <Route path="/tasks" component={Tasks} />
       <Route path="/shipping" component={Shipping} />
       <Route path="/tournaments" component={Tournaments} />
