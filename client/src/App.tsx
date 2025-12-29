@@ -37,10 +37,11 @@ import AdminOpsBack from "@/pages/admin/ops-back";
 import GameLeaderboard from "@/pages/game-leaderboard";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
+import AuthCallback from "@/pages/auth-callback";
 
 function RequireProfileComplete({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-  
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -48,11 +49,11 @@ function RequireProfileComplete({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  
+
   if (user && user.profileComplete === false) {
     return <Redirect to="/onboarding" />;
   }
-  
+
   return <>{children}</>;
 }
 
@@ -83,17 +84,29 @@ function OperatorLayout() {
 
   return (
     <SidebarProvider style={style as React.CSSProperties}>
-      <div className="flex h-screen w-full" style={{ background: "var(--bg-background)" }}>
+      <div
+        className="flex h-screen w-full"
+        style={{ background: "var(--bg-background)" }}
+      >
         <AppSidebar />
         <div className="flex flex-col flex-1 overflow-hidden">
-          <header className="navbar flex items-center justify-between gap-4 px-4 py-2 border-b sticky top-0 z-40" style={{ background: "var(--bg-white)", borderColor: "rgba(26, 47, 35, 0.08)" }}>
+          <header
+            className="navbar flex items-center justify-between gap-4 px-4 py-2 border-b sticky top-0 z-40"
+            style={{
+              background: "var(--bg-white)",
+              borderColor: "rgba(26, 47, 35, 0.08)",
+            }}
+          >
             <SidebarTrigger data-testid="button-sidebar-toggle" />
             <div className="flex items-center gap-3">
               <VibeSwitcher />
               <ThemeToggle />
             </div>
           </header>
-          <main className="flex-1 overflow-auto" style={{ background: "var(--bg-background)" }}>
+          <main
+            className="flex-1 overflow-auto"
+            style={{ background: "var(--bg-background)" }}
+          >
             <OperatorRouter />
           </main>
         </div>
@@ -115,23 +128,27 @@ function App() {
           <NotificationProvider>
             <TooltipProvider>
               <Switch>
-              <Route path="/" component={Landing} />
-              <Route path="/onboarding" component={Onboarding} />
-              <Route path="/guest" component={GuestPage} />
-              <Route path="/my-trips" component={MyTripsPage} />
-              <Route path="/trip/:tripId" component={TripPage} />
-              <Route path="/trip/:tripId/games/:gameId/leaderboard" component={GameLeaderboard} />
-              
-              <Route path="/admin" component={AdminLogin} />
-              <Route path="/admin/dashboard" component={AdminDashboard} />
-              <Route path="/admin/users" component={AdminUsers} />
-              <Route path="/admin/trips" component={AdminTrips} />
-              <Route path="/admin/games" component={AdminGames} />
-              <Route path="/admin/system" component={AdminSystem} />
-              <Route path="/admin/ops-back" component={AdminOpsBack} />
-              
-              <Route component={ProtectedOperatorLayout} />
-            </Switch>
+                <Route path="/" component={Landing} />
+                <Route path="/onboarding" component={Onboarding} />
+                <Route path="/auth/callback" component={AuthCallback} />
+                <Route path="/guest" component={GuestPage} />
+                <Route path="/my-trips" component={MyTripsPage} />
+                <Route path="/trip/:tripId" component={TripPage} />
+                <Route
+                  path="/trip/:tripId/games/:gameId/leaderboard"
+                  component={GameLeaderboard}
+                />
+
+                <Route path="/admin" component={AdminLogin} />
+                <Route path="/admin/dashboard" component={AdminDashboard} />
+                <Route path="/admin/users" component={AdminUsers} />
+                <Route path="/admin/trips" component={AdminTrips} />
+                <Route path="/admin/games" component={AdminGames} />
+                <Route path="/admin/system" component={AdminSystem} />
+                <Route path="/admin/ops-back" component={AdminOpsBack} />
+
+                <Route component={ProtectedOperatorLayout} />
+              </Switch>
               <Toaster />
             </TooltipProvider>
           </NotificationProvider>
