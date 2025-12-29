@@ -15,7 +15,8 @@ import {
   getGamesByTrip, createGame, updateGame, deleteGame,
   getLedgerEntriesByTrip, getLedgerBalances, getLedgerSummary,
   getSettlementsByTrip, createSettlement, getPaymentMethods,
-  getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness
+  getGroupsByGame, getGroupsByTrip, updateGroup, validateGameReadiness,
+  inviteMember, updateMember, removeMember, changeMemberRole
 } from "./mocks";
 import {
   getActiveRound, getCourseData, updatePlayerScore, advanceRound, goToHole, endRound
@@ -140,6 +141,93 @@ export async function registerRoutes(
       res.json(members);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch members" });
+    }
+  });
+
+  // Invite a new member
+  const inviteMemberSchema = z.object({
+    email: z.string().email("Valid email is required"),
+    name: z.string().optional(),
+    role: z.enum(['guest', 'captain']).default('guest'),
+  });
+
+  app.post("/api/trips/:tripId/members/invite", async (req, res) => {
+    try {
+      const parsed = inviteMemberSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid invite data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const { email, name, role } = parsed.data;
+      const member = inviteMember(req.params.tripId, email, name, role);
+      res.status(201).json(member);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to invite member" });
+    }
+  });
+
+  // Update member details
+  const updateMemberSchema = z.object({
+    roomAssignment: z.string().optional(),
+    role: z.enum(['guest', 'captain', 'vip']).optional(),
+    rsvpStatus: z.enum(['pending', 'confirmed', 'declined']).optional(),
+  });
+
+  app.patch("/api/trips/:tripId/members/:memberId", async (req, res) => {
+    try {
+      const parsed = updateMemberSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid update data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const member = updateMember(req.params.memberId, parsed.data);
+      if (!member) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+      res.json(member);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update member" });
+    }
+  });
+
+  // Remove member from trip
+  app.delete("/api/trips/:tripId/members/:memberId", async (req, res) => {
+    try {
+      const deleted = removeMember(req.params.memberId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove member" });
+    }
+  });
+
+  // Change member role (promote/demote captain)
+  const changeRoleSchema = z.object({
+    role: z.enum(['guest', 'captain', 'vip']),
+  });
+
+  app.patch("/api/trips/:tripId/members/:memberId/role", async (req, res) => {
+    try {
+      const parsed = changeRoleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ 
+          error: "Invalid role data", 
+          details: parsed.error.flatten().fieldErrors 
+        });
+      }
+      const member = changeMemberRole(req.params.memberId, parsed.data.role);
+      if (!member) {
+        return res.status(404).json({ error: "Member not found" });
+      }
+      res.json(member);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to change member role" });
     }
   });
 

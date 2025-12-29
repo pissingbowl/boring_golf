@@ -17,7 +17,11 @@ export {
   tripMembers, 
   allTrips,
   computeRiskSummary, 
-  getTripWithDetails 
+  getTripWithDetails,
+  inviteMember,
+  updateMember,
+  removeMember,
+  changeMemberRole
 } from './trips';
 
 // Itinerary

@@ -144,3 +144,77 @@ export function getTripWithDetails(tripId: string): TripWithDetails | undefined 
 }
 
 export const allTrips: Trip[] = [activeTrip];
+
+// ============================================
+// MEMBER MANAGEMENT FUNCTIONS
+// ============================================
+
+let memberIdCounter = 100;
+
+export function inviteMember(
+  tripId: string, 
+  email: string, 
+  name?: string, 
+  role: 'guest' | 'captain' = 'guest'
+): TripMember {
+  memberIdCounter++;
+  const memberId = `member-${memberIdCounter}`;
+  const userId = `user-${memberIdCounter}`;
+  
+  const newMember: TripMember = {
+    id: memberId,
+    tripId,
+    userId,
+    profile: {
+      id: userId,
+      email,
+      name: name || email.split('@')[0],
+      surveyCompleted: false,
+      preferences: {},
+      createdAt: new Date(),
+    },
+    role,
+    rsvpStatus: 'pending',
+    travelItems: [],
+    bags: [],
+  };
+  
+  tripMembers.push(newMember);
+  return newMember;
+}
+
+export function updateMember(
+  memberId: string, 
+  updates: { roomAssignment?: string; role?: 'guest' | 'captain' | 'vip'; rsvpStatus?: 'pending' | 'confirmed' | 'declined' }
+): TripMember | undefined {
+  const memberIndex = tripMembers.findIndex(m => m.id === memberId);
+  if (memberIndex === -1) return undefined;
+  
+  if (updates.roomAssignment !== undefined) {
+    tripMembers[memberIndex].roomAssignment = updates.roomAssignment;
+  }
+  if (updates.role !== undefined) {
+    tripMembers[memberIndex].role = updates.role;
+  }
+  if (updates.rsvpStatus !== undefined) {
+    tripMembers[memberIndex].rsvpStatus = updates.rsvpStatus;
+  }
+  
+  return tripMembers[memberIndex];
+}
+
+export function removeMember(memberId: string): boolean {
+  const memberIndex = tripMembers.findIndex(m => m.id === memberId);
+  if (memberIndex === -1) return false;
+  
+  tripMembers.splice(memberIndex, 1);
+  return true;
+}
+
+export function changeMemberRole(memberId: string, newRole: 'guest' | 'captain' | 'vip'): TripMember | undefined {
+  const member = tripMembers.find(m => m.id === memberId);
+  if (!member) return undefined;
+  
+  member.role = newRole;
+  return member;
+}
