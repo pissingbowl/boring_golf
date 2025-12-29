@@ -39,7 +39,9 @@ import {
   ArrowRight,
   Check,
   Car,
-  Building
+  Building,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import { format } from "date-fns";
 import type { LedgerSummary, LedgerBalance, LedgerEntry, PaymentMethod, Settlement, TripMember } from "@shared/domain";
@@ -197,6 +199,8 @@ export default function Ledger() {
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [selectedBalance, setSelectedBalance] = useState<LedgerBalance | null>(null);
   const [activeTab, setActiveTab] = useState<'balances' | 'activity' | 'payments'>('balances');
+  const [balancesCollapsed, setBalancesCollapsed] = useState(false);
+  const [settleCollapsed, setSettleCollapsed] = useState(false);
 
   const { toast } = useToast();
 
@@ -396,7 +400,11 @@ export default function Ledger() {
 
       <div className="ledger-content-grid">
         <div className="ledger-card">
-          <div className="ledger-card-header">
+          <button 
+            className="ledger-card-header ledger-card-header-clickable"
+            onClick={() => setBalancesCollapsed(!balancesCollapsed)}
+            data-testid="button-toggle-balances"
+          >
             <div className="ledger-card-header-left">
               <div className="ledger-card-header-icon">
                 <Users />
@@ -414,12 +422,19 @@ export default function Ledger() {
                 </div>
               </div>
             </div>
-            {activeTab === 'balances' && unsettledCount > 0 && (
-              <span className="ledger-card-badge red">{unsettledCount} to settle</span>
-            )}
-          </div>
+            <div className="flex items-center gap-3">
+              {activeTab === 'balances' && unsettledCount > 0 && (
+                <span className="ledger-card-badge red">{unsettledCount} to settle</span>
+              )}
+              {balancesCollapsed ? (
+                <ChevronDown className="h-5 w-5 text-[var(--ledger-muted)]" />
+              ) : (
+                <ChevronUp className="h-5 w-5 text-[var(--ledger-muted)]" />
+              )}
+            </div>
+          </button>
 
-          {activeTab === 'balances' && (
+          {!balancesCollapsed && activeTab === 'balances' && (
             <div className="ledger-balance-list">
               {balances.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No balance data yet</p>
@@ -490,7 +505,7 @@ export default function Ledger() {
             </div>
           )}
 
-          {activeTab === 'activity' && (
+          {!balancesCollapsed && activeTab === 'activity' && (
             <div className="ledger-activity-list">
               {entriesLoading ? (
                 <div className="p-6 space-y-3">
@@ -538,7 +553,7 @@ export default function Ledger() {
             </div>
           )}
 
-          {activeTab === 'payments' && (
+          {!balancesCollapsed && activeTab === 'payments' && (
             <div className="ledger-activity-list">
               {!settlements || settlements.length === 0 ? (
                 <p className="text-center text-muted-foreground py-8">No payments recorded yet</p>
@@ -585,12 +600,23 @@ export default function Ledger() {
 
         <div>
           <div className="ledger-settle-card">
-            <div className="ledger-settle-header">
-              <div className="ledger-settle-title">Quick Settle</div>
-              <div className="ledger-settle-subtitle">Suggested payments to balance the books</div>
-            </div>
+            <button 
+              className="ledger-settle-header ledger-settle-header-clickable"
+              onClick={() => setSettleCollapsed(!settleCollapsed)}
+              data-testid="button-toggle-settle"
+            >
+              <div>
+                <div className="ledger-settle-title">Quick Settle</div>
+                <div className="ledger-settle-subtitle">Suggested payments to balance the books</div>
+              </div>
+              {settleCollapsed ? (
+                <ChevronDown className="h-5 w-5 text-[var(--ledger-muted)]" />
+              ) : (
+                <ChevronUp className="h-5 w-5 text-[var(--ledger-muted)]" />
+              )}
+            </button>
 
-            <div className="ledger-settle-list">
+            {!settleCollapsed && <div className="ledger-settle-list">
               {suggestedSettlements.length === 0 ? (
                 <div className="text-center text-muted-foreground py-6 text-sm">
                   No outstanding balances to settle
@@ -643,7 +669,7 @@ export default function Ledger() {
                   </div>
                 ))
               )}
-            </div>
+            </div>}
           </div>
         </div>
       </div>

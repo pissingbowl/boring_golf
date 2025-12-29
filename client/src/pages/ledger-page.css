@@ -233,6 +233,21 @@
   padding: 20px 24px;
   border-bottom: 1px solid var(--ledger-border);
   gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.ledger-card-header-clickable {
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.ledger-card-header-clickable:hover {
+  background: var(--ledger-background);
 }
 
 .ledger-card-header-left {
@@ -416,8 +431,26 @@
 }
 
 .ledger-settle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 20px 24px;
   border-bottom: 1px solid var(--ledger-border);
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+}
+
+.ledger-settle-header-clickable {
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.ledger-settle-header-clickable:hover {
+  background: var(--ledger-background);
 }
 
 .ledger-settle-title {
