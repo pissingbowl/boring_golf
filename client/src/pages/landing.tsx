@@ -197,7 +197,15 @@ export default function Landing() {
           <h1 data-testid="text-hero-title">
             Golf trips so smooth,<br />they're <em>boring</em>
           </h1>
-          <p data-testid="text-hero-subtitle">
+          <p 
+            data-testid="text-hero-subtitle"
+            style={{
+              fontFamily: "'Cormorant Garamond', Georgia, serif",
+              fontStyle: 'italic',
+              fontWeight: 400,
+              color: 'var(--text-muted)',
+            }}
+          >
             The logistics operating system that handles every detail—flights, tee times, 
             lodging, dinner reservations—so you can focus on the game.
           </p>
