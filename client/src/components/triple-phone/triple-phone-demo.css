@@ -322,6 +322,15 @@
   font-size: 1.5rem;
   margin-bottom: 6px;
   line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tpd-card-icon-svg {
+  width: 32px;
+  height: 32px;
+  color: var(--tpd-accent);
 }
 
 .tpd-card-value {
@@ -645,7 +654,17 @@
   transform: translateY(0);
 }
 
-.tpd-lb-banner-icon { font-size: 1.125rem; }
+.tpd-lb-banner-icon { 
+  font-size: 1.125rem; 
+  display: flex;
+  align-items: center;
+}
+
+.tpd-banner-icon-svg {
+  width: 20px;
+  height: 20px;
+  color: var(--tpd-accent);
+}
 .tpd-lb-banner-content { flex: 1; }
 
 .tpd-lb-banner-title {
@@ -887,6 +906,16 @@
 .tpd-activity-icon.lodging { background: rgba(59, 130, 246, 0.1); }
 .tpd-activity-icon.transport { background: rgba(139, 92, 246, 0.1); }
 
+.tpd-activity-icon-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.tpd-activity-icon.food .tpd-activity-icon-svg { color: #EF4444; }
+.tpd-activity-icon.golf .tpd-activity-icon-svg { color: #4CAF50; }
+.tpd-activity-icon.lodging .tpd-activity-icon-svg { color: #3B82F6; }
+.tpd-activity-icon.transport .tpd-activity-icon-svg { color: #8B5CF6; }
+
 .tpd-activity-info {
   flex: 1;
   min-width: 0;
@@ -945,6 +974,18 @@
 
 .tpd-settle-avatars .tpd-ledger-row-avatar:last-child {
   margin-right: 0;
+}
+
+.tpd-settle-arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--tpd-muted);
+  margin: 0 2px;
+}
+
+.tpd-settle-arrow svg {
+  width: 100%;
+  height: 100%;
 }
 
 .tpd-settle-info { flex: 1; }

@@ -1,16 +1,90 @@
 import { useState, useEffect } from "react";
 import "./triple-phone-demo.css";
 
+const ClockIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="12" cy="12" r="10" />
+    <polyline points="12 6 12 12 16 14" />
+  </svg>
+);
+
+const CloudIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+  </svg>
+);
+
+const SunCloudIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="tpd-card-icon-svg">
+    <path d="M12 2v2M4.93 4.93l1.41 1.41M2 12h2M4.93 19.07l1.41-1.41M12 20v2M18.66 18.66l1.41 1.41M20 12h2M18.66 5.34l1.41-1.41" opacity="0.3" />
+    <circle cx="12" cy="12" r="4" opacity="0.5" />
+    <path d="M15 14a4 4 0 0 1 2.5 6H6a5 5 0 0 1-.5-10 6 6 0 0 1 11.5 0Z" />
+  </svg>
+);
+
+const TargetIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const UsersIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+  </svg>
+);
+
+const PlaneIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-card-icon-svg">
+    <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+  </svg>
+);
+
+const FlameIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-banner-icon-svg">
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+  </svg>
+);
+
+const UtensilsIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-activity-icon-svg">
+    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+  </svg>
+);
+
+const FlagIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-activity-icon-svg">
+    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />
+  </svg>
+);
+
+const BuildingIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-activity-icon-svg">
+    <path d="M6 22V2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v20M2 22h20M10 6h4M10 10h4M10 14h4M10 18h4" />
+  </svg>
+);
+
+const BeerIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-activity-icon-svg">
+    <path d="M17 11h1a3 3 0 0 1 0 6h-1M6 7v13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7M6 7h12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+  </svg>
+);
+
+const CarIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="tpd-activity-icon-svg">
+    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.5-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M7 17h10" />
+    <circle cx="7" cy="17" r="2" />
+    <circle cx="17" cy="17" r="2" />
+  </svg>
+);
+
 const liveCards = [
   {
     id: 1,
     badge: "Coming Up",
-    badgeIcon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="12 6 12 12 16 14" />
-      </svg>
-    ),
+    badgeIcon: <ClockIcon />,
     value: "1h 23m",
     valueClass: "gold",
     sub: "until tee time",
@@ -20,12 +94,8 @@ const liveCards = [
   {
     id: 2,
     badge: "Weather",
-    badgeIcon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
-      </svg>
-    ),
-    icon: "\u2601\uFE0F",
+    badgeIcon: <CloudIcon />,
+    iconComponent: <SunCloudIcon />,
     value: "72\u00B0F",
     sub: "Partly Cloudy",
     detail: "Wind 8mph NE",
@@ -33,12 +103,7 @@ const liveCards = [
   {
     id: 3,
     badge: "On Course",
-    badgeIcon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <circle cx="12" cy="12" r="10" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-    ),
+    badgeIcon: <TargetIcon />,
     value: "Hole 7",
     valueClass: "sm",
     sub: "Par 4 \u2022 438 yards",
@@ -48,13 +113,8 @@ const liveCards = [
   {
     id: 4,
     badge: "Crew Update",
-    badgeIcon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-      </svg>
-    ),
-    icon: "\u2708\uFE0F",
+    badgeIcon: <UsersIcon />,
+    iconComponent: <PlaneIcon />,
     value: "Jake Landed",
     valueClass: "sm",
     sub: "RDU Airport \u2022 Just now",
@@ -80,11 +140,11 @@ const balances = [
 ];
 
 const activities = [
-  { icon: "\uD83C\uDF7D\uFE0F", iconClass: "food", title: "Dinner at The Deuce", meta: "Marcus paid \u2022 Yesterday", amount: "$847", split: "\u00F7 8 people" },
-  { icon: "\u26F3", iconClass: "golf", title: "Golf Cart Rental", meta: "Marcus paid \u2022 Yesterday", amount: "$320", split: "\u00F7 4 carts" },
-  { icon: "\uD83C\uDFE8", iconClass: "lodging", title: "Lodging Deposit", meta: "Jake paid \u2022 Dec 15", amount: "$2,400", split: "\u00F7 8 people" },
-  { icon: "\uD83C\uDF7A", iconClass: "food", title: "Bar Tab \u2014 Day 1", meta: "Devon paid \u2022 Yesterday", amount: "$286", split: "\u00F7 8 people" },
-  { icon: "\uD83D\uDE90", iconClass: "transport", title: "Airport Shuttle", meta: "Jake paid \u2022 Dec 27", amount: "$180", split: "\u00F7 6 people" },
+  { iconComponent: <UtensilsIcon />, iconClass: "food", title: "Dinner at The Deuce", meta: "Marcus paid \u2022 Yesterday", amount: "$847", split: "\u00F7 8 people" },
+  { iconComponent: <FlagIcon />, iconClass: "golf", title: "Golf Cart Rental", meta: "Marcus paid \u2022 Yesterday", amount: "$320", split: "\u00F7 4 carts" },
+  { iconComponent: <BuildingIcon />, iconClass: "lodging", title: "Lodging Deposit", meta: "Jake paid \u2022 Dec 15", amount: "$2,400", split: "\u00F7 8 people" },
+  { iconComponent: <BeerIcon />, iconClass: "food", title: "Bar Tab \u2014 Day 1", meta: "Devon paid \u2022 Yesterday", amount: "$286", split: "\u00F7 8 people" },
+  { iconComponent: <CarIcon />, iconClass: "transport", title: "Airport Shuttle", meta: "Jake paid \u2022 Dec 27", amount: "$180", split: "\u00F7 6 people" },
 ];
 
 export function TriplePhoneDemo() {
@@ -167,7 +227,7 @@ export function TriplePhoneDemo() {
                         {card.badgeIcon}
                         {card.badge}
                       </div>
-                      {card.icon && <div className="tpd-card-icon">{card.icon}</div>}
+                      {card.iconComponent && <div className="tpd-card-icon">{card.iconComponent}</div>}
                       <div className={`tpd-card-value ${card.valueClass || ""}`}>{card.value}</div>
                       <div className="tpd-card-sub">{card.sub}</div>
                       {card.quote && <div className="tpd-card-quote">{card.quote}</div>}
@@ -271,8 +331,8 @@ export function TriplePhoneDemo() {
                     <div className="tpd-lb-stat-label">Pot Left</div>
                   </div>
                 </div>
-                <div className={`tpd-lb-banner ${showBanner ? "visible" : ""}`}>
-                  <span className="tpd-lb-banner-icon">\uD83D\uDD25</span>
+                <div className={`tpd-lb-banner ${showBanner ? "visible" : ""}`} data-testid="leaderboard-banner">
+                  <span className="tpd-lb-banner-icon"><FlameIcon /></span>
                   <div className="tpd-lb-banner-content">
                     <div className="tpd-lb-banner-title">Skin Won \u2014 Hole 12</div>
                     <div className="tpd-lb-banner-msg">Marcus wins $40</div>
@@ -346,7 +406,7 @@ export function TriplePhoneDemo() {
                     <div className="tpd-ledger-list">
                       {activities.map((activity, index) => (
                         <div key={index} className="tpd-activity-row">
-                          <div className={`tpd-activity-icon ${activity.iconClass}`}>{activity.icon}</div>
+                          <div className={`tpd-activity-icon ${activity.iconClass}`}>{activity.iconComponent}</div>
                           <div className="tpd-activity-info">
                             <div className="tpd-activity-title">{activity.title}</div>
                             <div className="tpd-activity-meta">{activity.meta}</div>
@@ -362,15 +422,19 @@ export function TriplePhoneDemo() {
 
                   {/* Settle Page */}
                   <div className={`tpd-ledger-page ${currentLedgerTab === 2 ? "active" : ""} ${exitingLedgerTab === 2 ? "exiting" : ""}`}>
-                    <div className="tpd-settle-card">
+                    <div className="tpd-settle-card" data-testid="settle-card-1">
                       <div className="tpd-settle-header">
                         <div className="tpd-settle-avatars">
                           <div className="tpd-ledger-row-avatar">RO</div>
-                          <div className="tpd-ledger-row-avatar">\u2192</div>
+                          <div className="tpd-settle-arrow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M5 12h14M12 5l7 7-7 7" />
+                            </svg>
+                          </div>
                           <div className="tpd-ledger-row-avatar">MC</div>
                         </div>
                         <div className="tpd-settle-info">
-                          <div className="tpd-settle-title">Ryan \u2192 Marcus</div>
+                          <div className="tpd-settle-title">Ryan to Marcus</div>
                           <div className="tpd-settle-desc">For dinner, drinks</div>
                         </div>
                         <div className="tpd-settle-amount">$67</div>
@@ -380,22 +444,26 @@ export function TriplePhoneDemo() {
                         <div className="tpd-settle-method">Cash</div>
                       </div>
                     </div>
-                    <div className="tpd-settle-card">
+                    <div className="tpd-settle-card" data-testid="settle-card-2">
                       <div className="tpd-settle-header">
                         <div className="tpd-settle-avatars">
                           <div className="tpd-ledger-row-avatar">TN</div>
-                          <div className="tpd-ledger-row-avatar">\u2192</div>
+                          <div className="tpd-settle-arrow">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M5 12h14M12 5l7 7-7 7" />
+                            </svg>
+                          </div>
                           <div className="tpd-ledger-row-avatar">JM</div>
                         </div>
                         <div className="tpd-settle-info">
-                          <div className="tpd-settle-title">Tommy \u2192 Jake</div>
+                          <div className="tpd-settle-title">Tommy to Jake</div>
                           <div className="tpd-settle-desc">For range balls</div>
                         </div>
                         <div className="tpd-settle-amount">$34</div>
                       </div>
                       <div className="tpd-settle-methods">
-                        <div className="tpd-settle-method primary">Venmo</div>
-                        <div className="tpd-settle-method">Cash</div>
+                        <div className="tpd-settle-method primary" data-testid="settle-method-venmo">Venmo</div>
+                        <div className="tpd-settle-method" data-testid="settle-method-cash">Cash</div>
                       </div>
                     </div>
                   </div>
