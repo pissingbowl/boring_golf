@@ -18,6 +18,7 @@ import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Tournament, Team, Leaderboard, LeaderboardEntry, Trip, TripMember, GameDefinition } from "@shared/domain";
 import { TournamentDesigner, GameCard } from "@/components/operator/tournament-designer";
+import { useActiveTripRole } from "@/hooks/use-user-role";
 
 const TRIP_ID = "trip-001";
 
@@ -41,6 +42,7 @@ function TournamentsSkeleton() {
 
 export default function Tournaments() {
   const [activeTab, setActiveTab] = useState<"games" | "tournaments">("games");
+  const { isCaptain } = useActiveTripRole();
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID]
@@ -114,7 +116,7 @@ export default function Tournaments() {
               </div>
               <div className="bg-games-grid">
                 {sideGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} />
+                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
                 ))}
               </div>
             </div>
@@ -130,7 +132,7 @@ export default function Tournaments() {
               </div>
               <div className="bg-games-grid">
                 {regularGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} />
+                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
                 ))}
               </div>
             </div>
@@ -146,7 +148,7 @@ export default function Tournaments() {
               </div>
               <div className="bg-games-grid">
                 {tournamentGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} />
+                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
                 ))}
               </div>
             </div>

@@ -545,9 +545,10 @@ interface GameCardProps {
   members: TripMember[];
   tripId: string;
   onDeleted?: () => void;
+  showManageGroups?: boolean;
 }
 
-export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
+export function GameCard({ game, members, tripId, onDeleted, showManageGroups = true }: GameCardProps) {
   const [, navigate] = useLocation();
   const categoryConfig = CATEGORY_CONFIG[game.category];
   const Icon = categoryConfig.icon;
@@ -697,10 +698,12 @@ export function GameCard({ game, members, tripId, onDeleted }: GameCardProps) {
           <p className="text-xs text-muted-foreground border-t pt-3">{game.rules}</p>
         )}
 
-        {/* Manage Groups Button */}
-        <div className="border-t pt-3">
-          <GroupManager gameId={game.id} gameName={game.name} members={members} />
-        </div>
+        {/* Manage Groups Button - Only shown for captains/admins */}
+        {showManageGroups && (
+          <div className="border-t pt-3">
+            <GroupManager gameId={game.id} gameName={game.name} members={members} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );
