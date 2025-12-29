@@ -117,7 +117,7 @@ export default function Landing() {
           <div className="bg-hero-buttons">
             <Link 
               href="/trip-designer"
-              className="bg-btn-primary text-[17px]" 
+              className="bg-btn bg-btn-primary text-[17px]" 
               data-testid="link-plan-trip"
             >
               Plan your first trip
@@ -128,6 +128,8 @@ export default function Landing() {
           <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
         </div>
       </section>
+      {/* Divider */}
+      <div className="w-full border-t border-[var(--bg-accent)]/20" style={{ position: 'relative', zIndex: 2 }} />
       {/* Triple Phone Demo */}
       <div 
         style={{ 
@@ -141,6 +143,8 @@ export default function Landing() {
       >
         <TriplePhoneDemo />
       </div>
+      {/* Divider */}
+      <div className="w-full border-t border-[var(--bg-accent)]/30" style={{ position: 'relative', zIndex: 2 }} />
       <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-container">
           <div>
