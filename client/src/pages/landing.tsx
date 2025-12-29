@@ -76,7 +76,7 @@ export default function Landing() {
   return (
     <div 
       className="min-h-screen" 
-      style={{ background: "var(--bg-background)", position: 'relative', overflow: 'hidden' }}
+      style={{ background: "var(--bg-background)", position: 'relative' }}
     >
       {/* Canvas texture - very back layer */}
       <div
