@@ -145,7 +145,7 @@ export default function Landing() {
       </div>
       {/* Divider */}
       <div className="w-full border-t border-[var(--bg-accent)]/30" style={{ position: 'relative', zIndex: 2 }} />
-      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
+      <section className="bg-section-dark border border-[var(--bg-accent)]/20 rounded-lg mx-4" id="features" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
