@@ -23,7 +23,8 @@ import {
   Flag,
   Wallet,
   Sparkles,
-  ClipboardList
+  ClipboardList,
+  Home
 } from "lucide-react";
 
 const menuItems = [
@@ -85,7 +86,7 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3 hover-elevate rounded-md -m-1 p-1" data-testid="link-home-logo">
           <div className="h-8 w-8 rounded-md bg-primary flex items-center justify-center">
             <Flag className="h-4 w-4 text-primary-foreground" />
           </div>
@@ -93,9 +94,27 @@ export function AppSidebar() {
             <h2 className="font-semibold text-sm">Golf Ops</h2>
             <p className="text-xs text-muted-foreground">Trip Coordinator</p>
           </div>
-        </div>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton 
+                  asChild 
+                  isActive={location === "/"}
+                  data-testid="nav-home"
+                >
+                  <Link href="/">
+                    <Home className="h-4 w-4" />
+                    <span>Home</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
         <SidebarGroup>
           <SidebarGroupLabel>Operations</SidebarGroupLabel>
           <SidebarGroupContent>
