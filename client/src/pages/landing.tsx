@@ -286,23 +286,10 @@ export default function Landing() {
             </ul>
           </div>
 
-          <div className="bg-stats-grid">
-            <div className="bg-stat">
-              <span className="bg-stat-value">847</span>
-              <span className="bg-stat-label">Trips planned</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">6.2k</span>
-              <span className="bg-stat-label">Golfers served</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">94%</span>
-              <span className="bg-stat-label">On-time arrivals</span>
-            </div>
-            <div className="bg-stat">
-              <span className="bg-stat-value">0</span>
-              <span className="bg-stat-label">Group texts needed</span>
-            </div>
+          <div className="flex items-center justify-center p-8">
+            <p className="text-xl font-bold text-[var(--text-cream)]" data-testid="text-tagline">
+              Built for the guy who always ends up planning the trip
+            </p>
           </div>
         </div>
       </section>
