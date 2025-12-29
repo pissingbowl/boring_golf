@@ -18,6 +18,14 @@ export default function Landing() {
   const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [video2Ready, setVideo2Ready] = useState(false);
+  
+  // Track video play counts - disable scroll effect after 2 plays
+  const video1PlayCount = useRef(0);
+  const video2PlayCount = useRef(0);
+  const video1WasAtEnd = useRef(false);
+  const video2WasAtEnd = useRef(false);
+  const [video1Disabled, setVideo1Disabled] = useState(false);
+  const [video2Disabled, setVideo2Disabled] = useState(false);
 
   // Handle video metadata loaded
   useEffect(() => {
@@ -66,8 +74,8 @@ export default function Landing() {
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
 
-      // Scroll-linked video scrubbing (first video)
-      if (videoRef.current && videoSectionRef.current && videoReady) {
+      // Scroll-linked video scrubbing (first video) - only if not disabled
+      if (videoRef.current && videoSectionRef.current && videoReady && !video1Disabled) {
         const rect = videoSectionRef.current.getBoundingClientRect();
         const sectionHeight = rect.height - window.innerHeight;
         const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
@@ -75,6 +83,16 @@ export default function Landing() {
         if (videoRef.current.duration && !isNaN(videoRef.current.duration)) {
           videoRef.current.currentTime = scrollProgress * videoRef.current.duration;
         }
+
+        // Track play completions
+        const isAtEnd = scrollProgress > 0.95;
+        if (isAtEnd && !video1WasAtEnd.current) {
+          video1PlayCount.current++;
+          if (video1PlayCount.current >= 2) {
+            setVideo1Disabled(true);
+          }
+        }
+        video1WasAtEnd.current = isAtEnd;
 
         // Text overlay fade in/out (25% sooner: 0.05-0.45 instead of 0.3-0.7)
         let opacity = 0;
@@ -88,8 +106,8 @@ export default function Landing() {
         setTextOverlayOpacity(opacity);
       }
 
-      // Scroll-linked video scrubbing (second video)
-      if (video2Ref.current && videoSection2Ref.current && video2Ready) {
+      // Scroll-linked video scrubbing (second video) - only if not disabled
+      if (video2Ref.current && videoSection2Ref.current && video2Ready && !video2Disabled) {
         const rect = videoSection2Ref.current.getBoundingClientRect();
         const sectionHeight = rect.height - window.innerHeight;
         const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
@@ -97,6 +115,16 @@ export default function Landing() {
         if (video2Ref.current.duration && !isNaN(video2Ref.current.duration)) {
           video2Ref.current.currentTime = scrollProgress * video2Ref.current.duration;
         }
+
+        // Track play completions
+        const isAtEnd = scrollProgress > 0.95;
+        if (isAtEnd && !video2WasAtEnd.current) {
+          video2PlayCount.current++;
+          if (video2PlayCount.current >= 2) {
+            setVideo2Disabled(true);
+          }
+        }
+        video2WasAtEnd.current = isAtEnd;
 
         // Text overlay fade in/out for second video (25% sooner: 0.05-0.45)
         let opacity2 = 0;
@@ -115,7 +143,7 @@ export default function Landing() {
     handleScroll();
     
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [videoReady, video2Ready]);
+  }, [videoReady, video2Ready, video1Disabled, video2Disabled]);
 
   return (
     <div 
