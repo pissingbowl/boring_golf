@@ -349,7 +349,23 @@ export default function Landing() {
         />
         <TriplePhoneDemo />
       </div>
-      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
+      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}>
+        <div 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundImage: `url(${topoPattern})`,
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            opacity: 0.08,
+            filter: 'invert(1)',
+            mixBlendMode: 'screen',
+            pointerEvents: 'none',
+          }}
+        />
         <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
