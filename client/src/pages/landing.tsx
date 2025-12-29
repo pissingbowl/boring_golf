@@ -192,7 +192,8 @@ export default function Landing() {
           }}
           data-testid="video-aerial-divider"
         >
-          <source src="/videos/TO REPLIT-HD 720p.mov" type="video/quicktime" />
+          <source src="/videos/aerial-golf.mov" type="video/mp4" />
+          Your browser does not support the video tag.
         </video>
       </div>
 
