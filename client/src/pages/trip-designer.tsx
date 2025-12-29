@@ -516,7 +516,7 @@ export default function TripDesigner() {
                       <FormLabel>Dining Preferences (optional)</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Any dietary restrictions, cuisine preferences, or restaurant requests..."
+                          placeholder="Cuisine preferences or restaurant requests..."
                           className="resize-none"
                           {...field}
                           data-testid="textarea-dinner-notes"
