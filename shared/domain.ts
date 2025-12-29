@@ -739,6 +739,116 @@ export type LiveCard =
   | LiveCardCourseSpotlight;
 
 // ============================================
+// TRIPLE PHONE DEMO TYPES (Landing Page)
+// ============================================
+
+// LIVE Feed Demo Card Types
+export type LiveDemoCardType = 
+  | 'tee_time_countdown'
+  | 'weather'
+  | 'hole_info'
+  | 'crew_arrival'
+  | 'dinner'
+  | 'bags';
+
+export interface LiveDemoCard {
+  id: string;
+  type: LiveDemoCardType;
+  badge: string;
+  icon: string;
+  value?: string;
+  valueSub?: string;
+  quote?: string;
+  tip?: string;
+  detail?: string;
+  status?: {
+    type: 'confirmed' | 'warning' | 'info';
+    label: string;
+  };
+}
+
+// Leaderboard Demo Types
+export interface LeaderboardDemoPlayer {
+  position: number | null;
+  initials: string;
+  name: string;
+  todayScore: string;
+  scoreClass: 'under' | 'over' | 'even';
+  skinsCount: number;
+  winnings?: number;
+  isLeader?: boolean;
+}
+
+export interface LeaderboardDemoState {
+  gameName: string;
+  buyIn: string;
+  currentHole: number;
+  totalHoles: number;
+  skinsWon: number;
+  players: LeaderboardDemoPlayer[];
+  stats: {
+    carryover: number;
+    skinsWonCount: number;
+    potRemaining: number;
+  };
+  banner?: {
+    icon: string;
+    title: string;
+    message: string;
+  };
+}
+
+// Ledger Demo Types
+export type LedgerDemoTab = 'balances' | 'activity' | 'settle';
+
+export interface LedgerDemoBalance {
+  initials: string;
+  name: string;
+  role?: string;
+  balance: number;
+  detail: string;
+}
+
+export interface LedgerDemoActivity {
+  id: string;
+  icon: string;
+  category: string;
+  title: string;
+  paidBy: string;
+  amount: number;
+  splitCount: number;
+  timeAgo: string;
+}
+
+export interface LedgerDemoSettlement {
+  fromInitials: string;
+  fromName: string;
+  toInitials: string;
+  toName: string;
+  amount: number;
+  reason: string;
+}
+
+export interface LedgerDemoState {
+  totalExpenses: number;
+  participantCount: number;
+  transactionCount: number;
+  balances: LedgerDemoBalance[];
+  activities: LedgerDemoActivity[];
+  settlements: LedgerDemoSettlement[];
+}
+
+// Combined demo payload for landing page
+export interface TriplePhoneDemoData {
+  tripName: string;
+  tripDay: number;
+  totalDays: number;
+  liveCards: LiveDemoCard[];
+  leaderboard: LeaderboardDemoState;
+  ledger: LedgerDemoState;
+}
+
+// ============================================
 // API RESPONSE TYPES
 // ============================================
 
