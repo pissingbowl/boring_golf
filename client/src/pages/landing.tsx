@@ -7,6 +7,7 @@ import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import topoPattern from "@assets/4_1767013761580.png";
 import { useEffect, useRef, useState } from "react";
+import { supabase } from "@/lib/supabase";
 
 export default function Landing() {
   const patternRef = useRef<HTMLDivElement>(null);
@@ -564,6 +565,8 @@ export default function Landing() {
           <form
               onSubmit={async (e) => {
                 e.preventDefault();
+                console.log('Form submitted - using Supabase magic link');
+                alert('Form submitted! Sending magic link...');
                 const formData = new FormData(e.currentTarget);
                 const email = formData.get('email') as string;
                 const data = {
@@ -578,7 +581,6 @@ export default function Landing() {
                 localStorage.setItem('pendingProfile', JSON.stringify(data));
 
                 try {
-                  const { supabase } = await import('@/lib/supabase');
                   const { error } = await supabase.auth.signInWithOtp({
                     email,
                     options: {
