@@ -681,12 +681,12 @@
 
 /* Hero Section */
 .bg-hero {
-  padding: var(--space-16) var(--space-8) var(--space-24);
+  padding: var(--space-8) var(--space-8) var(--space-12);
   max-width: 1280px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: var(--space-12);
+  gap: var(--space-8);
   align-items: center;
 }
 
@@ -749,15 +749,15 @@
 .bg-section-dark {
   background: var(--bg-primary);
   color: var(--bg-white);
-  padding: var(--space-24) var(--space-8);
-  margin: var(--space-16) 0;
+  padding: var(--space-12) var(--space-8);
+  margin: 0;
   transition: background-color var(--duration-normal) var(--ease-out);
 }
 
 .bg-section-dark .bg-container {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--space-16);
+  gap: var(--space-8);
   align-items: center;
 }
 

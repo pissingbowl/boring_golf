@@ -232,7 +232,7 @@ export default function Landing() {
           position: 'relative', 
           zIndex: 2,
           height: '200vh',
-          background: 'var(--bg-cream)',
+          background: '#EDEAE4',
         }}
         data-testid="video-scroll-section"
       >
@@ -244,10 +244,10 @@ export default function Landing() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '40px 20px',
+            padding: 0,
           }}
         >
-          <div style={{ position: 'relative', width: '100%', maxWidth: '1200px' }}>
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
             <video
               ref={videoRef}
               className="scroll-video"
@@ -257,11 +257,8 @@ export default function Landing() {
               preload="metadata"
               style={{
                 width: '100%',
-                height: 'auto',
-                maxHeight: '80vh',
+                height: '100%',
                 objectFit: 'cover',
-                borderRadius: '8px',
-                border: '2px solid var(--bg-accent)',
                 display: 'block',
               }}
               data-testid="video-scroll"
@@ -275,9 +272,11 @@ export default function Landing() {
                 transform: 'translate(-50%, -50%)',
                 fontFamily: "'Cormorant Garamond', Georgia, serif",
                 fontStyle: 'italic',
-                fontSize: '4rem',
+                fontSize: '5rem',
+                fontWeight: 500,
+                letterSpacing: '0.08em',
                 color: '#ffffff',
-                textShadow: '0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.6), 0 0 60px rgba(255,255,255,0.4), 2px 2px 10px rgba(0,0,0,0.9)',
+                textShadow: '0 0 30px rgba(255,255,255,0.9), 0 0 60px rgba(255,255,255,0.7), 0 0 90px rgba(255,255,255,0.5), 0 4px 20px rgba(0,0,0,0.95)',
                 opacity: textOverlayOpacity,
                 transition: 'opacity 0.1s ease-out',
                 pointerEvents: 'none',
@@ -291,24 +290,20 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-full border-t border-[var(--bg-accent)]/20" style={{ position: 'relative', zIndex: 2 }} />
       {/* Triple Phone Demo */}
       <div 
         style={{ 
           position: 'relative', 
           zIndex: 2, 
           width: '100%',
-          padding: '60px 20px',
-          background: 'linear-gradient(180deg, var(--bg-cream) 0%, var(--bg-dark) 100%)',
+          padding: '32px 20px',
+          background: '#F5F3EF',
         }}
         data-testid="iphone-mockups-container"
       >
         <TriplePhoneDemo />
       </div>
-      {/* Divider */}
-      <div className="w-full border-t border-[var(--bg-accent)]/30" style={{ position: 'relative', zIndex: 2 }} />
-      <section className="bg-section-dark border border-[var(--bg-accent)]/20 rounded-lg mx-4" id="features" style={{ position: 'relative', zIndex: 2 }}>
+      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-container">
           <div>
             <h2 data-testid="text-feature-title">
@@ -337,8 +332,8 @@ export default function Landing() {
             </ul>
           </div>
 
-          <div className="flex items-center justify-center p-8">
-            <p className="text-xl font-bold text-[var(--text-cream)]" data-testid="text-tagline">
+          <div className="flex items-center justify-center p-4">
+            <p className="text-lg font-bold text-[var(--text-cream)]" data-testid="text-tagline">
               Built for the guy who always ends up planning the trip
             </p>
           </div>
@@ -351,6 +346,7 @@ export default function Landing() {
           height: '200vh',
           position: 'relative',
           zIndex: 1,
+          background: '#EDEAE4',
         }}
         ref={videoSection2Ref}
         data-testid="video-scroll-section-2"
@@ -363,10 +359,10 @@ export default function Landing() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            overflow: 'visible',
+            padding: 0,
           }}
         >
-          <div style={{ position: 'relative', width: '80%', maxWidth: '900px' }}>
+          <div style={{ position: 'relative', width: '100%', height: '100%' }}>
             <video
               ref={video2Ref}
               src="/videos/2golf_aerial.mp4"
@@ -375,10 +371,9 @@ export default function Landing() {
               preload="auto"
               style={{
                 width: '100%',
-                height: 'auto',
+                height: '100%',
+                objectFit: 'cover',
                 display: 'block',
-                border: '2px solid var(--bg-accent)',
-                borderRadius: '8px',
               }}
               data-testid="video-scroll-2"
             />
@@ -390,11 +385,13 @@ export default function Landing() {
                 transform: 'translate(-50%, -50%)',
                 fontFamily: "'Cormorant Garamond', serif",
                 fontStyle: 'italic',
-                fontSize: '4rem',
+                fontSize: '6rem',
+                fontWeight: 500,
+                letterSpacing: '0.1em',
                 color: '#ffffff',
-                textShadow: '0 0 20px rgba(255,255,255,0.8), 0 0 40px rgba(255,255,255,0.6), 0 0 60px rgba(255,255,255,0.4), 2px 2px 10px rgba(0,0,0,0.9)',
+                textShadow: '0 0 40px rgba(255,255,255,0.95), 0 0 80px rgba(255,255,255,0.8), 0 0 120px rgba(255,255,255,0.6), 0 6px 30px rgba(0,0,0,0.98)',
                 opacity: textOverlay2Opacity,
-                transition: 'opacity 0.1s ease-out',
+                transition: 'opacity 0.15s ease-out',
                 pointerEvents: 'none',
                 whiteSpace: 'nowrap',
               }}
