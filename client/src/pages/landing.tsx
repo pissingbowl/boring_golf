@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Check, Flag } from "lucide-react";
+import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import { TriplePhoneDemo } from "@/components/triple-phone/TriplePhoneDemo";
 import { SecondPhoneRowDemo } from "@/components/triple-phone/SecondPhoneRowDemo";
@@ -331,45 +331,39 @@ export default function Landing() {
         </div>
       </nav>
       <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
-        <div className="bg-hero-content" style={{ display: 'flex', alignItems: 'flex-start', gap: '24px', transform: 'translateX(40px)' }}>
-          {/* Golf flagpin icon */}
-          <div style={{ paddingTop: '8px' }} data-testid="hero-flagpin">
-            <Flag style={{ width: '32px', height: '32px', color: 'var(--accent)' }} />
+        <div className="bg-hero-content">
+          <div data-testid="text-hero-headlines" style={{ marginBottom: '1.5rem' }}>
+            <h1 style={{ marginBottom: '0.25rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-1">
+              Golf trips so smooth they're <em>boring</em>
+            </h1>
+            <h1 style={{ marginBottom: '0.25rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-2">
+              Golf swings so simple they're <em>boring</em>
+            </h1>
+            <h1 style={{ marginBottom: '0', whiteSpace: 'nowrap' }} data-testid="text-hero-title-3">
+              Golf minds so quiet they're <em>boring</em>
+            </h1>
           </div>
-          <div>
-            <div data-testid="text-hero-headlines" style={{ marginBottom: '1.5rem' }}>
-              <h1 style={{ marginBottom: '0.75rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-1">
-                Golf trips so smooth they're <em>boring</em>
-              </h1>
-              <h1 style={{ marginBottom: '0.75rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-2">
-                Golf swings so simple they're <em>boring</em>
-              </h1>
-              <h1 style={{ marginBottom: '0', whiteSpace: 'nowrap' }} data-testid="text-hero-title-3">
-                Golf minds so quiet they're <em>boring</em>
-              </h1>
-            </div>
-            <p
-              data-testid="text-hero-goal"
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontStyle: 'italic',
-                fontWeight: 600,
-                fontSize: '1.5rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '1.5rem',
-              }}
+          <p
+            data-testid="text-hero-goal"
+            style={{
+              fontFamily: "'Cormorant Garamond', Georgia, serif",
+              fontStyle: 'italic',
+              fontWeight: 400,
+              fontSize: '1.25rem',
+              color: 'var(--text-secondary)',
+              marginBottom: '1.5rem',
+            }}
+          >
+            That is the goal.
+          </p>
+          <div className="bg-hero-buttons">
+            <Link 
+              href="/trip-designer"
+              className="bg-btn bg-btn-primary text-[17px]" 
+              data-testid="link-plan-trip"
             >
-              That is the goal.
-            </p>
-            <div className="bg-hero-buttons">
-              <Link 
-                href="/trip-designer"
-                className="bg-btn bg-btn-primary text-[17px]" 
-                data-testid="link-plan-trip"
-              >
-                Plan your first trip
-              </Link>
-            </div>
+              Plan your first trip
+            </Link>
           </div>
         </div>
         <div className="bg-hero-mascot" style={{ position: 'relative' }}>
@@ -381,8 +375,6 @@ export default function Landing() {
               filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25))',
               position: 'relative',
               zIndex: 1,
-              transform: 'scale(1.2)',
-              transformOrigin: 'bottom center',
             }}
           />
           {/* Ground shadow under feet */}
