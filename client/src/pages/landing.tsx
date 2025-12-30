@@ -370,13 +370,29 @@ export default function Landing() {
             Built for the guy who always ends up planning the trip
           </p>
         </div>
-        <div className="bg-hero-mascot">
+        <div className="bg-hero-mascot" style={{ position: 'relative' }}>
           <img 
             src={mascotImage} 
             alt="Boring Golf Mascot" 
             data-testid="img-mascot"
             style={{
               filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25))',
+              position: 'relative',
+              zIndex: 1,
+            }}
+          />
+          {/* Ground shadow under feet */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '5%',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '60%',
+              height: '12px',
+              background: 'radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.1) 40%, transparent 70%)',
+              borderRadius: '50%',
+              zIndex: 0,
             }}
           />
         </div>
