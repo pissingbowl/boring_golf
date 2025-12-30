@@ -332,20 +332,29 @@ export default function Landing() {
       </nav>
       <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-hero-content">
-          <h1 data-testid="text-hero-title">
-            Golf trips so smooth,<br />they're <em>boring</em>
-          </h1>
-          <p 
-            data-testid="text-hero-subtitle"
+          <div data-testid="text-hero-headlines" style={{ marginBottom: '1.5rem' }}>
+            <h1 style={{ marginBottom: '0.25rem' }} data-testid="text-hero-title-1">
+              Golf trips so smooth they're <em>boring</em>
+            </h1>
+            <h1 style={{ marginBottom: '0.25rem' }} data-testid="text-hero-title-2">
+              Golf swings so simple they're <em>boring</em>
+            </h1>
+            <h1 style={{ marginBottom: '0' }} data-testid="text-hero-title-3">
+              Golf minds so quiet they're <em>boring</em>
+            </h1>
+          </div>
+          <p
+            data-testid="text-hero-goal"
             style={{
               fontFamily: "'Cormorant Garamond', Georgia, serif",
               fontStyle: 'italic',
               fontWeight: 400,
-              color: 'var(--text-muted)',
+              fontSize: '1.25rem',
+              color: 'var(--text-secondary)',
+              marginBottom: '1.5rem',
             }}
           >
-            The logistics operating system that handles every detail—flights, tee times, 
-            lodging, dinner reservations—so you can focus on the game.
+            That is the goal.
           </p>
           <div className="bg-hero-buttons">
             <Link 
@@ -356,19 +365,6 @@ export default function Landing() {
               Plan your first trip
             </Link>
           </div>
-          <p
-            data-testid="text-hero-tagline"
-            style={{
-              fontFamily: "'Cormorant Garamond', Georgia, serif",
-              fontStyle: 'italic',
-              fontWeight: 400,
-              fontSize: '1.5rem',
-              color: 'var(--text-secondary)',
-              marginTop: '2rem',
-            }}
-          >
-            Built for the guy who always ends up planning the trip
-          </p>
         </div>
         <div className="bg-hero-mascot" style={{ position: 'relative' }}>
           <img 
@@ -397,6 +393,88 @@ export default function Landing() {
           />
         </div>
       </section>
+
+      {/* Make Golf Fun Again tagline */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          width: '100%',
+          padding: '24px 20px 16px 20px',
+          backgroundColor: 'var(--bg-background)',
+          textAlign: 'center',
+        }}
+        data-testid="make-golf-fun-container"
+      >
+        <p
+          style={{
+            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            fontStyle: 'italic',
+            fontWeight: 400,
+            fontSize: '1.5rem',
+            color: 'var(--text-secondary)',
+            margin: 0,
+          }}
+          data-testid="text-make-golf-fun"
+        >
+          make golf fun again
+        </p>
+      </div>
+
+      {/* Three Labels */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          width: '100%',
+          padding: '0 20px 16px 20px',
+          backgroundColor: 'var(--bg-background)',
+          display: 'flex',
+          justifyContent: 'center',
+          gap: '48px',
+        }}
+        data-testid="three-labels-container"
+      >
+        <span
+          style={{
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color: 'var(--text-muted)',
+          }}
+          data-testid="label-plan-trip"
+        >
+          plan your golf trip
+        </span>
+        <span
+          style={{
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color: 'var(--text-muted)',
+          }}
+          data-testid="label-learn-method"
+        >
+          learn the method
+        </span>
+        <span
+          style={{
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '0.75rem',
+            fontWeight: 500,
+            textTransform: 'uppercase',
+            letterSpacing: '0.1em',
+            color: 'var(--text-muted)',
+          }}
+          data-testid="label-swing-charlie"
+        >
+          swing with charlie
+        </span>
+      </div>
 
       {/* Triple Phone Demo */}
       <div 
