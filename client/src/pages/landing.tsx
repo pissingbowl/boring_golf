@@ -333,13 +333,13 @@ export default function Landing() {
       <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
         <div className="bg-hero-content">
           <div data-testid="text-hero-headlines" style={{ marginBottom: '1.5rem' }}>
-            <h1 style={{ marginBottom: '0.25rem' }} data-testid="text-hero-title-1">
+            <h1 style={{ marginBottom: '0.25rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-1">
               Golf trips so smooth they're <em>boring</em>
             </h1>
-            <h1 style={{ marginBottom: '0.25rem' }} data-testid="text-hero-title-2">
+            <h1 style={{ marginBottom: '0.25rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title-2">
               Golf swings so simple they're <em>boring</em>
             </h1>
-            <h1 style={{ marginBottom: '0' }} data-testid="text-hero-title-3">
+            <h1 style={{ marginBottom: '0', whiteSpace: 'nowrap' }} data-testid="text-hero-title-3">
               Golf minds so quiet they're <em>boring</em>
             </h1>
           </div>
