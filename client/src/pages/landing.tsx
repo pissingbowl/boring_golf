@@ -371,7 +371,14 @@ export default function Landing() {
           </p>
         </div>
         <div className="bg-hero-mascot">
-          <img src={mascotImage} alt="Boring Golf Mascot" data-testid="img-mascot" />
+          <img 
+            src={mascotImage} 
+            alt="Boring Golf Mascot" 
+            data-testid="img-mascot"
+            style={{
+              filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25))',
+            }}
+          />
         </div>
       </section>
 
