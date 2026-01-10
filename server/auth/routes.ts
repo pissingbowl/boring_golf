@@ -1,0 +1,107 @@
+import type { Express } from 'express';
+import { z } from 'zod';
+import { isAuthenticated, getUser, updateUserProfile, upsertUser, supabaseAdmin } from './supabaseAuth';
+
+const profileUpdateSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  handicap: z.string().nullable().optional(),
+  dietary: z.string().optional(),
+  tshirtSize: z.string().optional(),
+  homeAirport: z.string().optional(),
+  shippingStreet: z.string().optional(),
+  shippingCity: z.string().optional(),
+  shippingState: z.string().optional(),
+  shippingZip: z.string().optional(),
+  shippingCountry: z.string().optional(),
+  profileComplete: z.boolean().optional(),
+});
+
+export function registerAuthRoutes(app: Express): void {
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const user = await getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ message: 'Failed to fetch user' });
+    }
+  });
+
+  app.patch('/api/auth/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.session.userId;
+      const data = profileUpdateSchema.parse(req.body);
+      
+      const updatedUser = await updateUserProfile(userId, data);
+      
+      if (!updatedUser) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: 'Invalid profile data', errors: error.errors });
+      }
+      res.status(500).json({ message: 'Failed to update profile' });
+    }
+  });
+
+  app.get('/api/auth/callback', async (req, res) => {
+    try {
+      const code = req.query.code as string;
+      
+      if (!code) {
+        console.error('No code provided in callback');
+        return res.redirect('/?error=no_code');
+      }
+
+      const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code);
+      
+      if (error || !data.session) {
+        console.error('Error exchanging code for session:', error);
+        return res.redirect('/?error=auth_failed');
+      }
+
+      const supabaseUser = data.session.user;
+      
+      await upsertUser({
+        id: supabaseUser.id,
+        email: supabaseUser.email || '',
+        firstName: supabaseUser.user_metadata?.first_name,
+        lastName: supabaseUser.user_metadata?.last_name,
+      });
+
+      req.session.userId = supabaseUser.id;
+      req.session.email = supabaseUser.email || '';
+      req.session.accessToken = data.session.access_token;
+      req.session.refreshToken = data.session.refresh_token;
+
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error:', err);
+          return res.redirect('/?error=session_error');
+        }
+        res.redirect('/onboarding');
+      });
+    } catch (error) {
+      console.error('Callback error:', error);
+      res.redirect('/?error=callback_error');
+    }
+  });
+
+  app.get('/api/logout', (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Logout error:', err);
+      }
+      res.redirect('/');
+    });
+  });
+}

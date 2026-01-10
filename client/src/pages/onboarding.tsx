@@ -42,15 +42,18 @@ export default function Onboarding() {
 
   // Load pre-filled data from landing page form
   useEffect(() => {
+    const pendingProfile = localStorage.getItem('pendingProfile');
     const prefillData = localStorage.getItem('onboardingPrefill');
-    if (prefillData) {
+    const data = pendingProfile || prefillData;
+    
+    if (data) {
       try {
-        const data = JSON.parse(prefillData);
-        if (data.handicap) setHandicap(data.handicap);
-        if (data.homeAirport) setHomeAirport(data.homeAirport.toUpperCase());
-        if (data.shirtSize) setShirtSize(data.shirtSize);
-        // Clear after loading
-        localStorage.removeItem('onboardingPrefill');
+        const parsed = JSON.parse(data);
+        if (parsed.handicap) setHandicap(parsed.handicap);
+        if (parsed.home_airport) setHomeAirport(parsed.home_airport.toUpperCase());
+        if (parsed.homeAirport) setHomeAirport(parsed.homeAirport.toUpperCase());
+        if (parsed.shirt_size) setShirtSize(parsed.shirt_size);
+        if (parsed.shirtSize) setShirtSize(parsed.shirtSize);
       } catch (e) {
         // Ignore parse errors
       }
@@ -72,6 +75,8 @@ export default function Onboarding() {
       return apiRequest("PATCH", "/api/auth/profile", data);
     },
     onSuccess: () => {
+      localStorage.removeItem('pendingProfile');
+      localStorage.removeItem('onboardingPrefill');
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       toast({
         title: "Profile saved",

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import * as services from "./services";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupSupabaseAuth, registerAuthRoutes } from "./auth";
 import { registerAdminRoutes } from "./admin";
 
 import { 
@@ -48,10 +48,10 @@ export async function registerRoutes(
 ): Promise<Server> {
   
   // ============================================
-  // AUTHENTICATION (Replit Auth)
+  // AUTHENTICATION (Supabase Auth)
   // Must be setup before other routes
   // ============================================
-  await setupAuth(app);
+  await setupSupabaseAuth(app);
   registerAuthRoutes(app);
   
   // ============================================

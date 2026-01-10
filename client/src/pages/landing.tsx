@@ -884,13 +884,19 @@ export default function Landing() {
               type="button"
               className="bg-btn bg-btn-primary"
               data-testid="button-prefill-submit"
-              onClick={() => {
+              onClick={async () => {
                 const form = document.querySelector('form[data-testid="form-prefill"]') as HTMLFormElement;
                 const formData = new FormData(form);
+                const email = formData.get('email') as string;
+
+                if (!email) {
+                  alert('Please enter your email');
+                  return;
+                }
 
                 const data = {
                   name: formData.get('name') as string,
-                  email: formData.get('email') as string,
+                  email: email,
                   handicap: formData.get('handicap') as string,
                   home_airport: (formData.get('homeAirport') as string || '').toUpperCase(),
                   shirt_size: formData.get('shirtSize') as string,
@@ -898,7 +904,26 @@ export default function Landing() {
 
                 localStorage.setItem('pendingProfile', JSON.stringify(data));
                 
-                window.location.href = '/api/login';
+                try {
+                  const { supabase } = await import('@/lib/supabase');
+                  const { error } = await supabase.auth.signInWithOtp({
+                    email,
+                    options: {
+                      emailRedirectTo: `${window.location.origin}/api/auth/callback`
+                    }
+                  });
+
+                  if (error) {
+                    alert('Error sending magic link: ' + error.message);
+                    console.error(error);
+                    return;
+                  }
+
+                  alert('Check your email for your magic link!');
+                } catch (err) {
+                  console.error('Auth error:', err);
+                  alert('Something went wrong. Please try again.');
+                }
               }}
               style={{
                 width: '100%',
