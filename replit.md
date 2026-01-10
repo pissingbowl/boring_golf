@@ -60,14 +60,20 @@ Preferred communication style: Simple, everyday language.
 **Shared Types**: Domain types in `shared/domain.ts` define the business logic types (Trip, Guest, ItineraryBlock, etc.) separately from database schema types.
 
 **Authentication & Onboarding**:
-- Replit Auth integration via OIDC (server/replit_integrations/auth/)
+- Supabase Auth with magic link (email OTP) authentication
+- Auth module in `server/auth/` with supabaseAuth.ts, routes.ts, index.ts
+- Magic link flow: Landing page → signInWithOtp → Email → /api/auth/callback → /onboarding → /dashboard
 - User schema in `shared/models/auth.ts` with profile fields (handicap, dietary, tshirtSize, homeAirport, shipping address fields, profileComplete)
+- Session stored in PostgreSQL sessions table with express-session
 - New users have profileComplete=false by default
 - RequireProfileComplete wrapper in App.tsx redirects incomplete profiles to /onboarding
-- Onboarding form collects: handicap, dietary restrictions, shirt size, home airport, shipping address (street, city, state, ZIP)
-- Shipping address is used for merch shipments and golf club shipping
+- Onboarding form collects: handicap, dietary restrictions, shirt size, home airport, shipping address
+- Landing page stores prefill data in localStorage key `pendingProfile` before auth
+- Onboarding loads from `pendingProfile` localStorage to prefill form fields
 - PATCH /api/auth/profile endpoint updates user profile and sets profileComplete=true
 - "Skip for now" option available for users who want to complete profile later
+- Client-side Supabase client in `client/src/lib/supabase.ts` (uses VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY)
+- Server-side Supabase admin client in `server/supabase.ts` (uses SUPABASE_SERVICE_ROLE_KEY)
 
 **Two Interface Approach**:
 - Operator routes: `/`, `/dashboard`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`, `/live`
