@@ -6,8 +6,34 @@ import { SecondPhoneRowDemo } from "@/components/triple-phone/SecondPhoneRowDemo
 import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import topoPattern from "@assets/4_1767013761580.png";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+
+// Custom hook for fade-in on scroll
+function useFadeInOnScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+
+    if (ref.current) {
+      observer.observe(ref.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
+  return { ref, isVisible };
+}
 
 export default function Landing() {
   const patternRef = useRef<HTMLDivElement>(null);
@@ -22,6 +48,12 @@ export default function Landing() {
   const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [video2Ready, setVideo2Ready] = useState(false);
+  
+  // Fade-in on scroll for key sections
+  const phoneDemoFade = useFadeInOnScroll();
+  const featuresFade = useFadeInOnScroll();
+  const secondPhoneFade = useFadeInOnScroll();
+  const formFade = useFadeInOnScroll();
   
   // Track video play counts - disable scroll effect after 2 plays
   const video1PlayCount = useRef(0);
@@ -413,7 +445,7 @@ export default function Landing() {
         </p>
       </div>
 
-      {/* Three Labels */}
+      {/* Three Labels - Clickable Navigation */}
       <div
         style={{
           position: 'relative',
@@ -423,53 +455,38 @@ export default function Landing() {
           backgroundColor: 'var(--bg-background)',
           display: 'flex',
           justifyContent: 'center',
-          gap: '48px',
+          gap: '24px',
+          flexWrap: 'wrap',
         }}
         data-testid="three-labels-container"
       >
-        <span
-          style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '0.75rem',
-            fontWeight: 500,
-            textTransform: 'uppercase',
-            letterSpacing: '0.1em',
-            color: 'var(--text-muted)',
-          }}
+        <Link
+          href="/trip-designer"
+          className="landing-label-link"
           data-testid="label-plan-trip"
         >
           plan your golf trip
-        </span>
-        <span
-          style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '0.75rem',
-            fontWeight: 500,
-            textTransform: 'uppercase',
-            letterSpacing: '0.1em',
-            color: 'var(--text-muted)',
-          }}
+        </Link>
+        <a
+          href="#method"
+          className="landing-label-link"
           data-testid="label-learn-method"
         >
           learn the method
-        </span>
-        <span
-          style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '0.75rem',
-            fontWeight: 500,
-            textTransform: 'uppercase',
-            letterSpacing: '0.1em',
-            color: 'var(--text-muted)',
-          }}
+        </a>
+        <Link
+          href="/charliescorecard"
+          className="landing-label-link"
           data-testid="label-swing-charlie"
         >
           swing with charlie
-        </span>
+        </Link>
       </div>
 
       {/* Triple Phone Demo */}
       <div 
+        ref={phoneDemoFade.ref}
+        className={`fade-in-section ${phoneDemoFade.isVisible ? 'is-visible' : ''}`}
         style={{ 
           position: 'relative', 
           zIndex: 2, 
@@ -499,7 +516,12 @@ export default function Landing() {
         />
         <TriplePhoneDemo />
       </div>
-      <section className="bg-section-dark" id="features" style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}>
+      <section 
+        ref={featuresFade.ref as React.RefObject<HTMLElement>}
+        className={`bg-section-dark fade-in-section ${featuresFade.isVisible ? 'is-visible' : ''}`} 
+        id="features" 
+        style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}
+      >
         <div 
           style={{
             position: 'absolute',
@@ -563,6 +585,8 @@ export default function Landing() {
 
       {/* Second Phone Row Demo */}
       <div 
+        ref={secondPhoneFade.ref}
+        className={`fade-in-section ${secondPhoneFade.isVisible ? 'is-visible' : ''}`}
         style={{ 
           position: 'relative', 
           zIndex: 2, 
@@ -595,6 +619,8 @@ export default function Landing() {
 
       {/* Plan Your Trip Form Section */}
       <section
+        ref={formFade.ref as React.RefObject<HTMLElement>}
+        className={`fade-in-section ${formFade.isVisible ? 'is-visible' : ''}`}
         style={{
           position: 'relative',
           zIndex: 2,

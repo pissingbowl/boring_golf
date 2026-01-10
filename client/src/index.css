@@ -945,6 +945,42 @@ html.dark body[data-vibe="alpine-morning"] {
   color: var(--bg-muted);
 }
 
+/* Landing Page Label Links */
+.landing-label-link {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.landing-label-link:hover {
+  color: var(--text-primary);
+  background: rgba(26, 47, 35, 0.06);
+}
+
+.landing-label-link:active {
+  background: rgba(26, 47, 35, 0.1);
+}
+
+/* Fade-in animation for scroll reveal */
+.fade-in-section {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.fade-in-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Footer */
 .bg-footer {
   background: var(--bg-primary);
@@ -1664,6 +1700,12 @@ html.dark body[data-vibe="alpine-morning"] {
   
   .bg-dashboard-stats {
     grid-template-columns: 1fr;
+  }
+  
+  /* Landing page mobile responsiveness */
+  .landing-label-link {
+    font-size: 0.65rem;
+    padding: 6px 12px;
   }
 }
 
