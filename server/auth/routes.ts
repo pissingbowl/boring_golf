@@ -55,22 +55,46 @@ export function registerAuthRoutes(app: Express): void {
 
   app.get('/api/auth/callback', async (req, res) => {
     try {
+      const token_hash = req.query.token_hash as string;
+      const type = req.query.type as string;
       const code = req.query.code as string;
-      
-      if (!code) {
-        console.error('No code provided in callback');
-        return res.redirect('/?error=no_code');
+
+      let session;
+      let supabaseUser;
+
+      if (token_hash && type === 'magiclink') {
+        const { data, error } = await supabaseAdmin.auth.verifyOtp({
+          token_hash,
+          type: 'magiclink',
+        });
+
+        if (error || !data.session) {
+          console.error('Error verifying magic link:', error);
+          return res.redirect('/?error=auth_failed');
+        }
+
+        session = data.session;
+        supabaseUser = data.user;
+      } else if (code) {
+        const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code);
+
+        if (error || !data.session) {
+          console.error('Error exchanging code for session:', error);
+          return res.redirect('/?error=auth_failed');
+        }
+
+        session = data.session;
+        supabaseUser = data.session.user;
+      } else {
+        console.error('No token_hash or code provided in callback');
+        return res.redirect('/?error=missing_token');
       }
 
-      const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code);
-      
-      if (error || !data.session) {
-        console.error('Error exchanging code for session:', error);
-        return res.redirect('/?error=auth_failed');
+      if (!supabaseUser) {
+        console.error('No user returned from auth');
+        return res.redirect('/?error=no_user');
       }
 
-      const supabaseUser = data.session.user;
-      
       await upsertUser({
         id: supabaseUser.id,
         email: supabaseUser.email || '',
@@ -80,8 +104,8 @@ export function registerAuthRoutes(app: Express): void {
 
       req.session.userId = supabaseUser.id;
       req.session.email = supabaseUser.email || '';
-      req.session.accessToken = data.session.access_token;
-      req.session.refreshToken = data.session.refresh_token;
+      req.session.accessToken = session.access_token;
+      req.session.refreshToken = session.refresh_token;
 
       req.session.save((err) => {
         if (err) {
