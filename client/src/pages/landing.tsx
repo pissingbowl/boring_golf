@@ -7,7 +7,6 @@ import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import topoPattern from "@assets/4_1767013761580.png";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { supabase } from "@/lib/supabase";
 
 // Custom hook for fade-in on scroll
 function useFadeInOnScroll() {
@@ -885,45 +884,21 @@ export default function Landing() {
               type="button"
               className="bg-btn bg-btn-primary"
               data-testid="button-prefill-submit"
-              onClick={async () => {
+              onClick={() => {
                 const form = document.querySelector('form[data-testid="form-prefill"]') as HTMLFormElement;
                 const formData = new FormData(form);
-                const email = formData.get('email') as string;
-                
-                if (!email) {
-                  alert('Please enter your email');
-                  return;
-                }
 
                 const data = {
                   name: formData.get('name') as string,
-                  email: email,
+                  email: formData.get('email') as string,
                   handicap: formData.get('handicap') as string,
                   home_airport: (formData.get('homeAirport') as string || '').toUpperCase(),
                   shirt_size: formData.get('shirtSize') as string,
                 };
 
                 localStorage.setItem('pendingProfile', JSON.stringify(data));
-
-                try {
-                  const { error } = await supabase.auth.signInWithOtp({
-                    email,
-                    options: {
-                      emailRedirectTo: `${window.location.origin}/auth/callback`
-                    }
-                  });
-
-                  if (error) {
-                    alert('Error sending magic link: ' + error.message);
-                    console.error(error);
-                    return;
-                  }
-
-                  alert('Check your email for the magic link!');
-                } catch (err) {
-                  console.error('Auth error:', err);
-                  alert('Something went wrong. Please try again.');
-                }
+                
+                window.location.href = '/api/login';
               }}
               style={{
                 width: '100%',
@@ -931,7 +906,7 @@ export default function Landing() {
                 padding: '14px 24px',
               }}
             >
-              Send Magic Link
+              Get Started
             </button>
           </form>
         </div>
