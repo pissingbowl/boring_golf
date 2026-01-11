@@ -353,10 +353,10 @@ export default function Landing() {
           <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-ops">
             Ops
           </Link>
-          <a href="/api/login" className="bg-btn bg-btn-ghost" data-testid="link-signin">
+          <a href="#plan-trip" className="bg-btn bg-btn-ghost" data-testid="link-signin">
             Sign in
           </a>
-          <a href="/api/login" className="bg-btn bg-btn-primary" data-testid="link-get-started">
+          <a href="#plan-trip" className="bg-btn bg-btn-primary" data-testid="link-get-started">
             Get started
           </a>
         </div>
@@ -618,6 +618,7 @@ export default function Landing() {
 
       {/* Plan Your Trip Form Section */}
       <section
+        id="plan-trip"
         ref={formFade.ref as React.RefObject<HTMLElement>}
         className={`fade-in-section ${formFade.isVisible ? 'is-visible' : ''}`}
         style={{
