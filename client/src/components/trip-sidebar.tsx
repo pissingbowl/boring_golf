@@ -54,7 +54,7 @@ export function TripSidebar() {
     },
     {
       title: "Scorecard",
-      url: `/trips/${tripId}/scorecard`,
+      url: `/trips/${tripId}/tournaments/scorecard`,
       icon: ClipboardList,
     },
     {

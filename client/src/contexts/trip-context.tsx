@@ -36,6 +36,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   const { data: trip, isLoading, error } = useQuery<Trip>({
     queryKey: ['/api/trips', tripId],
+    queryFn: async () => {
+      const res = await fetch(`/api/trips/${tripId}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch trip');
+      return res.json();
+    },
     enabled: !!tripId,
   });
 

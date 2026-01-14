@@ -45,13 +45,14 @@ function TripRouter() {
       <Route path="/trips/:tripId/roster" component={Roster} />
       <Route path="/trips/:tripId/itinerary" component={Itinerary} />
       <Route path="/trips/:tripId/tournaments" component={Tournaments} />
+      <Route path="/trips/:tripId/tournaments/scorecard" component={Scorecard} />
       <Route path="/trips/:tripId/scorecard" component={Scorecard} />
       <Route path="/trips/:tripId/ledger" component={Ledger} />
       <Route path="/trips/:tripId/tasks" component={Tasks} />
       <Route path="/trips/:tripId/shipping" component={Shipping} />
       <Route path="/trips/:tripId/merch" component={Merch} />
       <Route path="/trips/:tripId/live" component={Live} />
-      <Route component={NotFound} />
+      <Route component={Dashboard} />
     </Switch>
   );
 }
