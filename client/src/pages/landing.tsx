@@ -908,19 +908,7 @@ export default function Landing() {
               className="bg-btn bg-btn-primary"
               data-testid="button-prefill-submit"
               onClick={() => {
-                const form = document.querySelector('form[data-testid="form-prefill"]') as HTMLFormElement;
-                const formData = new FormData(form);
-                
-                const data = {
-                  name: formData.get('name') as string,
-                  email: formData.get('email') as string,
-                  handicap: formData.get('handicap') as string,
-                  home_airport: (formData.get('homeAirport') as string || '').toUpperCase(),
-                  shirt_size: formData.get('shirtSize') as string,
-                };
-
-                localStorage.setItem('pendingProfile', JSON.stringify(data));
-                window.location.href = '/signup';
+                window.location.href = '/my-trips';
               }}
               style={{
                 width: '100%',
@@ -930,18 +918,6 @@ export default function Landing() {
             >
               Get Started
             </button>
-            
-            <p style={{ 
-              textAlign: 'center', 
-              marginTop: '12px',
-              fontSize: '0.875rem',
-              color: 'var(--text-secondary)'
-            }}>
-              Already have an account?{' '}
-              <Link href="/signin" style={{ color: 'var(--color-fairway)', textDecoration: 'underline' }} data-testid="link-landing-signin">
-                Sign in
-              </Link>
-            </p>
           </form>
         </div>
       </section>

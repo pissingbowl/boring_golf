@@ -77,13 +77,13 @@ export async function registerRoutes(
 
   // === TRIPS ===
   
-  // Get all trips for the current user (requires auth)
+  // HARDCODED TEST USER - Remove auth requirement for now
+  const TEST_USER_ID = "f07cd069-8a65-400e-bd3c-9d6d3417147a";
+  
+  // Get all trips for the current user
   app.get("/api/my-trips", async (req, res) => {
     try {
-      const userId = req.session?.userId;
-      if (!userId) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
+      const userId = req.session?.userId || TEST_USER_ID;
       
       const trips = await services.getUserTrips(userId);
       res.json(trips);
@@ -93,13 +93,10 @@ export async function registerRoutes(
     }
   });
   
-  // Create a new trip (requires auth)
+  // Create a new trip
   app.post("/api/trips", async (req, res) => {
     try {
-      const userId = req.session?.userId;
-      if (!userId) {
-        return res.status(401).json({ error: "Not authenticated" });
-      }
+      const userId = req.session?.userId || TEST_USER_ID;
       
       const tripSchema = z.object({
         name: z.string().min(1, "Trip name is required"),
