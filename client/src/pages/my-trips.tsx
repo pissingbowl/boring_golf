@@ -107,7 +107,7 @@ export default function MyTripsPage() {
   }, [isError, hasShownError, error, toast, setLocation]);
 
   const handleSelectTrip = (tripId: string) => {
-    setLocation(`/trip/${tripId}`);
+    setLocation(`/trips/${tripId}/dashboard`);
   };
 
   const hasTrips = (trips?.length || 0) > 0;
