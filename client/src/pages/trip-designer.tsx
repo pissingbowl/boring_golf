@@ -4,8 +4,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, ArrowLeft, Check } from "lucide-react";
+import { ArrowRight, ArrowLeft, Check, Loader2 } from "lucide-react";
 import { saveTrip, setSelectedTrip } from "@/lib/trip-storage";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface TripData {
   name: string;
@@ -132,8 +134,10 @@ export default function TripDesigner() {
   const [filteredDestinations, setFilteredDestinations] = useState<string[]>([]);
   const [lodgingIsOther, setLodgingIsOther] = useState(false);
   const [customLodging, setCustomLodging] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const locationInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
   
   const [tripData, setTripData] = useState<TripData>({
     name: "",
@@ -225,13 +229,69 @@ export default function TripDesigner() {
     }, 150);
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    
     const autoName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
-    const tripWithName = { ...tripData, name: autoName };
-    const newTrip = saveTrip(tripWithName);
-    setSelectedTrip(newTrip.id);
-    console.log("Trip created:", newTrip);
-    setLocationPath("/my-trips");
+    
+    // Calculate actual dates from month, startDay, nights
+    const monthIndex = MONTHS.indexOf(tripData.month);
+    const year = new Date().getFullYear();
+    const startDate = new Date(year, monthIndex, parseInt(tripData.startDay));
+    const nightsNum = tripData.nights === "7+" ? 7 : parseInt(tripData.nights);
+    const endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + nightsNum);
+    
+    try {
+      // Try to save to database via API
+      const response = await apiRequest("POST", "/api/trips", {
+        name: autoName,
+        location: tripData.location,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        theme: tripData.lodging, // Store lodging in theme for now
+      });
+      
+      const newTrip = await response.json();
+      console.log("Trip created in database:", newTrip);
+      
+      // Invalidate the my-trips query to refetch
+      queryClient.invalidateQueries({ queryKey: ["/api/my-trips"] });
+      
+      toast({
+        title: "Trip created",
+        description: `${autoName} has been created successfully.`,
+      });
+      
+      setLocationPath("/my-trips");
+    } catch (error: any) {
+      console.error("Failed to create trip via API:", error);
+      
+      // Check if it's an auth error
+      if (error.message?.includes("401")) {
+        toast({
+          title: "Not signed in",
+          description: "Please sign in to create trips that sync across devices.",
+          variant: "destructive",
+        });
+        
+        // Fall back to localStorage for non-authenticated users
+        const tripWithName = { ...tripData, name: autoName };
+        const localTrip = saveTrip(tripWithName);
+        setSelectedTrip(localTrip.id);
+        console.log("Trip saved locally:", localTrip);
+        setLocationPath("/my-trips");
+      } else {
+        toast({
+          title: "Error creating trip",
+          description: "Please try again.",
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -1020,6 +1080,7 @@ export default function TripDesigner() {
                     <Button
                       type="button"
                       onClick={handleComplete}
+                      disabled={isSubmitting}
                       data-testid="button-view-trip"
                       style={{
                         flex: 1,
@@ -1032,8 +1093,17 @@ export default function TripDesigner() {
                         border: "none",
                       }}
                     >
-                      View your trip
-                      <ArrowRight className="h-4 w-4" />
+                      {isSubmitting ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          View your trip
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
                     </Button>
                   </div>
                 )}
