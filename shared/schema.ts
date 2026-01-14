@@ -6,6 +6,7 @@ import { z } from "zod";
 // Enums
 export const tripStatusEnum = pgEnum("trip_status", ["draft", "planning", "confirmed", "active", "completed", "cancelled"]);
 export const tripTierEnum = pgEnum("trip_tier", ["ghost", "onsite", "signature"]);
+export const memberRoleEnum = pgEnum("member_role", ["owner", "organizer", "member"]);
 export const guestRoleEnum = pgEnum("guest_role", ["captain", "guest", "vip"]);
 export const rsvpStatusEnum = pgEnum("rsvp_status", ["pending", "confirmed", "declined"]);
 export const blockTypeEnum = pgEnum("block_type", ["tee_time", "meal", "transport", "lodging", "activity", "free_time"]);
@@ -30,6 +31,15 @@ export const trips = pgTable("trips", {
   status: tripStatusEnum("status").default("draft"),
   inviteCode: varchar("invite_code").unique().default(sql`gen_random_uuid()`),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Trip members - links users to trips they belong to
+export const tripMembers = pgTable("trip_members", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  userId: varchar("user_id").notNull(),
+  role: memberRoleEnum("role").default("member"),
+  joinedAt: timestamp("joined_at").defaultNow(),
 });
 
 // Guests table
@@ -196,6 +206,7 @@ export const announcements = pgTable("announcements", {
 
 // Relations
 export const tripsRelations = relations(trips, ({ many }) => ({
+  members: many(tripMembers),
   guests: many(guests),
   itineraryBlocks: many(itineraryBlocks),
   tasks: many(tasks),
@@ -204,6 +215,10 @@ export const tripsRelations = relations(trips, ({ many }) => ({
   merchOrders: many(merchOrders),
   issues: many(issues),
   announcements: many(announcements),
+}));
+
+export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
+  trip: one(trips, { fields: [tripMembers.tripId], references: [trips.id] }),
 }));
 
 export const guestsRelations = relations(guests, ({ one, many }) => ({
@@ -267,6 +282,7 @@ export const announcementsRelations = relations(announcements, ({ one }) => ({
 
 // Insert schemas
 export const insertTripSchema = createInsertSchema(trips).omit({ id: true, createdAt: true, inviteCode: true });
+export const insertTripMemberSchema = createInsertSchema(tripMembers).omit({ id: true, joinedAt: true });
 export const insertGuestSchema = createInsertSchema(guests).omit({ id: true });
 export const insertItineraryBlockSchema = createInsertSchema(itineraryBlocks).omit({ id: true });
 export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true });
@@ -283,6 +299,8 @@ export const insertAnnouncementSchema = createInsertSchema(announcements).omit({
 // Types
 export type Trip = typeof trips.$inferSelect;
 export type InsertTrip = z.infer<typeof insertTripSchema>;
+export type TripMember = typeof tripMembers.$inferSelect;
+export type InsertTripMember = z.infer<typeof insertTripMemberSchema>;
 export type Guest = typeof guests.$inferSelect;
 export type InsertGuest = z.infer<typeof insertGuestSchema>;
 export type ItineraryBlock = typeof itineraryBlocks.$inferSelect;
