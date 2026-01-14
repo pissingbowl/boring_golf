@@ -59,10 +59,18 @@ export function registerAuthRoutes(app: Express): void {
       const type = req.query.type as string;
       const code = req.query.code as string;
 
+      console.log('Auth callback received:', { 
+        hasTokenHash: !!token_hash, 
+        type, 
+        hasCode: !!code,
+        fullUrl: req.url 
+      });
+
       let session;
       let supabaseUser;
 
       if (token_hash && type === 'magiclink') {
+        console.log('Verifying magic link with token_hash...');
         const { data, error } = await supabaseAdmin.auth.verifyOtp({
           token_hash,
           type: 'magiclink',
@@ -75,7 +83,9 @@ export function registerAuthRoutes(app: Express): void {
 
         session = data.session;
         supabaseUser = data.user;
+        console.log('Magic link verified successfully for:', supabaseUser?.email);
       } else if (code) {
+        console.log('Exchanging code for session...');
         const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code);
 
         if (error || !data.session) {
@@ -85,6 +95,7 @@ export function registerAuthRoutes(app: Express): void {
 
         session = data.session;
         supabaseUser = data.session.user;
+        console.log('Code exchanged successfully for:', supabaseUser?.email);
       } else {
         console.error('No token_hash or code provided in callback');
         return res.redirect('/?error=missing_token');
@@ -107,11 +118,14 @@ export function registerAuthRoutes(app: Express): void {
       req.session.accessToken = session.access_token;
       req.session.refreshToken = session.refresh_token;
 
+      console.log('Saving session for user:', supabaseUser.id);
+
       req.session.save((err) => {
         if (err) {
           console.error('Session save error:', err);
           return res.redirect('/?error=session_error');
         }
+        console.log('Session saved successfully, redirecting to /onboarding');
         res.redirect('/onboarding');
       });
     } catch (error) {
