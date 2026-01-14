@@ -77,6 +77,53 @@ export async function registerRoutes(
 
   // === TRIPS ===
   
+  // Get all trips for the current user (requires auth)
+  app.get("/api/my-trips", async (req, res) => {
+    try {
+      const userId = req.session?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const trips = await services.getUserTrips(userId);
+      res.json(trips);
+    } catch (error) {
+      console.error("Failed to fetch user trips:", error);
+      res.status(500).json({ error: "Failed to fetch trips" });
+    }
+  });
+  
+  // Create a new trip (requires auth)
+  app.post("/api/trips", async (req, res) => {
+    try {
+      const userId = req.session?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      const tripSchema = z.object({
+        name: z.string().min(1, "Trip name is required"),
+        location: z.string().min(1, "Location is required"),
+        startDate: z.string().transform(s => new Date(s)),
+        endDate: z.string().transform(s => new Date(s)),
+        theme: z.string().optional(),
+        tier: z.enum(['ghost', 'onsite', 'signature']).optional(),
+        budget: z.number().optional(),
+      });
+      
+      const parsed = tripSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+      
+      const trip = await services.createTrip(parsed.data, userId);
+      res.status(201).json(trip);
+    } catch (error) {
+      console.error("Failed to create trip:", error);
+      res.status(500).json({ error: "Failed to create trip" });
+    }
+  });
+  
   app.get("/api/trips", async (req, res) => {
     try {
       // Return the mock active trip

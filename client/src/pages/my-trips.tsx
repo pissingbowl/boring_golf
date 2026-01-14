@@ -1,9 +1,80 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin, Calendar, Users, Plus } from "lucide-react";
 import { getTrips, setSelectedTrip, type LocalTrip } from "@/lib/trip-storage";
+import { format } from "date-fns";
+import type { Trip } from "@shared/domain";
+
+interface ApiTrip {
+  id: string;
+  name: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  theme?: string;
+  status: string;
+}
+
+function ApiTripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
+  const startDate = new Date(trip.startDate);
+  const endDate = new Date(trip.endDate);
+  const nights = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  
+  return (
+    <div onClick={onSelect}>
+      <Card 
+        className="cursor-pointer hover-elevate active-elevate-2 transition-all"
+        data-testid={`card-trip-${trip.id}`}
+      >
+        <CardContent style={{ padding: "20px" }}>
+          <h3 
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontSize: "1.25rem",
+              fontWeight: 500,
+              color: "var(--bg-primary)",
+              marginBottom: "12px",
+            }}
+            data-testid={`text-trip-name-${trip.id}`}
+          >
+            {trip.name}
+          </h3>
+          
+          <div className="space-y-2">
+            <p 
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
+              data-testid={`text-location-${trip.id}`}
+            >
+              <MapPin className="h-4 w-4 flex-shrink-0" />
+              <span>{trip.location}</span>
+            </p>
+            <p 
+              className="flex items-center gap-2"
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "0.875rem",
+                color: "var(--bg-muted)",
+              }}
+              data-testid={`text-dates-${trip.id}`}
+            >
+              <Calendar className="h-4 w-4 flex-shrink-0" />
+              <span>{format(startDate, "MMM d")} - {format(endDate, "MMM d, yyyy")} ({nights} nights)</span>
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 function TripCard({ trip, onSelect }: { trip: LocalTrip; onSelect: () => void }) {
   return (
@@ -72,18 +143,30 @@ function TripCard({ trip, onSelect }: { trip: LocalTrip; onSelect: () => void })
 
 export default function MyTripsPage() {
   const [, setLocation] = useLocation();
-  const [trips, setTrips] = useState<LocalTrip[]>([]);
+  const [localTrips, setLocalTrips] = useState<LocalTrip[]>([]);
+
+  // Fetch trips from the API (real database)
+  const { data: apiTrips, isLoading } = useQuery<ApiTrip[]>({
+    queryKey: ["/api/my-trips"],
+  });
 
   useEffect(() => {
-    setTrips(getTrips());
+    setLocalTrips(getTrips());
   }, []);
 
-  const handleSelectTrip = (tripId: string) => {
+  const handleSelectLocalTrip = (tripId: string) => {
     setSelectedTrip(tripId);
     setLocation("/dashboard");
   };
+  
+  const handleSelectApiTrip = (tripId: string) => {
+    // Navigate to the trip's dashboard using the API trip ID
+    setLocation(`/trip/${tripId}`);
+  };
 
-  const hasTrips = trips.length > 0;
+  const hasLocalTrips = localTrips.length > 0;
+  const hasApiTrips = (apiTrips?.length || 0) > 0;
+  const hasAnyTrips = hasLocalTrips || hasApiTrips;
 
   return (
     <div 
@@ -119,19 +202,31 @@ export default function MyTripsPage() {
               marginTop: "4px",
             }}
           >
-            {hasTrips ? `${trips.length} trip${trips.length !== 1 ? 's' : ''}` : 'No trips yet'}
+            {isLoading ? 'Loading...' : hasAnyTrips ? `${(apiTrips?.length || 0) + localTrips.length} trip${(apiTrips?.length || 0) + localTrips.length !== 1 ? 's' : ''}` : 'No trips yet'}
           </p>
         </div>
       </header>
       
       <main style={{ padding: "24px", maxWidth: "480px", margin: "0 auto" }}>
-        {hasTrips ? (
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : hasAnyTrips ? (
           <div className="space-y-4" data-testid="trips-list">
-            {trips.map((trip) => (
+            {apiTrips?.map((trip) => (
+              <ApiTripCard 
+                key={trip.id} 
+                trip={trip} 
+                onSelect={() => handleSelectApiTrip(trip.id)}
+              />
+            ))}
+            {localTrips.map((trip) => (
               <TripCard 
                 key={trip.id} 
                 trip={trip} 
-                onSelect={() => handleSelectTrip(trip.id)}
+                onSelect={() => handleSelectLocalTrip(trip.id)}
               />
             ))}
           </div>
