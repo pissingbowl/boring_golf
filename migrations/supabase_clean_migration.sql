@@ -1,10 +1,6 @@
 -- Boring Golf Complete Database Schema
 -- Run this in Supabase SQL Editor to create all tables
 
--- Drop existing tables if resetting (uncomment if needed)
--- DROP TABLE IF EXISTS announcements, guest_merch, scores, shipments, guestMerch, rounds, teams, tournaments, issues, tasks, itinerary_blocks, merch_orders, guests, trip_members, trips, sessions, users, knowledge_entries CASCADE;
--- DROP TYPE IF EXISTS block_status, block_type, guest_role, issue_severity, issue_status, knowledge_category, member_role, merch_status, rsvp_status, shipment_status, task_status, tournament_format, trip_status, trip_tier CASCADE;
-
 -- ENUMS
 CREATE TYPE "public"."block_status" AS ENUM('upcoming', 'boarding', 'in_progress', 'complete', 'changed', 'cancelled');
 CREATE TYPE "public"."block_type" AS ENUM('tee_time', 'meal', 'transport', 'lodging', 'activity', 'free_time');
@@ -24,7 +20,7 @@ CREATE TYPE "public"."trip_tier" AS ENUM('ghost', 'onsite', 'signature');
 -- USERS TABLE (profiles)
 CREATE TABLE "users" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "email" varchar,
+    "email" varchar UNIQUE,
     "first_name" varchar,
     "last_name" varchar,
     "profile_image_url" varchar,
@@ -42,8 +38,7 @@ CREATE TABLE "users" (
     "shipping_country" varchar DEFAULT 'USA',
     "profile_complete" boolean DEFAULT false,
     "created_at" timestamp DEFAULT now(),
-    "updated_at" timestamp DEFAULT now(),
-    CONSTRAINT "users_email_unique" UNIQUE("email")
+    "updated_at" timestamp DEFAULT now()
 );
 
 -- SESSIONS TABLE (for express-session)
@@ -65,15 +60,14 @@ CREATE TABLE "trips" (
     "tier" "trip_tier" DEFAULT 'onsite',
     "budget" integer,
     "status" "trip_status" DEFAULT 'draft',
-    "invite_code" varchar DEFAULT gen_random_uuid(),
-    "created_at" timestamp DEFAULT now(),
-    CONSTRAINT "trips_invite_code_unique" UNIQUE("invite_code")
+    "invite_code" varchar UNIQUE DEFAULT gen_random_uuid(),
+    "created_at" timestamp DEFAULT now()
 );
 
 -- TRIP MEMBERS TABLE (links users to trips)
 CREATE TABLE "trip_members" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "user_id" varchar NOT NULL,
     "role" "member_role" DEFAULT 'member',
     "joined_at" timestamp DEFAULT now()
@@ -82,7 +76,7 @@ CREATE TABLE "trip_members" (
 -- GUESTS TABLE
 CREATE TABLE "guests" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "name" text NOT NULL,
     "email" text,
     "phone" text,
@@ -103,7 +97,7 @@ CREATE TABLE "guests" (
 -- ITINERARY BLOCKS TABLE
 CREATE TABLE "itinerary_blocks" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "type" "block_type" NOT NULL,
     "title" text NOT NULL,
     "description" text,
@@ -125,7 +119,7 @@ CREATE TABLE "itinerary_blocks" (
 -- TASKS TABLE
 CREATE TABLE "tasks" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "title" text NOT NULL,
     "description" text,
     "owner" text,
@@ -139,7 +133,7 @@ CREATE TABLE "tasks" (
 -- TOURNAMENTS TABLE
 CREATE TABLE "tournaments" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "name" text NOT NULL,
     "format" "tournament_format" NOT NULL,
     "rules" text,
@@ -151,7 +145,7 @@ CREATE TABLE "tournaments" (
 -- TEAMS TABLE
 CREATE TABLE "teams" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "tournament_id" varchar NOT NULL,
+    "tournament_id" varchar NOT NULL REFERENCES "tournaments"("id") ON DELETE CASCADE,
     "name" text NOT NULL,
     "color" text,
     "members" text[]
@@ -160,7 +154,7 @@ CREATE TABLE "teams" (
 -- ROUNDS TABLE
 CREATE TABLE "rounds" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "tournament_id" varchar NOT NULL,
+    "tournament_id" varchar NOT NULL REFERENCES "tournaments"("id") ON DELETE CASCADE,
     "name" text NOT NULL,
     "course_name" text,
     "date" timestamp,
@@ -170,8 +164,8 @@ CREATE TABLE "rounds" (
 -- SCORES TABLE
 CREATE TABLE "scores" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "round_id" varchar NOT NULL,
-    "guest_id" varchar NOT NULL,
+    "round_id" varchar NOT NULL REFERENCES "rounds"("id") ON DELETE CASCADE,
+    "guest_id" varchar NOT NULL REFERENCES "guests"("id") ON DELETE CASCADE,
     "team_id" varchar,
     "hole_scores" jsonb,
     "total_strokes" integer,
@@ -183,7 +177,7 @@ CREATE TABLE "scores" (
 -- MERCH ORDERS TABLE
 CREATE TABLE "merch_orders" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "design_name" text NOT NULL,
     "items" jsonb,
     "size_runs" jsonb,
@@ -196,8 +190,8 @@ CREATE TABLE "merch_orders" (
 -- GUEST MERCH TABLE
 CREATE TABLE "guest_merch" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "merch_order_id" varchar NOT NULL,
-    "guest_id" varchar NOT NULL,
+    "merch_order_id" varchar NOT NULL REFERENCES "merch_orders"("id") ON DELETE CASCADE,
+    "guest_id" varchar NOT NULL REFERENCES "guests"("id") ON DELETE CASCADE,
     "selections" jsonb,
     "submitted_at" timestamp
 );
@@ -205,8 +199,8 @@ CREATE TABLE "guest_merch" (
 -- SHIPMENTS TABLE
 CREATE TABLE "shipments" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
-    "guest_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
+    "guest_id" varchar NOT NULL REFERENCES "guests"("id") ON DELETE CASCADE,
     "carrier" text,
     "tracking_number" text,
     "ship_to" text,
@@ -219,8 +213,8 @@ CREATE TABLE "shipments" (
 -- ISSUES TABLE
 CREATE TABLE "issues" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
-    "guest_id" varchar,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
+    "guest_id" varchar REFERENCES "guests"("id"),
     "title" text NOT NULL,
     "description" text,
     "severity" "issue_severity" DEFAULT 'medium',
@@ -235,7 +229,7 @@ CREATE TABLE "issues" (
 -- ANNOUNCEMENTS TABLE
 CREATE TABLE "announcements" (
     "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-    "trip_id" varchar NOT NULL,
+    "trip_id" varchar NOT NULL REFERENCES "trips"("id") ON DELETE CASCADE,
     "message" text NOT NULL,
     "created_at" timestamp DEFAULT now(),
     "sent_by" text
@@ -254,22 +248,3 @@ CREATE TABLE "knowledge_entries" (
     "created_at" timestamp DEFAULT now(),
     "updated_at" timestamp DEFAULT now()
 );
-
--- FOREIGN KEY CONSTRAINTS
-ALTER TABLE "trip_members" ADD CONSTRAINT "trip_members_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "guests" ADD CONSTRAINT "guests_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "itinerary_blocks" ADD CONSTRAINT "itinerary_blocks_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "tasks" ADD CONSTRAINT "tasks_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "tournaments" ADD CONSTRAINT "tournaments_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "teams" ADD CONSTRAINT "teams_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "rounds" ADD CONSTRAINT "rounds_tournament_id_tournaments_id_fk" FOREIGN KEY ("tournament_id") REFERENCES "public"."tournaments"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "scores" ADD CONSTRAINT "scores_round_id_rounds_id_fk" FOREIGN KEY ("round_id") REFERENCES "public"."rounds"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "scores" ADD CONSTRAINT "scores_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "merch_orders" ADD CONSTRAINT "merch_orders_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "guest_merch" ADD CONSTRAINT "guest_merch_merch_order_id_merch_orders_id_fk" FOREIGN KEY ("merch_order_id") REFERENCES "public"."merch_orders"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "guest_merch" ADD CONSTRAINT "guest_merch_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "shipments" ADD CONSTRAINT "shipments_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "shipments" ADD CONSTRAINT "shipments_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "issues" ADD CONSTRAINT "issues_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
-ALTER TABLE "issues" ADD CONSTRAINT "issues_guest_id_guests_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."guests"("id") ON DELETE no action ON UPDATE no action;
-ALTER TABLE "announcements" ADD CONSTRAINT "announcements_trip_id_trips_id_fk" FOREIGN KEY ("trip_id") REFERENCES "public"."trips"("id") ON DELETE cascade ON UPDATE no action;
