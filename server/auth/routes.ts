@@ -125,8 +125,8 @@ export function registerAuthRoutes(app: Express): void {
           console.error('Session save error:', err);
           return res.redirect('/?error=session_error');
         }
-        console.log('Session saved successfully, redirecting to /onboarding');
-        res.redirect('/onboarding');
+        console.log('Session saved successfully, redirecting to /my-trips');
+        res.redirect('/my-trips');
       });
     } catch (error) {
       console.error('Callback error:', error);
