@@ -6,8 +6,8 @@ export default function AuthCallback() {
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    // DEV MODE: Skip auth, go straight to dashboard
-    setLocation('/dashboard');
+    // Redirect to my-trips after auth
+    setLocation('/my-trips');
   }, [setLocation]);
 
   return (
