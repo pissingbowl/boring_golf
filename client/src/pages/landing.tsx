@@ -64,9 +64,11 @@ export default function Landing() {
 
   useEffect(() => {
     if (!authLoading && user) {
-      setLocation('/my-trips');
+      console.log('User authenticated on landing page, redirecting to /my-trips');
+      // Use window.location for a full page navigation to ensure cookies are sent
+      window.location.href = '/my-trips';
     }
-  }, [user, authLoading, setLocation]);
+  }, [user, authLoading]);
   
   // Fade-in on scroll for key sections
   const phoneDemoFade = useFadeInOnScroll();

@@ -18,6 +18,23 @@ const profileUpdateSchema = z.object({
 });
 
 export function registerAuthRoutes(app: Express): void {
+  // Check if user is authenticated (returns user or 401)
+  app.get('/api/auth/me', async (req: any, res) => {
+    try {
+      if (!req.session?.userId) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+      const user = await getUser(req.session.userId);
+      if (!user) {
+        return res.status(401).json({ message: 'User not found' });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error('Error in /api/auth/me:', error);
+      res.status(500).json({ message: 'Internal error' });
+    }
+  });
+
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.session.userId;
