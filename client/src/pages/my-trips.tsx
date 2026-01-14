@@ -8,6 +8,7 @@ import { MapPin, Calendar, Users, Plus } from "lucide-react";
 import { getTrips, setSelectedTrip, type LocalTrip } from "@/lib/trip-storage";
 import { format } from "date-fns";
 import type { Trip } from "@shared/domain";
+import { useToast } from "@/hooks/use-toast";
 
 interface ApiTrip {
   id: string;
@@ -144,15 +145,35 @@ function TripCard({ trip, onSelect }: { trip: LocalTrip; onSelect: () => void })
 export default function MyTripsPage() {
   const [, setLocation] = useLocation();
   const [localTrips, setLocalTrips] = useState<LocalTrip[]>([]);
+  const { toast } = useToast();
+  const [hasShownError, setHasShownError] = useState(false);
 
   // Fetch trips from the API (real database)
-  const { data: apiTrips, isLoading } = useQuery<ApiTrip[]>({
+  // Note: This will return 401 if user is not authenticated - that's expected
+  const { data: apiTrips, isLoading, isError, error } = useQuery<ApiTrip[]>({
     queryKey: ["/api/my-trips"],
+    retry: false, // Don't retry on auth errors
   });
 
   useEffect(() => {
     setLocalTrips(getTrips());
   }, []);
+  
+  // Show toast on error (but only once and not for 401 auth errors)
+  useEffect(() => {
+    if (isError && !hasShownError && error) {
+      // Don't show toast for 401 errors - that's expected for unauthenticated users
+      const is401 = (error as any)?.message?.includes('401');
+      if (!is401) {
+        toast({
+          title: "Couldn't load trips",
+          description: "There was an issue loading your trips. Showing local trips only.",
+          variant: "destructive",
+        });
+      }
+      setHasShownError(true);
+    }
+  }, [isError, hasShownError, error, toast]);
 
   const handleSelectLocalTrip = (tripId: string) => {
     setSelectedTrip(tripId);
@@ -165,8 +186,11 @@ export default function MyTripsPage() {
   };
 
   const hasLocalTrips = localTrips.length > 0;
-  const hasApiTrips = (apiTrips?.length || 0) > 0;
+  const hasApiTrips = !isError && (apiTrips?.length || 0) > 0;
   const hasAnyTrips = hasLocalTrips || hasApiTrips;
+  
+  // Use effective loading state - don't show loading if we already have local trips
+  const showLoading = isLoading && !hasLocalTrips;
 
   return (
     <div 
@@ -202,13 +226,13 @@ export default function MyTripsPage() {
               marginTop: "4px",
             }}
           >
-            {isLoading ? 'Loading...' : hasAnyTrips ? `${(apiTrips?.length || 0) + localTrips.length} trip${(apiTrips?.length || 0) + localTrips.length !== 1 ? 's' : ''}` : 'No trips yet'}
+            {showLoading ? 'Loading...' : hasAnyTrips ? `${(hasApiTrips ? apiTrips!.length : 0) + localTrips.length} trip${(hasApiTrips ? apiTrips!.length : 0) + localTrips.length !== 1 ? 's' : ''}` : 'No trips yet'}
           </p>
         </div>
       </header>
       
       <main style={{ padding: "24px", maxWidth: "480px", margin: "0 auto" }}>
-        {isLoading ? (
+        {showLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
