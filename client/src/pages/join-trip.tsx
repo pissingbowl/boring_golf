@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useParams, useLocation } from "wouter";
-import { MapPin, Calendar, Users, Check } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { MapPin, Calendar, Users, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { getTrip, getTripDates, acceptInvite, getInvites } from "@/lib/trip-storage";
+import { format } from "date-fns";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
-// Design system colors
 const COLORS = {
   fairway: "#1A2F23",
   limestone: "#F5F3EF",
@@ -21,6 +22,14 @@ const COLORS = {
 };
 
 const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+
+interface Trip {
+  id: string;
+  name: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+}
 
 export default function JoinTrip() {
   const { tripId } = useParams<{ tripId: string }>();
@@ -35,9 +44,27 @@ export default function JoinTrip() {
     shirtSize: "",
   });
 
-  const trip = getTrip(tripId || "");
-  const invites = getInvites(tripId || "");
-  const acceptedCount = invites.filter((i) => i.status === "accepted").length;
+  const { data: trip, isLoading } = useQuery<Trip>({
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
+  });
+
+  const formatTripDates = (trip: Trip): string => {
+    const startDate = new Date(trip.startDate);
+    const endDate = new Date(trip.endDate);
+    return `${format(startDate, "MMM d")} - ${format(endDate, "MMM d, yyyy")}`;
+  };
+
+  if (isLoading) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: COLORS.limestone }}
+      >
+        <Loader2 className="w-8 h-8 animate-spin" style={{ color: COLORS.fairway }} />
+      </div>
+    );
+  }
 
   if (!trip) {
     return (
@@ -74,23 +101,30 @@ export default function JoinTrip() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      await apiRequest("POST", `/api/trips/${tripId}/join`, {
+        email: formData.email,
+        name: formData.name,
+        handicap: formData.handicap,
+        shirtSize: formData.shirtSize,
+      });
 
-    // Accept invite with full player data
-    if (tripId) {
-      acceptInvite(tripId, formData.email, formData.name, formData.handicap, formData.shirtSize);
+      setJoined(true);
+      toast({ title: "You're in!", description: `Welcome to ${trip.name}` });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId] });
+
+      setTimeout(() => {
+        setLocation("/my-trips");
+      }, 2000);
+    } catch (error) {
+      toast({
+        title: "Couldn't join trip",
+        description: "Please try again or contact the trip organizer.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setJoined(true);
-    toast({ title: "You're in!", description: `Welcome to ${trip.name}` });
-
-    // Redirect to dashboard after a moment
-    setTimeout(() => {
-      setLocation("/dashboard");
-    }, 2000);
-
-    setIsSubmitting(false);
   };
 
   if (joined) {
@@ -124,7 +158,7 @@ export default function JoinTrip() {
               color: COLORS.dusk,
             }}
           >
-            Redirecting to your trip...
+            Redirecting to your trips...
           </p>
         </div>
       </div>
@@ -137,7 +171,6 @@ export default function JoinTrip() {
       style={{ backgroundColor: COLORS.limestone }}
       data-testid="join-trip-page"
     >
-      {/* Header */}
       <div
         className="px-4 py-8 text-center"
         style={{ backgroundColor: COLORS.fairway }}
@@ -187,30 +220,12 @@ export default function JoinTrip() {
                 fontSize: "13px",
               }}
             >
-              {getTripDates(trip)}
+              {formatTripDates(trip)}
             </span>
           </div>
         </div>
-
-        {acceptedCount > 0 && (
-          <div
-            className="flex items-center justify-center gap-1 mt-3"
-            style={{ color: COLORS.brass }}
-          >
-            <Users className="w-4 h-4" />
-            <span
-              style={{
-                fontFamily: "Inter, sans-serif",
-                fontSize: "12px",
-              }}
-            >
-              {acceptedCount} {acceptedCount === 1 ? "player" : "players"} already joined
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Form */}
       <div className="p-4 max-w-md mx-auto">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div
@@ -306,7 +321,6 @@ export default function JoinTrip() {
         </form>
       </div>
 
-      {/* Footer */}
       <div className="p-4 text-center">
         <p
           style={{

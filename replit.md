@@ -43,8 +43,10 @@ Preferred communication style: Simple, everyday language.
 - API endpoints:
   - `POST /api/trips` - Create new trip (requires auth, creator becomes owner)
   - `GET /api/my-trips` - Fetch authenticated user's trips from database
-- My-trips page fetches from API with localStorage fallback for local trips
-- Error handling: Toast notifications for API failures, graceful degradation to local trips
+  - `GET /api/trips/:id` - Fetch single trip by ID
+- All trip operations require authentication - unauthenticated users are redirected to sign in
+- Trip data is stored exclusively in the database (no localStorage for trips)
+- Error handling: Toast notifications for API failures, redirect to sign in for 401 errors
 
 **Gravity Well Engine**: Pure TypeScript utility in `shared/gravity.ts` computes NOW/NEXT/LATER states for the guest interface based on time proximity to itinerary blocks. Features:
 - Time-aware visibility windows per block type (tee times show 45min before, meals 30min, transport 60min)

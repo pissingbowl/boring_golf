@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,19 +16,10 @@ import {
   ChevronRight,
   AlertCircle,
   Briefcase,
-  Plus,
-  UserPlus,
-  Share2,
-  Radio,
-  Utensils,
-  Coffee,
-  Car
+  Plus
 } from "lucide-react";
 import { format, differenceInDays, isFuture } from "date-fns";
 import type { TripWithDetails, RiskSummary, Issue } from "@shared/domain";
-import { getSelectedTrip, getTrips, getInvites, getEvents, type LocalTrip, type ItineraryEvent } from "@/lib/trip-storage";
-import { ShareTripModal } from "@/components/share-trip-modal";
-import { AddEventModal } from "@/components/add-event-modal";
 
 const TRIP_ID = "trip-001";
 
@@ -107,249 +97,6 @@ function NoTripSelected() {
   );
 }
 
-// Get event icon based on type
-function getEventIcon(type: ItineraryEvent['type']) {
-  switch (type) {
-    case 'round': return <Radio className="h-4 w-4" />;
-    case 'meal': return <Utensils className="h-4 w-4" />;
-    case 'activity': return <Coffee className="h-4 w-4" />;
-    case 'travel': return <Car className="h-4 w-4" />;
-    default: return <Clock className="h-4 w-4" />;
-  }
-}
-
-function LocalTripDashboard({ localTrip }: { localTrip: LocalTrip }) {
-  const [showShareModal, setShowShareModal] = useState(false);
-  const [showAddEventModal, setShowAddEventModal] = useState(false);
-  const [events, setEvents] = useState<ItineraryEvent[]>([]);
-  
-  const invites = getInvites(localTrip.id);
-  const acceptedCount = invites.filter(i => i.status === 'accepted').length;
-  const pendingCount = invites.filter(i => i.status === 'pending').length;
-  
-  // Load events on mount
-  useEffect(() => {
-    setEvents(getEvents(localTrip.id));
-  }, [localTrip.id]);
-
-  const upcomingEvents = events.slice(0, 4);
-
-  return (
-    <div className="p-6 space-y-6" data-testid="dashboard-container">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link href="/my-trips">
-            <a className="text-xs text-muted-foreground mb-1 inline-block" data-testid="link-my-trips">
-              My Trips
-            </a>
-          </Link>
-          <h1 
-            className="text-2xl font-semibold tracking-tight" 
-            style={{ fontFamily: "var(--font-serif)" }}
-            data-testid="text-trip-name"
-          >
-            {localTrip.name}
-          </h1>
-          <div className="flex items-center gap-3 mt-1 text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5" />
-              {localTrip.location}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" />
-              {localTrip.month} {localTrip.startDay} ({localTrip.nights} nights)
-            </span>
-          </div>
-        </div>
-        <Badge variant="outline" data-testid="badge-status-planning">Planning</Badge>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/trip/${localTrip.id}/invite`}>
-          <Button variant="outline" size="sm" data-testid="button-invite-crew">
-            <UserPlus className="h-4 w-4 mr-2" />
-            Invite Crew
-          </Button>
-        </Link>
-        <Button variant="outline" size="sm" onClick={() => setShowAddEventModal(true)} data-testid="button-add-event">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Event
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setShowShareModal(true)} data-testid="button-share-trip">
-          <Share2 className="h-4 w-4 mr-2" />
-          Share Trip
-        </Button>
-        <Link href="/live-schedule">
-          <Button variant="outline" size="sm" data-testid="button-live-schedule">
-            <Radio className="h-4 w-4 mr-2" />
-            Live Schedule
-          </Button>
-        </Link>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Users className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-semibold">{acceptedCount}/{localTrip.crewSize}</p>
-                <p className="text-xs text-muted-foreground">Confirmed</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <MapPin className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-medium truncate">{localTrip.lodging || "TBD"}</p>
-                <p className="text-xs text-muted-foreground">Lodging</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <Calendar className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-semibold">{events.length}</p>
-                <p className="text-xs text-muted-foreground">Events</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/10">
-                <Clock className="h-5 w-5 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">{pendingCount > 0 ? `${pendingCount} pending` : 'Ready'}</p>
-                <p className="text-xs text-muted-foreground">Invites</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Upcoming Events */}
-      <Card>
-        <CardHeader className="pb-2 flex flex-row items-center justify-between gap-4">
-          <CardTitle className="text-base">Upcoming Events</CardTitle>
-          <Link href="/itinerary">
-            <Button variant="ghost" size="sm" data-testid="button-view-all-events">
-              View all
-              <ChevronRight className="h-4 w-4 ml-1" />
-            </Button>
-          </Link>
-        </CardHeader>
-        <CardContent>
-          {upcomingEvents.length === 0 ? (
-            <div className="text-center py-6">
-              <Calendar className="h-8 w-8 mx-auto text-muted-foreground/50 mb-2" />
-              <p className="text-sm text-muted-foreground">No events scheduled yet</p>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="mt-3"
-                onClick={() => setShowAddEventModal(true)}
-                data-testid="button-add-first-event"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add your first event
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {upcomingEvents.map((event) => (
-                <div 
-                  key={event.id} 
-                  className="flex items-center gap-3 p-2 rounded-lg bg-muted/50"
-                  data-testid={`event-${event.id}`}
-                >
-                  <div className="p-2 rounded-full bg-primary/10">
-                    {getEventIcon(event.type)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{event.name}</p>
-                    {event.location && (
-                      <p className="text-xs text-muted-foreground truncate">{event.location}</p>
-                    )}
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs font-mono text-muted-foreground">{event.startTime}</p>
-                    <p className="text-xs text-muted-foreground">{event.date}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {localTrip.rounds && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Rounds Booked</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{localTrip.rounds}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {localTrip.notes && (
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Notes</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{localTrip.notes}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="flex gap-3">
-        <Link href="/my-trips">
-          <Button variant="outline" data-testid="button-switch-trip">
-            Switch trip
-          </Button>
-        </Link>
-      </div>
-
-      {/* Modals */}
-      <ShareTripModal
-        open={showShareModal}
-        onOpenChange={setShowShareModal}
-        trip={localTrip}
-        crewCount={acceptedCount || parseInt(localTrip.crewSize) || 6}
-      />
-      <AddEventModal
-        open={showAddEventModal}
-        onOpenChange={setShowAddEventModal}
-        tripId={localTrip.id}
-        onEventAdded={(event) => setEvents([...events, event])}
-      />
-    </div>
-  );
-}
-
 function EmptyState() {
   return (
     <div className="p-6">
@@ -365,39 +112,13 @@ function EmptyState() {
 }
 
 export default function Dashboard() {
-  const [localTrip, setLocalTrip] = useState<LocalTrip | null>(null);
-  const [checked, setChecked] = useState(false);
-
-  useEffect(() => {
-    const selected = getSelectedTrip();
-    setLocalTrip(selected);
-    setChecked(true);
-  }, []);
-
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
     queryKey: ["/api/trips", TRIP_ID, "full"],
-    enabled: checked && !localTrip, // Only fetch API trip if no local trip
   });
 
   const { data: riskData, isLoading: riskLoading } = useQuery<RiskSummary>({
     queryKey: ["/api/trips", TRIP_ID, "risk"],
-    enabled: checked && !localTrip,
   });
-
-  if (!checked) {
-    return <DashboardSkeleton />;
-  }
-
-  // If we have a local trip selected, show that
-  if (localTrip) {
-    return <LocalTripDashboard localTrip={localTrip} />;
-  }
-
-  // Check if there are any local trips at all
-  const allTrips = getTrips();
-  if (allTrips.length === 0 && !tripData && !tripLoading) {
-    return <NoTripSelected />;
-  }
 
   if (tripLoading || riskLoading) {
     return <DashboardSkeleton />;

@@ -1,84 +1,5 @@
-// Local storage utilities for trips (will be replaced with Supabase later)
-
-export interface LocalTrip {
-  id: string;
-  name: string;
-  location: string;
-  month: string;
-  startDay: string;
-  nights: string;
-  crewSize: string;
-  lodging: string;
-  rounds: string;
-  notes: string;
-  createdAt: string;
-}
-
-const STORAGE_KEY = 'boringGolfTrips';
-const SELECTED_TRIP_KEY = 'boringGolfSelectedTrip';
-
-export function getTrips(): LocalTrip[] {
-  try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveTrip(trip: Omit<LocalTrip, 'id' | 'createdAt'>): LocalTrip {
-  const trips = getTrips();
-  const newTrip: LocalTrip = {
-    ...trip,
-    id: `trip_${Date.now()}`,
-    createdAt: new Date().toISOString().split('T')[0],
-  };
-  trips.push(newTrip);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
-  return newTrip;
-}
-
-export function getTrip(id: string): LocalTrip | null {
-  const trips = getTrips();
-  return trips.find(t => t.id === id) || null;
-}
-  
-export function deleteTrip(id: string): void {
-  const trips = getTrips().filter(t => t.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(trips));
-}
-
-export function setSelectedTrip(id: string): void {
-  localStorage.setItem(SELECTED_TRIP_KEY, id);
-}
-
-export function getSelectedTripId(): string | null {
-  return localStorage.getItem(SELECTED_TRIP_KEY);
-}
-
-export function getSelectedTrip(): LocalTrip | null {
-  const id = getSelectedTripId();
-  if (!id) return null;
-  return getTrip(id);
-}
-
-// Helper to compute dates string from trip data
-export function getTripDates(trip: LocalTrip): string {
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const monthIndex = parseInt(trip.month) - 1;
-  const startDay = parseInt(trip.startDay);
-  const nights = parseInt(trip.nights);
-  const endDay = startDay + nights;
-  return `${monthNames[monthIndex]} ${startDay}-${endDay}, 2025`;
-}
-
-// Extended trip interface with computed fields
-export function getTripWithDates(trip: LocalTrip): LocalTrip & { dates: string } {
-  return {
-    ...trip,
-    dates: getTripDates(trip),
-  };
-}
+// Local storage utilities for invites and events
+// Trip data is now stored in the database via API
 
 // Invite types and storage
 export interface Invite {
@@ -130,7 +51,6 @@ export function addInvite(tripId: string, email: string): Invite {
 export function acceptInvite(tripId: string, email: string, name: string, handicap?: string, shirtSize?: string): void {
   const allInvites = getAllInvites();
   
-  // Find existing invite or create new one
   const existingIndex = allInvites.findIndex(i => i.tripId === tripId && i.email.toLowerCase() === email.toLowerCase());
   
   if (existingIndex >= 0) {
@@ -142,7 +62,6 @@ export function acceptInvite(tripId: string, email: string, name: string, handic
       shirtSize,
     };
   } else {
-    // Create new invite as accepted
     allInvites.push({
       id: `invite_${Date.now()}`,
       tripId,

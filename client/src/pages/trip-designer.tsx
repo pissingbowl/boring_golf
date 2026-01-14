@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, ArrowLeft, Check, Loader2 } from "lucide-react";
-import { saveTrip, setSelectedTrip } from "@/lib/trip-storage";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -244,13 +243,13 @@ export default function TripDesigner() {
     endDate.setDate(startDate.getDate() + nightsNum);
     
     try {
-      // Try to save to database via API
+      // Save to database via API
       const response = await apiRequest("POST", "/api/trips", {
         name: autoName,
         location: tripData.location,
         startDate: startDate.toISOString(),
         endDate: endDate.toISOString(),
-        theme: tripData.lodging, // Store lodging in theme for now
+        theme: tripData.lodging,
       });
       
       const newTrip = await response.json();
@@ -268,20 +267,14 @@ export default function TripDesigner() {
     } catch (error: any) {
       console.error("Failed to create trip via API:", error);
       
-      // Check if it's an auth error
       if (error.message?.includes("401")) {
         toast({
-          title: "Not signed in",
-          description: "Please sign in to create trips that sync across devices.",
+          title: "Sign in required",
+          description: "Please sign in to create trips.",
           variant: "destructive",
         });
-        
-        // Fall back to localStorage for non-authenticated users
-        const tripWithName = { ...tripData, name: autoName };
-        const localTrip = saveTrip(tripWithName);
-        setSelectedTrip(localTrip.id);
-        console.log("Trip saved locally:", localTrip);
-        setLocationPath("/my-trips");
+        // Redirect to landing page to sign in
+        setLocationPath("/");
       } else {
         toast({
           title: "Error creating trip",

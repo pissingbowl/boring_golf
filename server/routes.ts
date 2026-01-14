@@ -80,13 +80,8 @@ export async function registerRoutes(
   // Get all trips for the current user (requires auth)
   app.get("/api/my-trips", async (req, res) => {
     try {
-      console.log("[GET /api/my-trips] Session:", JSON.stringify(req.session));
-      console.log("[GET /api/my-trips] Session ID:", req.sessionID);
-      console.log("[GET /api/my-trips] Cookies:", req.headers.cookie);
-      
       const userId = req.session?.userId;
       if (!userId) {
-        console.log("[GET /api/my-trips] No userId in session, returning 401");
         return res.status(401).json({ error: "Not authenticated" });
       }
       
@@ -101,13 +96,8 @@ export async function registerRoutes(
   // Create a new trip (requires auth)
   app.post("/api/trips", async (req, res) => {
     try {
-      console.log("[POST /api/trips] Session:", JSON.stringify(req.session));
-      console.log("[POST /api/trips] Session ID:", req.sessionID);
-      console.log("[POST /api/trips] Cookies:", req.headers.cookie);
-      
       const userId = req.session?.userId;
       if (!userId) {
-        console.log("[POST /api/trips] No userId in session, returning 401");
         return res.status(401).json({ error: "Not authenticated" });
       }
       

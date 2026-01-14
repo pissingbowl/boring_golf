@@ -1,13 +1,11 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MapPin, Calendar, Users, Plus } from "lucide-react";
-import { getTrips, setSelectedTrip, type LocalTrip } from "@/lib/trip-storage";
+import { MapPin, Calendar, Plus } from "lucide-react";
 import { format } from "date-fns";
-import type { Trip } from "@shared/domain";
 import { useToast } from "@/hooks/use-toast";
 
 interface ApiTrip {
@@ -20,7 +18,7 @@ interface ApiTrip {
   status: string;
 }
 
-function ApiTripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
+function TripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
   const startDate = new Date(trip.startDate);
   const endDate = new Date(trip.endDate);
   const nights = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
@@ -77,120 +75,42 @@ function ApiTripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }
   );
 }
 
-function TripCard({ trip, onSelect }: { trip: LocalTrip; onSelect: () => void }) {
-  return (
-    <div onClick={onSelect}>
-      <Card 
-        className="cursor-pointer hover-elevate active-elevate-2 transition-all"
-        data-testid={`card-trip-${trip.id}`}
-      >
-        <CardContent style={{ padding: "20px" }}>
-          <h3 
-            style={{
-              fontFamily: "var(--font-serif)",
-              fontSize: "1.25rem",
-              fontWeight: 500,
-              color: "var(--bg-primary)",
-              marginBottom: "12px",
-            }}
-            data-testid={`text-trip-name-${trip.id}`}
-          >
-            {trip.name}
-          </h3>
-          
-          <div className="space-y-2">
-            <p 
-              className="flex items-center gap-2"
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "var(--bg-muted)",
-              }}
-              data-testid={`text-location-${trip.id}`}
-            >
-              <MapPin className="h-4 w-4 flex-shrink-0" />
-              <span>{trip.location}</span>
-            </p>
-            <p 
-              className="flex items-center gap-2"
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "var(--bg-muted)",
-              }}
-              data-testid={`text-dates-${trip.id}`}
-            >
-              <Calendar className="h-4 w-4 flex-shrink-0" />
-              <span>{trip.month} {trip.startDay} ({trip.nights} nights)</span>
-            </p>
-            <p 
-              className="flex items-center gap-2"
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "var(--bg-muted)",
-              }}
-              data-testid={`text-crew-${trip.id}`}
-            >
-              <Users className="h-4 w-4 flex-shrink-0" />
-              <span>{trip.crewSize} guests</span>
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 export default function MyTripsPage() {
   const [, setLocation] = useLocation();
-  const [localTrips, setLocalTrips] = useState<LocalTrip[]>([]);
   const { toast } = useToast();
   const [hasShownError, setHasShownError] = useState(false);
 
-  // Fetch trips from the API (real database)
-  // Note: This will return 401 if user is not authenticated - that's expected
-  const { data: apiTrips, isLoading, isError, error } = useQuery<ApiTrip[]>({
+  const { data: trips, isLoading, isError, error } = useQuery<ApiTrip[]>({
     queryKey: ["/api/my-trips"],
-    retry: false, // Don't retry on auth errors
+    retry: false,
   });
 
   useEffect(() => {
-    setLocalTrips(getTrips());
-  }, []);
-  
-  // Show toast on error (but only once and not for 401 auth errors)
-  useEffect(() => {
     if (isError && !hasShownError && error) {
-      // Don't show toast for 401 errors - that's expected for unauthenticated users
       const is401 = (error as any)?.message?.includes('401');
-      if (!is401) {
+      if (is401) {
+        toast({
+          title: "Sign in required",
+          description: "Please sign in to view your trips.",
+          variant: "destructive",
+        });
+        setLocation("/");
+      } else {
         toast({
           title: "Couldn't load trips",
-          description: "There was an issue loading your trips. Showing local trips only.",
+          description: "There was an issue loading your trips.",
           variant: "destructive",
         });
       }
       setHasShownError(true);
     }
-  }, [isError, hasShownError, error, toast]);
+  }, [isError, hasShownError, error, toast, setLocation]);
 
-  const handleSelectLocalTrip = (tripId: string) => {
-    setSelectedTrip(tripId);
-    setLocation("/dashboard");
-  };
-  
-  const handleSelectApiTrip = (tripId: string) => {
-    // Navigate to the trip's dashboard using the API trip ID
+  const handleSelectTrip = (tripId: string) => {
     setLocation(`/trip/${tripId}`);
   };
 
-  const hasLocalTrips = localTrips.length > 0;
-  const hasApiTrips = !isError && (apiTrips?.length || 0) > 0;
-  const hasAnyTrips = hasLocalTrips || hasApiTrips;
-  
-  // Use effective loading state - don't show loading if we already have local trips
-  const showLoading = isLoading && !hasLocalTrips;
+  const hasTrips = (trips?.length || 0) > 0;
 
   return (
     <div 
@@ -226,31 +146,24 @@ export default function MyTripsPage() {
               marginTop: "4px",
             }}
           >
-            {showLoading ? 'Loading...' : hasAnyTrips ? `${(hasApiTrips ? apiTrips!.length : 0) + localTrips.length} trip${(hasApiTrips ? apiTrips!.length : 0) + localTrips.length !== 1 ? 's' : ''}` : 'No trips yet'}
+            {isLoading ? 'Loading...' : hasTrips ? `${trips!.length} trip${trips!.length !== 1 ? 's' : ''}` : 'No trips yet'}
           </p>
         </div>
       </header>
       
       <main style={{ padding: "24px", maxWidth: "480px", margin: "0 auto" }}>
-        {showLoading ? (
+        {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
           </div>
-        ) : hasAnyTrips ? (
+        ) : hasTrips ? (
           <div className="space-y-4" data-testid="trips-list">
-            {apiTrips?.map((trip) => (
-              <ApiTripCard 
-                key={trip.id} 
-                trip={trip} 
-                onSelect={() => handleSelectApiTrip(trip.id)}
-              />
-            ))}
-            {localTrips.map((trip) => (
+            {trips?.map((trip) => (
               <TripCard 
                 key={trip.id} 
                 trip={trip} 
-                onSelect={() => handleSelectLocalTrip(trip.id)}
+                onSelect={() => handleSelectTrip(trip.id)}
               />
             ))}
           </div>

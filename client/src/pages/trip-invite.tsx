@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useParams, Link } from "wouter";
-import { ArrowLeft, Copy, MessageCircle, Mail, Check, UserPlus, Clock, CheckCircle } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Copy, MessageCircle, Mail, Check, UserPlus, Clock, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import { getTrip, getTripDates, getInvites, addInvite, type Invite } from "@/lib/trip-storage";
+import { format } from "date-fns";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
-// Design system colors
 const COLORS = {
   fairway: "#1A2F23",
   limestone: "#F5F3EF",
@@ -19,14 +20,55 @@ const COLORS = {
   warning: "#F59E0B",
 };
 
+interface Trip {
+  id: string;
+  name: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+}
+
+interface TripMember {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  role: string;
+}
+
 export default function TripInvite() {
   const { tripId } = useParams<{ tripId: string }>();
   const { toast } = useToast();
   const [emailInput, setEmailInput] = useState("");
   const [copied, setCopied] = useState(false);
-  const [invites, setInvites] = useState<Invite[]>(() => getInvites(tripId || ""));
+  const [isSending, setIsSending] = useState(false);
 
-  const trip = getTrip(tripId || "");
+  const { data: trip, isLoading } = useQuery<Trip>({
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
+  });
+
+  const { data: members = [] } = useQuery<TripMember[]>({
+    queryKey: ["/api/trips", tripId, "members"],
+    enabled: !!tripId,
+  });
+
+  const formatTripDates = (trip: Trip): string => {
+    const startDate = new Date(trip.startDate);
+    const endDate = new Date(trip.endDate);
+    return `${format(startDate, "MMM d")} - ${format(endDate, "MMM d, yyyy")}`;
+  };
+
+  if (isLoading) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: COLORS.limestone }}
+      >
+        <Loader2 className="w-8 h-8 animate-spin" style={{ color: COLORS.fairway }} />
+      </div>
+    );
+  }
 
   if (!trip) {
     return (
@@ -66,17 +108,28 @@ export default function TripInvite() {
     window.open(`sms:?body=${message}`, "_blank");
   };
 
-  const handleSendInvite = () => {
+  const handleSendInvite = async () => {
     if (!emailInput.trim() || !tripId) return;
-
-    const newInvite = addInvite(tripId, emailInput.trim());
-    setInvites([...invites, newInvite]);
-    setEmailInput("");
-    toast({ title: "Invite sent", description: `Sent to ${emailInput}` });
+    
+    setIsSending(true);
+    try {
+      await apiRequest("POST", `/api/trips/${tripId}/invite`, {
+        email: emailInput.trim(),
+      });
+      
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "members"] });
+      toast({ title: "Invite sent", description: `Sent to ${emailInput}` });
+      setEmailInput("");
+    } catch (error) {
+      toast({
+        title: "Failed to send invite",
+        description: "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
+    }
   };
-
-  const pendingInvites = invites.filter((i) => i.status === "pending");
-  const acceptedInvites = invites.filter((i) => i.status === "accepted");
 
   return (
     <div
@@ -84,12 +137,11 @@ export default function TripInvite() {
       style={{ backgroundColor: COLORS.limestone }}
       data-testid="trip-invite-page"
     >
-      {/* Header */}
       <div
         className="px-4 py-6"
         style={{ backgroundColor: COLORS.fairway }}
       >
-        <Link href={`/dashboard`}>
+        <Link href="/my-trips">
           <a
             className="inline-flex items-center gap-1 mb-4"
             style={{
@@ -100,7 +152,7 @@ export default function TripInvite() {
             data-testid="link-back-dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
-            Dashboard
+            My Trips
           </a>
         </Link>
 
@@ -133,14 +185,12 @@ export default function TripInvite() {
               color: COLORS.dusk,
             }}
           >
-            {trip.location} • {getTripDates(trip)}
+            {trip.location} - {formatTripDates(trip)}
           </p>
         </div>
       </div>
 
-      {/* Content */}
       <div className="p-4 space-y-6">
-        {/* Share Link Section */}
         <section
           className="p-4 rounded-lg"
           style={{ backgroundColor: COLORS.fog }}
@@ -204,7 +254,6 @@ export default function TripInvite() {
           </div>
         </section>
 
-        {/* Email Invite Section */}
         <section
           className="p-4 rounded-lg"
           style={{ backgroundColor: COLORS.fog }}
@@ -235,16 +284,15 @@ export default function TripInvite() {
             />
             <Button
               onClick={handleSendInvite}
-              disabled={!emailInput.trim()}
+              disabled={!emailInput.trim() || isSending}
               data-testid="button-send-invite"
             >
               <Mail className="w-4 h-4 mr-2" />
-              Send
+              {isSending ? "Sending..." : "Send"}
             </Button>
           </div>
         </section>
 
-        {/* Invites List */}
         <section>
           <h2
             className="mb-3"
@@ -257,10 +305,10 @@ export default function TripInvite() {
               color: COLORS.dusk,
             }}
           >
-            Invites ({invites.length})
+            Members ({members.length})
           </h2>
 
-          {invites.length === 0 ? (
+          {members.length === 0 ? (
             <div
               className="p-8 rounded-lg text-center"
               style={{ backgroundColor: COLORS.fog }}
@@ -273,18 +321,17 @@ export default function TripInvite() {
                   color: COLORS.dusk,
                 }}
               >
-                No invites sent yet
+                No members yet. Share the link to invite your crew.
               </p>
             </div>
           ) : (
             <div className="space-y-2">
-              {/* Accepted */}
-              {acceptedInvites.map((invite) => (
+              {members.map((member) => (
                 <div
-                  key={invite.id}
+                  key={member.id}
                   className="flex items-center gap-3 p-3 rounded-lg"
                   style={{ backgroundColor: `${COLORS.positive}15` }}
-                  data-testid={`invite-${invite.id}`}
+                  data-testid={`member-${member.id}`}
                 >
                   <div
                     className="w-8 h-8 rounded-full flex items-center justify-center"
@@ -301,9 +348,11 @@ export default function TripInvite() {
                         color: COLORS.fairway,
                       }}
                     >
-                      {invite.name || invite.email}
+                      {member.firstName && member.lastName
+                        ? `${member.firstName} ${member.lastName}`
+                        : member.email}
                     </p>
-                    {invite.name && (
+                    {member.firstName && (
                       <p
                         style={{
                           fontFamily: "Inter, sans-serif",
@@ -311,7 +360,7 @@ export default function TripInvite() {
                           color: COLORS.dusk,
                         }}
                       >
-                        {invite.email}
+                        {member.email}
                       </p>
                     )}
                   </div>
@@ -322,44 +371,7 @@ export default function TripInvite() {
                       color: COLORS.chalk,
                     }}
                   >
-                    Joined
-                  </span>
-                </div>
-              ))}
-
-              {/* Pending */}
-              {pendingInvites.map((invite) => (
-                <div
-                  key={invite.id}
-                  className="flex items-center gap-3 p-3 rounded-lg"
-                  style={{ backgroundColor: COLORS.fog }}
-                  data-testid={`invite-${invite.id}`}
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center"
-                    style={{ backgroundColor: `${COLORS.warning}30` }}
-                  >
-                    <Clock className="w-4 h-4" style={{ color: COLORS.warning }} />
-                  </div>
-                  <div className="flex-1">
-                    <p
-                      style={{
-                        fontFamily: "Inter, sans-serif",
-                        fontSize: "14px",
-                        color: COLORS.fairway,
-                      }}
-                    >
-                      {invite.email}
-                    </p>
-                  </div>
-                  <span
-                    className="px-2 py-1 rounded text-xs font-medium"
-                    style={{
-                      backgroundColor: `${COLORS.warning}20`,
-                      color: COLORS.warning,
-                    }}
-                  >
-                    Pending
+                    {member.role}
                   </span>
                 </div>
               ))}
