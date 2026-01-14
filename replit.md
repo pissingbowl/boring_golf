@@ -34,7 +34,17 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Design Patterns
 
-**Mock-First Architecture**: Services in `server/services/` abstract data access. Currently return mock data but are structured for easy migration to database queries. Each service function has TODO comments indicating where Supabase/database calls should go.
+**Mock-First Architecture**: Services in `server/services/` abstract data access. Some services now use real database queries while others still return mock data for UI development. Each service function is structured for easy migration.
+
+**Multi-User Trip Management** (Database-backed):
+- `tripMembers` table links users to trips with roles: owner, organizer, member
+- `createTrip(tripData, userId)` inserts trip and automatically adds creator as "owner"
+- `getUserTrips(userId)` fetches all trips where user is a member via database join
+- API endpoints:
+  - `POST /api/trips` - Create new trip (requires auth, creator becomes owner)
+  - `GET /api/my-trips` - Fetch authenticated user's trips from database
+- My-trips page fetches from API with localStorage fallback for local trips
+- Error handling: Toast notifications for API failures, graceful degradation to local trips
 
 **Gravity Well Engine**: Pure TypeScript utility in `shared/gravity.ts` computes NOW/NEXT/LATER states for the guest interface based on time proximity to itinerary blocks. Features:
 - Time-aware visibility windows per block type (tee times show 45min before, meals 30min, transport 60min)
