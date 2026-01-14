@@ -54,6 +54,12 @@ export default function Landing() {
   const { data: user, isLoading: authLoading } = useQuery({
     queryKey: ['/api/auth/me'],
     retry: false,
+    queryFn: async () => {
+      const res = await fetch('/api/auth/me', { credentials: 'include' });
+      if (res.status === 401) return null;
+      if (!res.ok) throw new Error('Failed to check auth');
+      return res.json();
+    },
   });
 
   useEffect(() => {
