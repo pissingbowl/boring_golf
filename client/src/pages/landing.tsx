@@ -907,58 +907,20 @@ export default function Landing() {
               type="button"
               className="bg-btn bg-btn-primary"
               data-testid="button-prefill-submit"
-              onClick={async () => {
+              onClick={() => {
                 const form = document.querySelector('form[data-testid="form-prefill"]') as HTMLFormElement;
                 const formData = new FormData(form);
-                const email = formData.get('email') as string;
-
-                if (!email) {
-                  alert('Please enter your email');
-                  return;
-                }
-
+                
                 const data = {
                   name: formData.get('name') as string,
-                  email: email,
+                  email: formData.get('email') as string,
                   handicap: formData.get('handicap') as string,
                   home_airport: (formData.get('homeAirport') as string || '').toUpperCase(),
                   shirt_size: formData.get('shirtSize') as string,
                 };
 
                 localStorage.setItem('pendingProfile', JSON.stringify(data));
-                
-                try {
-                  const { supabase } = await import('@/lib/supabase');
-                  // Use VITE_APP_URL if set, otherwise fall back to current origin
-                  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-                  const redirectUrl = `${appUrl}/auth/callback`;
-                  console.log('=== MAGIC LINK DEBUG ===');
-                  console.log('Sending magic link to:', email);
-                  console.log('Redirect URL:', redirectUrl);
-                  console.log('App URL from env:', import.meta.env.VITE_APP_URL);
-                  console.log('Window origin:', window.location.origin);
-                  
-                  const { data, error } = await supabase.auth.signInWithOtp({
-                    email,
-                    options: {
-                      emailRedirectTo: redirectUrl
-                    }
-                  });
-
-                  console.log('signInWithOtp response:', { data, error });
-
-                  if (error) {
-                    console.error('Magic link error:', error);
-                    alert('Error sending magic link: ' + error.message);
-                    return;
-                  }
-
-                  console.log('Magic link sent successfully!');
-                  alert('Check your email for your magic link! The link will redirect to: ' + redirectUrl);
-                } catch (err) {
-                  console.error('Auth error:', err);
-                  alert('Something went wrong. Please try again.');
-                }
+                window.location.href = '/signup';
               }}
               style={{
                 width: '100%',
@@ -968,6 +930,18 @@ export default function Landing() {
             >
               Get Started
             </button>
+            
+            <p style={{ 
+              textAlign: 'center', 
+              marginTop: '12px',
+              fontSize: '0.875rem',
+              color: 'var(--text-secondary)'
+            }}>
+              Already have an account?{' '}
+              <Link href="/signin" style={{ color: 'var(--color-fairway)', textDecoration: 'underline' }} data-testid="link-landing-signin">
+                Sign in
+              </Link>
+            </p>
           </form>
         </div>
       </section>

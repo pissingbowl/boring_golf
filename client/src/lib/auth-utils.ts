@@ -14,29 +14,15 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
     });
   }
   setTimeout(() => {
-    window.location.href = "/#plan-trip";
+    window.location.href = "/signin";
   }, 500);
-}
-
-// Send magic link to email
-export async function sendMagicLink(email: string) {
-  // Use VITE_APP_URL if set, otherwise fall back to current origin
-  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      emailRedirectTo: `${appUrl}/auth/callback`
-    }
-  });
-  
-  if (error) throw error;
-  return { success: true };
 }
 
 // Sign out
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
+  window.location.href = '/';
 }
 
 // Get current session

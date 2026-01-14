@@ -41,7 +41,8 @@ import TripInvite from "@/pages/trip-invite";
 import JoinTrip from "@/pages/join-trip";
 import { Loader2 } from "lucide-react";
 import { NotificationProvider } from "@/hooks/use-notifications";
-import AuthCallback from "@/pages/auth-callback";
+import SignIn from "@/pages/signin";
+import SignUp from "@/pages/signup";
 
 function RequireProfileComplete({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -133,8 +134,9 @@ function App() {
             <TooltipProvider>
               <Switch>
                 <Route path="/" component={Landing} />
+                <Route path="/signin" component={SignIn} />
+                <Route path="/signup" component={SignUp} />
                 <Route path="/onboarding" component={Onboarding} />
-                <Route path="/auth/callback" component={AuthCallback} />
                 <Route path="/guest" component={GuestPage} />
                 <Route path="/my-trips" component={MyTripsPage} />
                 <Route path="/trip/:tripId" component={TripPage} />
