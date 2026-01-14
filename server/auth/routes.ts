@@ -59,45 +59,67 @@ export function registerAuthRoutes(app: Express): void {
       const type = req.query.type as string;
       const code = req.query.code as string;
 
+      console.log('=== AUTH CALLBACK START ===');
       console.log('Auth callback received:', { 
         hasTokenHash: !!token_hash, 
         type, 
         hasCode: !!code,
-        fullUrl: req.url 
+        fullUrl: req.url,
+        queryParams: req.query
       });
 
       let session;
       let supabaseUser;
 
-      if (token_hash && type === 'magiclink') {
-        console.log('Verifying magic link with token_hash...');
+      if (token_hash && (type === 'magiclink' || type === 'email' || type === 'signup')) {
+        console.log('Verifying OTP with token_hash, type:', type);
+        const otpType = type === 'signup' ? 'signup' : type === 'email' ? 'email' : 'magiclink';
         const { data, error } = await supabaseAdmin.auth.verifyOtp({
           token_hash,
-          type: 'magiclink',
+          type: otpType as any,
         });
 
         if (error || !data.session) {
-          console.error('Error verifying magic link:', error);
-          return res.redirect('/?error=auth_failed');
+          console.error('Error verifying OTP:', error);
+          console.error('Error details:', JSON.stringify(error, null, 2));
+          return res.redirect('/?error=auth_failed&reason=otp_verify');
         }
 
         session = data.session;
         supabaseUser = data.user;
-        console.log('Magic link verified successfully for:', supabaseUser?.email);
+        console.log('OTP verified successfully for:', supabaseUser?.email);
+      } else if (token_hash) {
+        // Try with email type as fallback
+        console.log('Verifying OTP with token_hash (fallback email type)');
+        const { data, error } = await supabaseAdmin.auth.verifyOtp({
+          token_hash,
+          type: 'email',
+        });
+
+        if (error || !data.session) {
+          console.error('Error verifying OTP (fallback):', error);
+          console.error('Error details:', JSON.stringify(error, null, 2));
+          return res.redirect('/?error=auth_failed&reason=otp_fallback');
+        }
+
+        session = data.session;
+        supabaseUser = data.user;
+        console.log('OTP verified (fallback) successfully for:', supabaseUser?.email);
       } else if (code) {
-        console.log('Exchanging code for session...');
+        console.log('Exchanging code for session with code:', code.substring(0, 10) + '...');
         const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code);
 
         if (error || !data.session) {
           console.error('Error exchanging code for session:', error);
-          return res.redirect('/?error=auth_failed');
+          console.error('Error details:', JSON.stringify(error, null, 2));
+          return res.redirect('/?error=auth_failed&reason=code_exchange');
         }
 
         session = data.session;
         supabaseUser = data.session.user;
         console.log('Code exchanged successfully for:', supabaseUser?.email);
       } else {
-        console.error('No token_hash or code provided in callback');
+        console.error('No token_hash or code provided in callback. Query params:', JSON.stringify(req.query));
         return res.redirect('/?error=missing_token');
       }
 
@@ -131,6 +153,46 @@ export function registerAuthRoutes(app: Express): void {
     } catch (error) {
       console.error('Callback error:', error);
       res.redirect('/?error=callback_error');
+    }
+  });
+
+  // Sync client-side Supabase session with server session
+  app.post('/api/auth/sync', async (req, res) => {
+    try {
+      const { access_token, refresh_token, user } = req.body;
+      
+      console.log('=== AUTH SYNC START ===');
+      console.log('Syncing session for user:', user?.email);
+      
+      if (!user || !access_token) {
+        return res.status(400).json({ error: 'Missing user or token data' });
+      }
+      
+      // Upsert user in our database
+      await upsertUser({
+        id: user.id,
+        email: user.email || '',
+        firstName: user.user_metadata?.first_name,
+        lastName: user.user_metadata?.last_name,
+      });
+      
+      // Create server session
+      req.session.userId = user.id;
+      req.session.email = user.email || '';
+      req.session.accessToken = access_token;
+      req.session.refreshToken = refresh_token;
+      
+      req.session.save((err) => {
+        if (err) {
+          console.error('Session save error during sync:', err);
+          return res.status(500).json({ error: 'Failed to save session' });
+        }
+        console.log('Session synced successfully for:', user.email);
+        res.json({ success: true });
+      });
+    } catch (error) {
+      console.error('Sync error:', error);
+      res.status(500).json({ error: 'Failed to sync session' });
     }
   });
 

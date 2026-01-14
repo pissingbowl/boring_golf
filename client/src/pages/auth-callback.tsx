@@ -1,14 +1,106 @@
 // client/src/pages/auth-callback.tsx
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'wouter';
+import { supabase } from '@/lib/supabase';
 
 export default function AuthCallback() {
   const [, setLocation] = useLocation();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Redirect to my-trips after auth
-    setLocation('/my-trips');
+    async function handleAuthCallback() {
+      try {
+        // Check URL for hash fragments (Supabase puts tokens here)
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const accessToken = hashParams.get('access_token');
+        const refreshToken = hashParams.get('refresh_token');
+        
+        // Also check query params
+        const queryParams = new URLSearchParams(window.location.search);
+        const code = queryParams.get('code');
+        const tokenHash = queryParams.get('token_hash');
+        
+        console.log('Auth callback params:', { 
+          hasAccessToken: !!accessToken, 
+          hasRefreshToken: !!refreshToken,
+          hasCode: !!code,
+          hasTokenHash: !!tokenHash,
+          hash: window.location.hash,
+          search: window.location.search
+        });
+
+        // If we have tokens in hash, set the session client-side first
+        if (accessToken && refreshToken) {
+          console.log('Setting session from hash tokens...');
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken
+          });
+          
+          if (sessionError) {
+            console.error('Error setting session:', sessionError);
+            setError('Failed to establish session');
+            return;
+          }
+        }
+
+        // If we have code or token_hash, redirect to server callback
+        if (code || tokenHash) {
+          console.log('Redirecting to server callback...');
+          window.location.href = `/api/auth/callback${window.location.search}`;
+          return;
+        }
+
+        // Get current session (either just set or existing)
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (session) {
+          console.log('Session exists, syncing with server...');
+          // Sync session with server
+          const response = await fetch('/api/auth/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              access_token: session.access_token,
+              refresh_token: session.refresh_token,
+              user: session.user
+            })
+          });
+          
+          if (response.ok) {
+            console.log('Session synced, redirecting to /my-trips');
+            setLocation('/my-trips');
+          } else {
+            console.error('Failed to sync session with server');
+            setError('Failed to sync session');
+          }
+        } else {
+          console.log('No session found, redirecting to home');
+          setLocation('/');
+        }
+      } catch (err) {
+        console.error('Auth callback error:', err);
+        setError('Authentication failed');
+      }
+    }
+
+    handleAuthCallback();
   }, [setLocation]);
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4" style={{ background: 'var(--bg-background)' }}>
+        <p className="text-lg text-red-600">{error}</p>
+        <button 
+          onClick={() => setLocation('/')}
+          className="px-4 py-2 bg-primary text-primary-foreground rounded"
+        >
+          Return Home
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-center min-h-screen" style={{ background: 'var(--bg-background)' }}>
