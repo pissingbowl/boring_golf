@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Check } from "lucide-react";
 import { VibeSwitcher } from "@/components/vibe-switcher";
 import { TriplePhoneDemo } from "@/components/triple-phone/TriplePhoneDemo";
@@ -7,6 +7,7 @@ import mascotImage from "@assets/DISASTERBIRD_1766980970764.PNG";
 import canvasTexture from "@assets/canvas_1766999306973.png";
 import topoPattern from "@assets/4_1767013761580.png";
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 // Custom hook for fade-in on scroll
 function useFadeInOnScroll() {
@@ -35,6 +36,7 @@ function useFadeInOnScroll() {
 }
 
 export default function Landing() {
+  const [, setLocation] = useLocation();
   const patternRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const videoSectionRef = useRef<HTMLDivElement>(null);
@@ -47,6 +49,18 @@ export default function Landing() {
   const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
   const [videoReady, setVideoReady] = useState(false);
   const [video2Ready, setVideo2Ready] = useState(false);
+
+  // Check if user is authenticated - redirect to /my-trips if so
+  const { data: user, isLoading: authLoading } = useQuery({
+    queryKey: ['/api/auth/me'],
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      setLocation('/my-trips');
+    }
+  }, [user, authLoading, setLocation]);
   
   // Fade-in on scroll for key sections
   const phoneDemoFade = useFadeInOnScroll();
