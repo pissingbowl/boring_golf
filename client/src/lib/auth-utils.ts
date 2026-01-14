@@ -20,10 +20,12 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
 
 // Send magic link to email
 export async function sendMagicLink(email: string) {
+  // Use VITE_APP_URL if set, otherwise fall back to current origin
+  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
-      emailRedirectTo: `${window.location.origin}/auth/callback`
+      emailRedirectTo: `${appUrl}/auth/callback`
     }
   });
   

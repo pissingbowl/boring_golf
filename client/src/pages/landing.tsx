@@ -929,10 +929,13 @@ export default function Landing() {
                 
                 try {
                   const { supabase } = await import('@/lib/supabase');
-                  const redirectUrl = `${window.location.origin}/auth/callback`;
+                  // Use VITE_APP_URL if set, otherwise fall back to current origin
+                  const appUrl = import.meta.env.VITE_APP_URL || window.location.origin;
+                  const redirectUrl = `${appUrl}/auth/callback`;
                   console.log('=== MAGIC LINK DEBUG ===');
                   console.log('Sending magic link to:', email);
                   console.log('Redirect URL:', redirectUrl);
+                  console.log('App URL from env:', import.meta.env.VITE_APP_URL);
                   console.log('Window origin:', window.location.origin);
                   
                   const { data, error } = await supabase.auth.signInWithOtp({
