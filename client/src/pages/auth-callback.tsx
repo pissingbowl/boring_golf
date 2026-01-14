@@ -10,24 +10,44 @@ export default function AuthCallback() {
   useEffect(() => {
     async function handleAuthCallback() {
       try {
+        console.log('=== AUTH CALLBACK PAGE DEBUG ===');
+        console.log('Full URL:', window.location.href);
+        console.log('Hash:', window.location.hash);
+        console.log('Search:', window.location.search);
+        
         // Check URL for hash fragments (Supabase puts tokens here)
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
         const accessToken = hashParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token');
+        const errorDescription = hashParams.get('error_description');
+        const errorCode = hashParams.get('error_code');
         
         // Also check query params
         const queryParams = new URLSearchParams(window.location.search);
         const code = queryParams.get('code');
         const tokenHash = queryParams.get('token_hash');
+        const type = queryParams.get('type');
+        const queryError = queryParams.get('error');
         
-        console.log('Auth callback params:', { 
+        console.log('Parsed params:', { 
           hasAccessToken: !!accessToken, 
           hasRefreshToken: !!refreshToken,
           hasCode: !!code,
           hasTokenHash: !!tokenHash,
+          type,
+          errorDescription,
+          errorCode,
+          queryError,
           hash: window.location.hash,
           search: window.location.search
         });
+        
+        // Check for errors from Supabase
+        if (errorDescription || errorCode || queryError) {
+          console.error('Auth error from Supabase:', { errorDescription, errorCode, queryError });
+          setError(`Auth error: ${errorDescription || queryError || errorCode}`);
+          return;
+        }
 
         // If we have tokens in hash, set the session client-side first
         if (accessToken && refreshToken) {

@@ -927,20 +927,29 @@ export default function Landing() {
                 
                 try {
                   const { supabase } = await import('@/lib/supabase');
-                  const { error } = await supabase.auth.signInWithOtp({
+                  const redirectUrl = `${window.location.origin}/auth/callback`;
+                  console.log('=== MAGIC LINK DEBUG ===');
+                  console.log('Sending magic link to:', email);
+                  console.log('Redirect URL:', redirectUrl);
+                  console.log('Window origin:', window.location.origin);
+                  
+                  const { data, error } = await supabase.auth.signInWithOtp({
                     email,
                     options: {
-                      emailRedirectTo: `${window.location.origin}/auth/callback`
+                      emailRedirectTo: redirectUrl
                     }
                   });
 
+                  console.log('signInWithOtp response:', { data, error });
+
                   if (error) {
+                    console.error('Magic link error:', error);
                     alert('Error sending magic link: ' + error.message);
-                    console.error(error);
                     return;
                   }
 
-                  alert('Check your email for your magic link!');
+                  console.log('Magic link sent successfully!');
+                  alert('Check your email for your magic link! The link will redirect to: ' + redirectUrl);
                 } catch (err) {
                   console.error('Auth error:', err);
                   alert('Something went wrong. Please try again.');
