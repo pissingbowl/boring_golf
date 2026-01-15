@@ -39,31 +39,35 @@ import { NotificationProvider } from "@/hooks/use-notifications";
 import SignIn from "@/pages/signin";
 import SignUp from "@/pages/signup";
 
-function TripRouter() {
-  return (
-    <Switch>
-      <Route path="/trips/:tripId/dashboard" component={Dashboard} />
-      <Route path="/trips/:tripId/roster" component={Roster} />
-      <Route path="/trips/:tripId/itinerary" component={Itinerary} />
-      <Route path="/trips/:tripId/tournaments" component={Tournaments} />
-      <Route path="/trips/:tripId/tournaments/scorecard" component={Scorecard} />
-      <Route path="/trips/:tripId/scorecard" component={Scorecard} />
-      <Route path="/trips/:tripId/ledger" component={Ledger} />
-      <Route path="/trips/:tripId/tasks" component={Tasks} />
-      <Route path="/trips/:tripId/shipping" component={Shipping} />
-      <Route path="/trips/:tripId/merch" component={Merch} />
-      <Route path="/trips/:tripId/live" component={Live} />
-      <Route component={Dashboard} />
-    </Switch>
-  );
+function TripPage_Dashboard() {
+  return <TripShell><Dashboard /></TripShell>;
 }
-
-function TripLayout() {
-  return (
-    <TripShell>
-      <TripRouter />
-    </TripShell>
-  );
+function TripPage_Roster() {
+  return <TripShell><Roster /></TripShell>;
+}
+function TripPage_Itinerary() {
+  return <TripShell><Itinerary /></TripShell>;
+}
+function TripPage_Tournaments() {
+  return <TripShell><Tournaments /></TripShell>;
+}
+function TripPage_Scorecard() {
+  return <TripShell><Scorecard /></TripShell>;
+}
+function TripPage_Ledger() {
+  return <TripShell><Ledger /></TripShell>;
+}
+function TripPage_Tasks() {
+  return <TripShell><Tasks /></TripShell>;
+}
+function TripPage_Shipping() {
+  return <TripShell><Shipping /></TripShell>;
+}
+function TripPage_Merch() {
+  return <TripShell><Merch /></TripShell>;
+}
+function TripPage_Live() {
+  return <TripShell><Live /></TripShell>;
 }
 
 function App() {
@@ -100,7 +104,17 @@ function App() {
                 <Route path="/admin/system" component={AdminSystem} />
                 <Route path="/admin/ops-back" component={AdminOpsBack} />
 
-                <Route path="/trips/:tripId/:rest*" component={TripLayout} />
+                <Route path="/trips/:tripId/tournaments/scorecard" component={TripPage_Scorecard} />
+                <Route path="/trips/:tripId/dashboard" component={TripPage_Dashboard} />
+                <Route path="/trips/:tripId/roster" component={TripPage_Roster} />
+                <Route path="/trips/:tripId/itinerary" component={TripPage_Itinerary} />
+                <Route path="/trips/:tripId/tournaments" component={TripPage_Tournaments} />
+                <Route path="/trips/:tripId/scorecard" component={TripPage_Scorecard} />
+                <Route path="/trips/:tripId/ledger" component={TripPage_Ledger} />
+                <Route path="/trips/:tripId/tasks" component={TripPage_Tasks} />
+                <Route path="/trips/:tripId/shipping" component={TripPage_Shipping} />
+                <Route path="/trips/:tripId/merch" component={TripPage_Merch} />
+                <Route path="/trips/:tripId/live" component={TripPage_Live} />
                 
                 <Route component={NotFound} />
               </Switch>
