@@ -78,13 +78,13 @@
   --card: 45 8% 93%;
   --card-foreground: 150 25% 15%;
   --card-border: 45 6% 90%;
-  --sidebar: 0 0% 100%;
-  --sidebar-foreground: 150 25% 15%;
-  --sidebar-border: 45 6% 90%;
-  --sidebar-primary: 150 30% 18%;
-  --sidebar-primary-foreground: 45 30% 97%;
-  --sidebar-accent: 45 8% 93%;
-  --sidebar-accent-foreground: 150 25% 15%;
+  --sidebar: 150 30% 15%;
+  --sidebar-foreground: 45 10% 92%;
+  --sidebar-border: 150 20% 20%;
+  --sidebar-primary: 45 70% 47%;
+  --sidebar-primary-foreground: 150 30% 12%;
+  --sidebar-accent: 150 25% 22%;
+  --sidebar-accent-foreground: 45 10% 92%;
   --sidebar-ring: 150 30% 18%;
   --popover: 0 0% 100%;
   --popover-foreground: 150 25% 15%;
@@ -1174,16 +1174,17 @@ html.dark body[data-vibe="alpine-morning"] {
 }
 
 .bg-sidebar {
-  background: var(--bg-white);
-  border-right: 1px solid rgba(26, 47, 35, 0.08);
+  background: var(--bg-primary);
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
   padding: var(--space-6);
   display: flex;
   flex-direction: column;
+  color: rgba(232, 230, 225, 0.9);
 }
 
 .bg-sidebar-header {
   padding-bottom: var(--space-6);
-  border-bottom: 1px solid rgba(26, 47, 35, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   margin-bottom: var(--space-6);
 }
 
@@ -1206,32 +1207,35 @@ html.dark body[data-vibe="alpine-morning"] {
   border-radius: var(--radius-md);
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--bg-primary);
-  opacity: 0.7;
+  color: rgba(232, 230, 225, 0.85);
   transition: all var(--duration-fast) var(--ease-out);
 }
 
 .bg-sidebar-nav a:hover {
-  opacity: 1;
-  background: var(--bg-surface);
+  color: rgba(232, 230, 225, 1);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .bg-sidebar-nav a.active {
-  opacity: 1;
-  background: var(--bg-surface);
+  color: var(--bg-accent);
+  background: rgba(201, 162, 39, 0.12);
 }
 
 .bg-sidebar-nav svg {
   width: 20px;
   height: 20px;
-  opacity: 0.7;
+  color: rgba(232, 230, 225, 0.6);
+}
+
+.bg-sidebar-nav a.active svg {
+  color: var(--bg-accent);
 }
 
 .bg-sidebar-footer {
   padding-top: var(--space-6);
-  border-top: 1px solid rgba(26, 47, 35, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.75rem;
-  color: var(--bg-muted);
+  color: rgba(232, 230, 225, 0.5);
 }
 
 /* Main Content Area */
