@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Link } from 'wouter';
+import { NavBar } from "@/components/navbar";
 
 export default function SignUp() {
   const [email, setEmail] = useState('');
@@ -75,6 +76,7 @@ export default function SignUp() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <NavBar />
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>

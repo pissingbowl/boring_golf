@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -909,6 +910,7 @@ export default function TripDesigner() {
         flexDirection: "column",
       }}
     >
+      <NavBar />
       <div
         style={{
           height: "4px",

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { COURSES, getCourse, type Course } from "@/lib/courses";
 import { ChevronDown } from "lucide-react";
+import { NavBar } from "@/components/navbar";
 
 // Design system colors
 const COLORS = {
@@ -230,6 +231,7 @@ export default function CharlieScorecard() {
       className="text-white"
       data-testid="charlie-scorecard-page"
     >
+      <NavBar />
       {/* Header */}
       <div className="px-4 py-6" data-testid="scorecard-header">
         <h1

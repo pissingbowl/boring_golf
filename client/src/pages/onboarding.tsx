@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -151,6 +152,7 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+      <NavBar />
       <Card className="w-full max-w-[500px]">
         <CardHeader className="text-center">
           <CardTitle className="font-serif text-2xl">Complete your profile</CardTitle>

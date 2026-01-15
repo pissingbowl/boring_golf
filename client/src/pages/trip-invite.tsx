@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Copy, MessageCircle, Mail, Check, UserPlus, Clock, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -137,6 +138,7 @@ export default function TripInvite() {
       style={{ backgroundColor: COLORS.limestone }}
       data-testid="trip-invite-page"
     >
+      <NavBar />
       <div
         className="px-4 py-6"
         style={{ backgroundColor: COLORS.fairway }}

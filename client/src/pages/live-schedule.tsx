@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { ArrowLeft, MapPin, Radio, Users, Clock, Utensils, Car, Coffee } from "lucide-react";
+import { NavBar } from "@/components/navbar";
 
 // Design system colors
 const COLORS = {
@@ -432,6 +433,7 @@ export default function LiveSchedule() {
       style={{ backgroundColor: COLORS.fairway }}
       data-testid="live-schedule-page"
     >
+      <NavBar />
       {/* Topographic pattern overlay */}
       <div
         className="absolute inset-0 pointer-events-none"

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, Link } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { GuestCommandApp } from "@/components/guest/now-next-later";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
@@ -77,10 +78,13 @@ export default function TripPage() {
   }
 
   return (
-    <GuestCommandApp 
-      gravityState={gravityState} 
-      onHelpClick={handleHelpClick}
-      switchTripHref="/my-trips"
-    />
+    <>
+      <NavBar />
+      <GuestCommandApp 
+        gravityState={gravityState} 
+        onHelpClick={handleHelpClick}
+        switchTripHref="/my-trips"
+      />
+    </>
   );
 }

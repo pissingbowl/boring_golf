@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRoute, Link } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, X, Flame, Target, DollarSign, Trophy } from "lucide-react";
 import type { GameDefinition, TripMember } from "@shared/domain";
@@ -198,6 +199,7 @@ export default function GameLeaderboard() {
 
   return (
     <div className="lb-page" data-testid="leaderboard-page">
+      <NavBar />
       {/* Header */}
       <header className="lb-header">
         <div className="lb-header-left">

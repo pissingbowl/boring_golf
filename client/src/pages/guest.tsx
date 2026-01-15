@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { GuestCommandApp } from "@/components/guest/now-next-later";
+import { NavBar } from "@/components/navbar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { GravityWellState } from "@shared/domain";
 
@@ -66,9 +67,12 @@ export default function GuestPage() {
   }
 
   return (
-    <GuestCommandApp 
-      gravityState={gravityState} 
-      onHelpClick={handleHelpClick}
-    />
+    <>
+      <NavBar />
+      <GuestCommandApp 
+        gravityState={gravityState} 
+        onHelpClick={handleHelpClick}
+      />
+    </>
   );
 }

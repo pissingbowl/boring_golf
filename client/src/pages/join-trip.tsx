@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams, useLocation } from "wouter";
+import { NavBar } from "@/components/navbar";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Calendar, Users, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,7 @@ export default function JoinTrip() {
       style={{ backgroundColor: COLORS.limestone }}
       data-testid="join-trip-page"
     >
+      <NavBar />
       <div
         className="px-4 py-8 text-center"
         style={{ backgroundColor: COLORS.fairway }}
