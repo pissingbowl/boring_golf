@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { useState, useCallback } from "react";
 import { format, parseISO, addDays, startOfDay } from "date-fns";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -54,8 +55,6 @@ import type {
   ItineraryBlockStatus 
 } from "@shared/domain";
 import { BLOCK_DEFAULTS, CATEGORY_COLORS, STATUS_CONFIG } from "@shared/domain";
-
-const TRIP_ID = "trip-001";
 
 const SIMPLIFIED_POOL: ItineraryBlockType[] = [
   'travel',
@@ -618,6 +617,7 @@ function AddEventModal({
 }
 
 export default function Itinerary() {
+  const { tripId } = useTripContext();
   const { toast } = useToast();
   const [poolExpanded, setPoolExpanded] = useState(false);
   const [collapsedDays, setCollapsedDays] = useState<Set<string>>(new Set());
@@ -629,20 +629,22 @@ export default function Itinerary() {
   const [addEventDay, setAddEventDay] = useState<string | null>(null);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID],
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
   });
 
   const { data: blocks = [], isLoading: blocksLoading } = useQuery<ItineraryBuilderBlock[]>({
-    queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"],
+    queryKey: ["/api/trips", tripId, "itinerary", "builder"],
+    enabled: !!tripId,
   });
 
   const createBlockMutation = useMutation({
     mutationFn: async (block: Partial<ItineraryBuilderBlock>) => {
-      const res = await apiRequest("POST", `/api/trips/${TRIP_ID}/itinerary/builder`, block);
+      const res = await apiRequest("POST", `/api/trips/${tripId}/itinerary/builder`, block);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "itinerary", "builder"] });
       toast({ title: "Event added" });
     },
   });
@@ -653,7 +655,7 @@ export default function Itinerary() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "itinerary", "builder"] });
       toast({ title: "Event updated" });
     },
   });
@@ -663,7 +665,7 @@ export default function Itinerary() {
       await apiRequest("DELETE", `/api/itinerary/builder/${blockId}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "itinerary", "builder"] });
       toast({ title: "Event deleted" });
     },
   });
@@ -677,7 +679,7 @@ export default function Itinerary() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "itinerary", "builder"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "itinerary", "builder"] });
     },
   });
 

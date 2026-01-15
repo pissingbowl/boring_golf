@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { useSearch } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,6 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import type { GameDefinition, TripMember, Round, TripWithDetails, HoleChallengeConfig, ChallengeType } from "@shared/domain";
-
-const TRIP_ID = "trip-001";
 
 const challengeConfig: Record<ChallengeType, { icon: typeof Zap; label: string; color: string; bgColor: string }> = {
   long_drive: { icon: Zap, label: "Long Drive", color: "text-amber-600 dark:text-amber-400", bgColor: "bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800" },
@@ -209,6 +208,7 @@ function getInitials(name: string): string {
 }
 
 export default function Scorecard() {
+  const { tripId } = useTripContext();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const gameIdFromUrl = params.get("gameId");
@@ -224,11 +224,13 @@ export default function Scorecard() {
   const [challengeResults, setChallengeResults] = useState<Record<string, { winnerId?: string; metadata?: Record<string, unknown> }>>({});
 
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
-    queryKey: ["/api/trips", TRIP_ID, "full"],
+    queryKey: ["/api/trips", tripId, "full"],
+    enabled: !!tripId,
   });
 
   const { data: games = [], isLoading: gamesLoading } = useQuery<GameDefinition[]>({
-    queryKey: ["/api/trips", TRIP_ID, "games"],
+    queryKey: ["/api/trips", tripId, "games"],
+    enabled: !!tripId,
   });
 
   const { data: rounds = [], isLoading: roundsLoading } = useQuery<Round[]>({

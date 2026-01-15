@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +23,6 @@ import { format, isPast, isToday, isTomorrow, differenceInDays } from "date-fns"
 import { useState } from "react";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Task, TaskStatus, Trip } from "@shared/domain";
-
-const TRIP_ID = "trip-001";
 
 const statusConfig: Record<TaskStatus, { icon: typeof Circle; label: string }> = {
   pending: { icon: Circle, label: "To Do" },
@@ -233,14 +232,17 @@ function EmptyState({ status }: { status: string }) {
 }
 
 export default function Tasks() {
+  const { tripId } = useTripContext();
   const [activeTab, setActiveTab] = useState<string>("all");
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID]
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
   });
 
   const { data: tasks = [], isLoading: tasksLoading } = useQuery<Task[]>({
-    queryKey: ["/api/trips", TRIP_ID, "tasks"]
+    queryKey: ["/api/trips", tripId, "tasks"],
+    enabled: !!tripId,
   });
 
   const updateTaskMutation = useMutation({
@@ -248,7 +250,7 @@ export default function Tasks() {
       return apiRequest("PATCH", `/api/tasks/${id}`, updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "tasks"] });
     }
   });
 

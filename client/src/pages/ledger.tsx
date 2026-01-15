@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,8 +48,6 @@ import type { LedgerSummary, LedgerBalance, LedgerEntry, PaymentMethod, Settleme
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import "./ledger-page.css";
-
-const TRIP_ID = "trip-001";
 
 const categoryIcons: Record<string, typeof DollarSign> = {
   food: Utensils,
@@ -200,21 +199,25 @@ function VenmoIcon() {
 }
 
 export default function Ledger() {
+  const { tripId } = useTripContext();
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [selectedBalance, setSelectedBalance] = useState<LedgerBalance | null>(null);
 
   const { toast } = useToast();
 
   const { data: summary, isLoading: summaryLoading } = useQuery<LedgerSummary>({
-    queryKey: ['/api/trips', TRIP_ID, 'ledger'],
+    queryKey: ['/api/trips', tripId, 'ledger'],
+    enabled: !!tripId,
   });
 
   const { data: entries, isLoading: entriesLoading } = useQuery<LedgerEntry[]>({
-    queryKey: ['/api/trips', TRIP_ID, 'ledger', 'entries'],
+    queryKey: ['/api/trips', tripId, 'ledger', 'entries'],
+    enabled: !!tripId,
   });
 
   const { data: settlements } = useQuery<Settlement[]>({
-    queryKey: ['/api/trips', TRIP_ID, 'ledger', 'settlements'],
+    queryKey: ['/api/trips', tripId, 'ledger', 'settlements'],
+    enabled: !!tripId,
   });
 
   const { data: paymentMethods } = useQuery<PaymentMethod[]>({
@@ -222,20 +225,21 @@ export default function Ledger() {
   });
 
   const { data: members } = useQuery<TripMember[]>({
-    queryKey: ['/api/trips', TRIP_ID, 'members'],
+    queryKey: ['/api/trips', tripId, 'members'],
+    enabled: !!tripId,
   });
 
   const createSettlementMutation = useMutation({
     mutationFn: async (data: { fromMemberId: string; toMemberId: string; amount: number; method: string }) => {
-      return apiRequest('POST', `/api/trips/${TRIP_ID}/ledger/settlements`, {
+      return apiRequest('POST', `/api/trips/${tripId}/ledger/settlements`, {
         ...data,
         status: 'completed',
         completedAt: new Date().toISOString(),
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/trips', TRIP_ID, 'ledger'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/trips', TRIP_ID, 'ledger', 'settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trips', tripId, 'ledger'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/trips', tripId, 'ledger', 'settlements'] });
       toast({
         title: "Payment recorded",
         description: "The payment has been added to the ledger.",

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -66,8 +67,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { TripMember, Trip, GuestArchetype, GuestRole, RsvpStatus } from "@shared/domain";
 
-const TRIP_ID = "trip-001";
-
 const archetypeLabels: Record<GuestArchetype, { label: string; description: string }> = {
   the_planner: { label: "Planner", description: "Wants details in advance" },
   the_golfer: { label: "Golfer", description: "Here for the golf" },
@@ -94,10 +93,12 @@ type EditFormData = z.infer<typeof editFormSchema>;
 
 function InviteMemberDialog({ 
   open, 
-  onOpenChange 
+  onOpenChange,
+  tripId,
 }: { 
   open: boolean; 
   onOpenChange: (open: boolean) => void;
+  tripId: string;
 }) {
   const { toast } = useToast();
   
@@ -112,10 +113,10 @@ function InviteMemberDialog({
 
   const inviteMutation = useMutation({
     mutationFn: async (data: InviteFormData) => {
-      return apiRequest("POST", `/api/trips/${TRIP_ID}/members/invite`, data);
+      return apiRequest("POST", `/api/trips/${tripId}/members/invite`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "members"] });
       toast({ title: "Invite sent", description: "Member has been invited to the trip." });
       form.reset();
       onOpenChange(false);
@@ -215,11 +216,13 @@ function InviteMemberDialog({
 function EditMemberDialog({ 
   member,
   open, 
-  onOpenChange 
+  onOpenChange,
+  tripId,
 }: { 
   member: TripMember | null;
   open: boolean; 
   onOpenChange: (open: boolean) => void;
+  tripId: string;
 }) {
   const { toast } = useToast();
   
@@ -234,10 +237,10 @@ function EditMemberDialog({
 
   const updateMutation = useMutation({
     mutationFn: async (data: EditFormData) => {
-      return apiRequest("PATCH", `/api/trips/${TRIP_ID}/members/${member?.id}`, data);
+      return apiRequest("PATCH", `/api/trips/${tripId}/members/${member?.id}`, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "members"] });
       toast({ title: "Member updated", description: "Member details have been saved." });
       onOpenChange(false);
     },
@@ -343,20 +346,22 @@ function EditMemberDialog({
 function RemoveMemberDialog({ 
   member,
   open, 
-  onOpenChange 
+  onOpenChange,
+  tripId,
 }: { 
   member: TripMember | null;
   open: boolean; 
   onOpenChange: (open: boolean) => void;
+  tripId: string;
 }) {
   const { toast } = useToast();
 
   const removeMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest("DELETE", `/api/trips/${TRIP_ID}/members/${member?.id}`);
+      return apiRequest("DELETE", `/api/trips/${tripId}/members/${member?.id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "members"] });
       toast({ title: "Member removed", description: "Member has been removed from the trip." });
       onOpenChange(false);
     },
@@ -428,10 +433,12 @@ function MemberCard({
   member,
   onEdit,
   onRemove,
+  tripId,
 }: { 
   member: TripMember;
   onEdit: (member: TripMember) => void;
   onRemove: (member: TripMember) => void;
+  tripId: string;
 }) {
   const { toast } = useToast();
   const profile = member.profile;
@@ -439,10 +446,10 @@ function MemberCard({
   
   const roleChangeMutation = useMutation({
     mutationFn: async (newRole: GuestRole) => {
-      return apiRequest("PATCH", `/api/trips/${TRIP_ID}/members/${member.id}/role`, { role: newRole });
+      return apiRequest("PATCH", `/api/trips/${tripId}/members/${member.id}/role`, { role: newRole });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "members"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "members"] });
       toast({ title: "Role updated", description: "Member role has been changed." });
     },
     onError: () => {
@@ -630,17 +637,20 @@ function RosterSkeleton() {
 }
 
 export default function Roster() {
+  const { tripId } = useTripContext();
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState<TripMember | null>(null);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID]
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
   });
 
   const { data: members = [], isLoading: membersLoading } = useQuery<TripMember[]>({
-    queryKey: ["/api/trips", TRIP_ID, "members"]
+    queryKey: ["/api/trips", tripId, "members"],
+    enabled: !!tripId,
   });
 
   const handleEdit = (member: TripMember) => {
@@ -689,6 +699,7 @@ export default function Roster() {
                 member={member}
                 onEdit={handleEdit}
                 onRemove={handleRemove}
+                tripId={tripId}
               />
             </div>
           ))}
@@ -719,7 +730,8 @@ export default function Roster() {
 
       <InviteMemberDialog 
         open={inviteDialogOpen} 
-        onOpenChange={setInviteDialogOpen} 
+        onOpenChange={setInviteDialogOpen}
+        tripId={tripId}
       />
       
       <EditMemberDialog 
@@ -728,7 +740,8 @@ export default function Roster() {
         onOpenChange={(open) => {
           setEditDialogOpen(open);
           if (!open) setSelectedMember(null);
-        }} 
+        }}
+        tripId={tripId}
       />
       
       <RemoveMemberDialog 
@@ -737,7 +750,8 @@ export default function Roster() {
         onOpenChange={(open) => {
           setRemoveDialogOpen(open);
           if (!open) setSelectedMember(null);
-        }} 
+        }}
+        tripId={tripId}
       />
     </div>
   );

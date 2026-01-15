@@ -22,8 +22,7 @@ import {
 } from "lucide-react";
 import { format, differenceInDays, isFuture } from "date-fns";
 import type { TripWithDetails, RiskSummary, Issue } from "@shared/domain";
-
-const TRIP_ID = "trip-001";
+import { useTripContext } from "@/contexts/trip-context";
 
 function SeverityBadge({ severity }: { severity: Issue["severity"] }) {
   const variants: Record<Issue["severity"], { bg: string; text: string }> = {
@@ -124,12 +123,16 @@ function NoTripSelected() {
 }
 
 export default function Dashboard() {
+  const { tripId, trip: contextTrip } = useTripContext();
+  
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
-    queryKey: ["/api/trips", TRIP_ID, "full"],
+    queryKey: ["/api/trips", tripId, "full"],
+    enabled: !!tripId,
   });
 
   const { data: riskData, isLoading: riskLoading } = useQuery<RiskSummary>({
-    queryKey: ["/api/trips", TRIP_ID, "risk"],
+    queryKey: ["/api/trips", tripId, "risk"],
+    enabled: !!tripId,
   });
 
   if (tripLoading || riskLoading) {

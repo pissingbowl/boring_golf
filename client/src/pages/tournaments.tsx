@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -25,8 +26,6 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import type { Tournament, Team, Leaderboard, LeaderboardEntry, Trip, TripMember, GameDefinition } from "@shared/domain";
 import { TournamentDesigner, GameCard } from "@/components/operator/tournament-designer";
 import { useActiveTripRole } from "@/hooks/use-user-role";
-
-const TRIP_ID = "trip-001";
 
 function TournamentsSkeleton() {
   return (
@@ -121,23 +120,28 @@ function FormatBadge({ format }: { format: string }) {
 }
 
 export default function Tournaments() {
+  const { tripId } = useTripContext();
   const [activeTab, setActiveTab] = useState<"tournaments" | "games" | "side_games">("tournaments");
   const { isCaptain } = useActiveTripRole();
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID]
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
   });
 
   const { data: tournaments = [], isLoading: tournamentsLoading } = useQuery<Tournament[]>({
-    queryKey: ["/api/trips", TRIP_ID, "tournaments"]
+    queryKey: ["/api/trips", tripId, "tournaments"],
+    enabled: !!tripId,
   });
 
   const { data: games = [], isLoading: gamesLoading } = useQuery<GameDefinition[]>({
-    queryKey: ["/api/trips", TRIP_ID, "games"]
+    queryKey: ["/api/trips", tripId, "games"],
+    enabled: !!tripId,
   });
 
   const { data: members = [] } = useQuery<TripMember[]>({
-    queryKey: ["/api/trips", TRIP_ID, "members"]
+    queryKey: ["/api/trips", tripId, "members"],
+    enabled: !!tripId,
   });
 
   if (tripLoading || tournamentsLoading || gamesLoading) {
@@ -192,7 +196,7 @@ export default function Tournaments() {
             Create Tournament
           </Button>
           <div className="hidden">
-            <TournamentDesigner tripId={TRIP_ID} members={members} />
+            <TournamentDesigner tripId={tripId} members={members} />
           </div>
         </div>
 
@@ -255,7 +259,7 @@ export default function Tournaments() {
             {tournamentGames.length > 0 && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {tournamentGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+                  <GameCard key={game.id} game={game} members={members} tripId={tripId} showManageGroups={isCaptain} />
                 ))}
               </div>
             )}
@@ -273,7 +277,7 @@ export default function Tournaments() {
                 icon={Trophy}
                 title="No Tournaments Yet"
                 description="Create your first tournament to get started with the competition."
-                tripId={TRIP_ID}
+                tripId={tripId}
                 members={members}
               />
             ) : null}
@@ -286,7 +290,7 @@ export default function Tournaments() {
             {regularGames.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {regularGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+                  <GameCard key={game.id} game={game} members={members} tripId={tripId} showManageGroups={isCaptain} />
                 ))}
               </div>
             ) : (
@@ -294,7 +298,7 @@ export default function Tournaments() {
                 icon={Target}
                 title="No Games Yet"
                 description="Add a game to track scores and keep everyone competing."
-                tripId={TRIP_ID}
+                tripId={tripId}
                 members={members}
               />
             )}
@@ -307,7 +311,7 @@ export default function Tournaments() {
             {sideGames.length > 0 ? (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {sideGames.map(game => (
-                  <GameCard key={game.id} game={game} members={members} tripId={TRIP_ID} showManageGroups={isCaptain} />
+                  <GameCard key={game.id} game={game} members={members} tripId={tripId} showManageGroups={isCaptain} />
                 ))}
               </div>
             ) : (
@@ -315,7 +319,7 @@ export default function Tournaments() {
                 icon={Star}
                 title="No Side Games Yet"
                 description="Side games add extra fun with contests like closest to pin and long drive."
-                tripId={TRIP_ID}
+                tripId={tripId}
                 members={members}
               />
             )}
@@ -383,7 +387,7 @@ function TournamentView({ tournament, members }: { tournament: Tournament; membe
       return apiRequest("PATCH", `/api/tournaments/${id}`, updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "tournaments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "tournaments"] });
     }
   });
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTripContext } from "@/contexts/trip-context";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +25,6 @@ import { format } from "date-fns";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import type { Shipment, Bag, Trip, TripMember, ShipmentStatus, BagStatus } from "@shared/domain";
-
-const TRIP_ID = "trip-001";
 
 const shipmentStatusConfig: Record<ShipmentStatus, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   invite_sent: { label: "Preparing", variant: "secondary" },
@@ -399,22 +398,27 @@ function EmptyState({ type }: { type: "shipments" | "bags" }) {
 }
 
 export default function Shipping() {
+  const { tripId } = useTripContext();
   const [deliveredOpen, setDeliveredOpen] = useState(false);
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
-    queryKey: ["/api/trips", TRIP_ID]
+    queryKey: ["/api/trips", tripId],
+    enabled: !!tripId,
   });
 
   const { data: shipments = [], isLoading: shipmentsLoading } = useQuery<Shipment[]>({
-    queryKey: ["/api/trips", TRIP_ID, "shipments"]
+    queryKey: ["/api/trips", tripId, "shipments"],
+    enabled: !!tripId,
   });
 
   const { data: bags = [], isLoading: bagsLoading } = useQuery<Bag[]>({
-    queryKey: ["/api/trips", TRIP_ID, "bags"]
+    queryKey: ["/api/trips", tripId, "bags"],
+    enabled: !!tripId,
   });
 
   const { data: members = [] } = useQuery<TripMember[]>({
-    queryKey: ["/api/trips", TRIP_ID, "members"]
+    queryKey: ["/api/trips", tripId, "members"],
+    enabled: !!tripId,
   });
 
   const updateShipmentMutation = useMutation({
@@ -422,7 +426,7 @@ export default function Shipping() {
       return apiRequest("PATCH", `/api/shipments/${id}`, updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/trips", TRIP_ID, "shipments"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "shipments"] });
     }
   });
 
