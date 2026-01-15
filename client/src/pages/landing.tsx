@@ -50,7 +50,9 @@ export default function Landing() {
   const [videoReady, setVideoReady] = useState(false);
   const [video2Ready, setVideo2Ready] = useState(false);
 
-  // Check if user is authenticated - redirect to /my-trips if so
+  // AUTH DISABLED FOR DEVELOPMENT
+  // Uncomment this when ready to enable auth redirects
+  /*
   const { data: user, isLoading: authLoading } = useQuery({
     queryKey: ['/api/auth/me'],
     retry: false,
@@ -65,10 +67,10 @@ export default function Landing() {
   useEffect(() => {
     if (!authLoading && user) {
       console.log('User authenticated on landing page, redirecting to /my-trips');
-      // Use window.location for a full page navigation to ensure cookies are sent
       window.location.href = '/my-trips';
     }
   }, [user, authLoading]);
+  */
   
   // Fade-in on scroll for key sections
   const phoneDemoFade = useFadeInOnScroll();
