@@ -1,11 +1,19 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
-import { NavBar } from "@/components/navbar";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, ArrowLeft, Check, Loader2 } from "lucide-react";
+import { 
+  ArrowRight, 
+  ArrowLeft, 
+  Check, 
+  Loader2, 
+  MapPin, 
+  Calendar, 
+  Users, 
+  Home, 
+  Flag,
+  Star 
+} from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -27,9 +35,7 @@ const MONTHS = [
 ];
 
 const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1));
-
 const NIGHTS_OPTIONS = ["2", "3", "4", "5", "6", "7+"];
-
 const CREW_SIZES = Array.from({ length: 31 }, (_, i) => String(i + 2));
 
 const GOLF_DESTINATIONS = [
@@ -51,57 +57,16 @@ const GOLF_DESTINATIONS = [
 ];
 
 const LODGING_BY_LOCATION: Record<string, string[]> = {
-  "Pinehurst, NC": [
-    "The Carolina Hotel",
-    "The Holly Inn",
-    "The Manor Inn",
-    "Pinehurst Condos",
-  ],
-  "Scottsdale, AZ": [
-    "The Phoenician",
-    "Fairmont Scottsdale Princess",
-    "The Boulders Resort",
-    "We-Ko-Pa Resort",
-    "Talking Stick Resort",
-  ],
-  "Pebble Beach, CA": [
-    "The Lodge at Pebble Beach",
-    "The Inn at Spanish Bay",
-    "Casa Palmero",
-  ],
-  "Bandon, OR": [
-    "Bandon Dunes Lodge",
-    "The Inn at Bandon Dunes",
-    "Chrome Lake House",
-  ],
-  "Kiawah Island, SC": [
-    "The Sanctuary at Kiawah",
-    "Kiawah Island Golf Resort Villas",
-  ],
-  "Palm Springs, CA": [
-    "La Quinta Resort & Club",
-    "JW Marriott Desert Springs",
-    "Omni Rancho Las Palmas",
-  ],
-  "St. Andrews, Scotland": [
-    "Old Course Hotel",
-    "Rusacks St Andrews",
-    "Hamilton Grand",
-  ],
-  "Myrtle Beach, SC": [
-    "Grande Dunes Resort",
-    "Marina Inn at Grande Dunes",
-    "Marriott Myrtle Beach Resort",
-  ],
-  "Austin, TX": [
-    "Omni Barton Creek Resort",
-    "Horseshoe Bay Resort",
-  ],
-  "Las Vegas, NV": [
-    "Wynn Las Vegas",
-    "Encore at Wynn",
-    "Red Rock Casino Resort",
-  ],
+  "Pinehurst, NC": ["The Carolina Hotel", "The Holly Inn", "The Manor Inn", "Pinehurst Condos"],
+  "Scottsdale, AZ": ["The Phoenician", "Fairmont Scottsdale Princess", "The Boulders Resort", "We-Ko-Pa Resort"],
+  "Pebble Beach, CA": ["The Lodge at Pebble Beach", "The Inn at Spanish Bay", "Casa Palmero"],
+  "Bandon, OR": ["Bandon Dunes Lodge", "The Inn at Bandon Dunes", "Chrome Lake House"],
+  "Kiawah Island, SC": ["The Sanctuary at Kiawah", "Kiawah Island Golf Resort Villas"],
+  "Palm Springs, CA": ["La Quinta Resort & Club", "JW Marriott Desert Springs", "Omni Rancho Las Palmas"],
+  "St. Andrews, Scotland": ["Old Course Hotel", "Rusacks St Andrews", "Hamilton Grand"],
+  "Myrtle Beach, SC": ["Grande Dunes Resort", "Marina Inn at Grande Dunes", "Marriott Myrtle Beach Resort"],
+  "Austin, TX": ["Omni Barton Creek Resort", "Horseshoe Bay Resort"],
+  "Las Vegas, NV": ["Wynn Las Vegas", "Encore at Wynn", "Red Rock Casino Resort"],
 };
 
 function generateTripName(month: string, startDay: string, nights: string): string {
@@ -125,6 +90,14 @@ function generateTripName(month: string, startDay: string, nights: string): stri
     return `${startMonth} ${startDate.getDate()} - ${endMonth} ${endDate.getDate()}, ${endYear}`;
   }
 }
+
+const STEPS = [
+  { icon: MapPin, label: "Destination" },
+  { icon: Calendar, label: "Dates" },
+  { icon: Users, label: "Group Size" },
+  { icon: Home, label: "Lodging" },
+  { icon: Flag, label: "Rounds" },
+];
 
 export default function TripDesigner() {
   const [, setLocationPath] = useLocation();
@@ -151,8 +124,7 @@ export default function TripDesigner() {
     notes: "",
   });
 
-  const totalSteps = 7;
-  const progress = ((currentStep + 1) / totalSteps) * 100;
+  const totalSteps = 5;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -205,8 +177,6 @@ export default function TripDesigner() {
         return tripData.lodging.trim().length > 0;
       case 4:
         return true;
-      case 5:
-        return true;
       default:
         return true;
     }
@@ -235,7 +205,6 @@ export default function TripDesigner() {
     
     const autoName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
     
-    // Calculate actual dates from month, startDay, nights
     const monthIndex = MONTHS.indexOf(tripData.month);
     const year = new Date().getFullYear();
     const startDate = new Date(year, monthIndex, parseInt(tripData.startDay));
@@ -244,7 +213,6 @@ export default function TripDesigner() {
     endDate.setDate(startDate.getDate() + nightsNum);
     
     try {
-      // Save to database via API
       const response = await apiRequest("POST", "/api/trips", {
         name: autoName,
         location: tripData.location,
@@ -254,9 +222,6 @@ export default function TripDesigner() {
       });
       
       const newTrip = await response.json();
-      console.log("Trip created in database:", newTrip);
-      
-      // Invalidate the my-trips query to refetch
       queryClient.invalidateQueries({ queryKey: ["/api/my-trips"] });
       
       toast({
@@ -266,15 +231,12 @@ export default function TripDesigner() {
       
       setLocationPath("/my-trips");
     } catch (error: any) {
-      console.error("Failed to create trip via API:", error);
-      
       if (error.message?.includes("401")) {
         toast({
           title: "Sign in required",
           description: "Please sign in to create trips.",
           variant: "destructive",
         });
-        // Redirect to landing page to sign in
         setLocationPath("/");
       } else {
         toast({
@@ -295,34 +257,22 @@ export default function TripDesigner() {
     }
   };
 
+  const lodgingOptions = LODGING_BY_LOCATION[tripData.location] || [];
+
   const renderStepContent = () => {
     switch (currentStep) {
       case 0:
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
+              <h2 className="font-serif text-2xl font-medium text-white mb-2">
                 Where are you headed?
               </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
+              <p className="text-[#8A9A8F] text-sm">
                 The destination for your golf adventure
               </p>
             </div>
-            <div style={{ position: "relative" }}>
+            <div className="relative">
               <Input
                 ref={locationInputRef}
                 type="text"
@@ -341,30 +291,12 @@ export default function TripDesigner() {
                 autoFocus
                 autoComplete="off"
                 data-testid="input-location"
-                className="text-center text-lg"
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  padding: "14px 16px",
-                  fontSize: "1.125rem",
-                }}
+                className="text-center text-lg bg-[#0A1612] border-[#2A4A3E] text-white placeholder:text-[#6A7A6F] py-4"
               />
               {showSuggestions && filteredDestinations.length > 0 && (
                 <div
                   ref={suggestionsRef}
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    left: 0,
-                    right: 0,
-                    marginTop: "4px",
-                    background: "var(--bg-white)",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius-md)",
-                    boxShadow: "var(--shadow-md)",
-                    maxHeight: "240px",
-                    overflowY: "auto",
-                    zIndex: 50,
-                  }}
+                  className="absolute top-full left-0 right-0 mt-1 bg-[#1A3A2E] border border-[#2A4A3E] rounded-xl max-h-60 overflow-y-auto z-50"
                   data-testid="dropdown-location-suggestions"
                 >
                   {filteredDestinations.map((dest) => (
@@ -373,24 +305,7 @@ export default function TripDesigner() {
                       type="button"
                       onClick={() => selectDestination(dest)}
                       data-testid={`option-location-${dest.replace(/[^a-zA-Z]/g, "-").toLowerCase()}`}
-                      style={{
-                        width: "100%",
-                        padding: "12px 16px",
-                        textAlign: "left",
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "0.9375rem",
-                        color: "var(--bg-primary)",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        transition: "background 150ms ease",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "var(--bg-surface)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "transparent";
-                      }}
+                      className="w-full px-4 py-3 text-left text-white hover:bg-[#2A4A3E] transition-colors"
                     >
                       {dest}
                     </button>
@@ -405,63 +320,24 @@ export default function TripDesigner() {
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
+              <h2 className="font-serif text-2xl font-medium text-white mb-2">
                 When's the trip?
               </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
+              <p className="text-[#8A9A8F] text-sm">
                 Pick a start date and duration
               </p>
             </div>
             
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "0.75rem",
-                    fontWeight: 500,
-                    color: "var(--bg-muted)",
-                    marginBottom: "6px",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                  }}
-                >
+                <label className="block text-xs font-medium text-[#8A9A8F] mb-2 uppercase tracking-wider">
                   Month
                 </label>
                 <select
                   value={tripData.month}
                   onChange={(e) => updateField("month", e.target.value)}
                   data-testid="select-month"
-                  style={{
-                    width: "100%",
-                    padding: "12px 14px",
-                    fontSize: "1rem",
-                    fontFamily: "var(--font-sans)",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius-md)",
-                    background: "var(--bg-white)",
-                    color: tripData.month ? "var(--bg-primary)" : "var(--bg-muted)",
-                    cursor: "pointer",
-                    appearance: "none",
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 12px center",
-                  }}
+                  className="w-full p-3 bg-[#0A1612] border border-[#2A4A3E] rounded-xl text-white appearance-none cursor-pointer"
                 >
                   <option value="">Month</option>
                   {MONTHS.map((m) => (
@@ -471,39 +347,14 @@ export default function TripDesigner() {
               </div>
               
               <div>
-                <label
-                  style={{
-                    display: "block",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "0.75rem",
-                    fontWeight: 500,
-                    color: "var(--bg-muted)",
-                    marginBottom: "6px",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                  }}
-                >
+                <label className="block text-xs font-medium text-[#8A9A8F] mb-2 uppercase tracking-wider">
                   Day
                 </label>
                 <select
                   value={tripData.startDay}
                   onChange={(e) => updateField("startDay", e.target.value)}
                   data-testid="select-day"
-                  style={{
-                    width: "100%",
-                    padding: "12px 14px",
-                    fontSize: "1rem",
-                    fontFamily: "var(--font-sans)",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius-md)",
-                    background: "var(--bg-white)",
-                    color: tripData.startDay ? "var(--bg-primary)" : "var(--bg-muted)",
-                    cursor: "pointer",
-                    appearance: "none",
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 12px center",
-                  }}
+                  className="w-full p-3 bg-[#0A1612] border border-[#2A4A3E] rounded-xl text-white appearance-none cursor-pointer"
                 >
                   <option value="">Day</option>
                   {DAYS.map((d) => (
@@ -514,19 +365,7 @@ export default function TripDesigner() {
             </div>
 
             <div>
-              <label
-                style={{
-                  display: "block",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-muted)",
-                  marginBottom: "8px",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  textAlign: "center",
-                }}
-              >
+              <label className="block text-xs font-medium text-[#8A9A8F] mb-3 uppercase tracking-wider text-center">
                 How many nights?
               </label>
               <div className="flex justify-center gap-2">
@@ -536,23 +375,11 @@ export default function TripDesigner() {
                     type="button"
                     onClick={() => updateField("nights", n)}
                     data-testid={`button-nights-${n}`}
-                    style={{
-                      width: "52px",
-                      height: "52px",
-                      borderRadius: "var(--radius-md)",
-                      border: tripData.nights === n
-                        ? "2px solid var(--bg-accent)"
-                        : "1px solid hsl(var(--border))",
-                      background: tripData.nights === n
-                        ? "rgba(201, 162, 39, 0.1)"
-                        : "var(--bg-white)",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "1rem",
-                      fontWeight: 600,
-                      color: "var(--bg-primary)",
-                      cursor: "pointer",
-                      transition: "all 150ms ease",
-                    }}
+                    className={`w-12 h-12 rounded-xl font-medium transition-all ${
+                      tripData.nights === n
+                        ? "bg-[#C9A227] text-[#0A1612] border-2 border-[#C9A227]"
+                        : "bg-[#0A1612] text-white border border-[#2A4A3E] hover:border-[#C9A227]"
+                    }`}
                   >
                     {n}
                   </button>
@@ -566,331 +393,146 @@ export default function TripDesigner() {
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
-                How many in your crew?
+              <h2 className="font-serif text-2xl font-medium text-white mb-2">
+                How big is the crew?
               </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                Estimated group size
+              <p className="text-[#8A9A8F] text-sm">
+                Number of golfers in your group
               </p>
             </div>
-            <div className="flex justify-center">
-              <select
-                value={tripData.crewSize}
-                onChange={(e) => updateField("crewSize", e.target.value)}
-                data-testid="select-crew-size"
-                style={{
-                  width: "200px",
-                  padding: "14px 18px",
-                  fontSize: "1.125rem",
-                  fontFamily: "var(--font-sans)",
-                  fontWeight: 500,
-                  border: tripData.crewSize
-                    ? "2px solid var(--bg-accent)"
-                    : "1px solid hsl(var(--border))",
-                  borderRadius: "var(--radius-md)",
-                  background: tripData.crewSize
-                    ? "rgba(201, 162, 39, 0.1)"
-                    : "var(--bg-white)",
-                  color: tripData.crewSize ? "var(--bg-primary)" : "var(--bg-muted)",
-                  cursor: "pointer",
-                  appearance: "none",
-                  textAlign: "center",
-                  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
-                  backgroundRepeat: "no-repeat",
-                  backgroundPosition: "right 14px center",
-                }}
-              >
-                <option value="">Select...</option>
-                {CREW_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size} {parseInt(size) === 1 ? "person" : "people"}
-                  </option>
-                ))}
-              </select>
+            
+            <div className="flex flex-wrap justify-center gap-2">
+              {CREW_SIZES.slice(0, 16).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => updateField("crewSize", size)}
+                  data-testid={`button-crew-${size}`}
+                  className={`w-12 h-12 rounded-xl font-medium transition-all ${
+                    tripData.crewSize === size
+                      ? "bg-[#C9A227] text-[#0A1612] border-2 border-[#C9A227]"
+                      : "bg-[#0A1612] text-white border border-[#2A4A3E] hover:border-[#C9A227]"
+                  }`}
+                >
+                  {size}
+                </button>
+              ))}
             </div>
           </div>
         );
 
       case 3:
-        const knownLodgings = LODGING_BY_LOCATION[tripData.location] || [];
-        const hasKnownLodgings = knownLodgings.length > 0;
-        
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
+              <h2 className="font-serif text-2xl font-medium text-white mb-2">
                 Where are you staying?
               </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                {hasKnownLodgings 
-                  ? `Popular options in ${tripData.location}`
-                  : "Hotel, resort, or rental property"
-                }
+              <p className="text-[#8A9A8F] text-sm">
+                Choose your accommodation
               </p>
             </div>
             
-            {hasKnownLodgings ? (
-              <div className="space-y-4">
-                <select
-                  value={lodgingIsOther ? "__other__" : tripData.lodging}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value === "__other__") {
+            <div className="space-y-2">
+              {lodgingOptions.length > 0 ? (
+                <>
+                  {lodgingOptions.map((lodging) => (
+                    <button
+                      key={lodging}
+                      type="button"
+                      onClick={() => {
+                        updateField("lodging", lodging);
+                        setLodgingIsOther(false);
+                      }}
+                      data-testid={`option-lodging-${lodging.replace(/[^a-zA-Z]/g, "-").toLowerCase()}`}
+                      className={`w-full p-4 rounded-xl text-left transition-all ${
+                        tripData.lodging === lodging && !lodgingIsOther
+                          ? "bg-[#C9A227]/20 border-2 border-[#C9A227] text-white"
+                          : "bg-[#0A1612] border border-[#2A4A3E] text-white hover:border-[#C9A227]"
+                      }`}
+                    >
+                      {lodging}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
                       setLodgingIsOther(true);
                       updateField("lodging", customLodging);
-                    } else {
-                      setLodgingIsOther(false);
-                      setCustomLodging("");
-                      updateField("lodging", value);
-                    }
-                  }}
-                  data-testid="select-lodging"
-                  style={{
-                    width: "100%",
-                    padding: "14px 18px",
-                    fontSize: "1rem",
-                    fontFamily: "var(--font-sans)",
-                    border: tripData.lodging || lodgingIsOther
-                      ? "2px solid var(--bg-accent)"
-                      : "1px solid hsl(var(--border))",
-                    borderRadius: "var(--radius-md)",
-                    background: tripData.lodging || lodgingIsOther
-                      ? "rgba(201, 162, 39, 0.1)"
-                      : "var(--bg-white)",
-                    color: tripData.lodging || lodgingIsOther ? "var(--bg-primary)" : "var(--bg-muted)",
-                    cursor: "pointer",
-                    appearance: "none",
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`,
-                    backgroundRepeat: "no-repeat",
-                    backgroundPosition: "right 14px center",
-                  }}
-                >
-                  <option value="">Select lodging...</option>
-                  {knownLodgings.map((lodge) => (
-                    <option key={lodge} value={lodge}>
-                      {lodge}
-                    </option>
-                  ))}
-                  <option value="__other__">Other</option>
-                </select>
-                
-                {lodgingIsOther && (
-                  <Input
-                    type="text"
-                    placeholder="Enter lodging name"
-                    value={customLodging}
-                    onChange={(e) => {
-                      setCustomLodging(e.target.value);
-                      updateField("lodging", e.target.value);
                     }}
-                    onKeyDown={handleKeyDown}
-                    autoFocus
-                    data-testid="input-custom-lodging"
-                    className="text-center text-lg"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      padding: "14px 16px",
-                      fontSize: "1.125rem",
-                    }}
-                  />
-                )}
-              </div>
-            ) : (
-              <Input
-                type="text"
-                placeholder="The Carolina Hotel"
-                value={tripData.lodging}
-                onChange={(e) => updateField("lodging", e.target.value)}
-                onKeyDown={handleKeyDown}
-                autoFocus
-                data-testid="input-lodging"
-                className="text-center text-lg"
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  padding: "14px 16px",
-                  fontSize: "1.125rem",
-                }}
-              />
-            )}
+                    className={`w-full p-4 rounded-xl text-left transition-all ${
+                      lodgingIsOther
+                        ? "bg-[#C9A227]/20 border-2 border-[#C9A227] text-white"
+                        : "bg-[#0A1612] border border-[#2A4A3E] text-white hover:border-[#C9A227]"
+                    }`}
+                  >
+                    Other...
+                  </button>
+                  {lodgingIsOther && (
+                    <Input
+                      type="text"
+                      placeholder="Enter lodging name"
+                      value={customLodging}
+                      onChange={(e) => {
+                        setCustomLodging(e.target.value);
+                        updateField("lodging", e.target.value);
+                      }}
+                      className="bg-[#0A1612] border-[#2A4A3E] text-white placeholder:text-[#6A7A6F]"
+                      data-testid="input-custom-lodging"
+                      autoFocus
+                    />
+                  )}
+                </>
+              ) : (
+                <Input
+                  type="text"
+                  placeholder="Enter lodging name"
+                  value={tripData.lodging}
+                  onChange={(e) => updateField("lodging", e.target.value)}
+                  className="bg-[#0A1612] border-[#2A4A3E] text-white placeholder:text-[#6A7A6F] py-4"
+                  data-testid="input-lodging"
+                  autoFocus
+                />
+              )}
+            </div>
           </div>
         );
 
       case 4:
+        const tripName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
         return (
           <div className="space-y-6">
             <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
-                Any rounds booked yet?
-              </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                Optional - list courses or tee times you have
-              </p>
-            </div>
-            <Textarea
-              placeholder="Pinehurst No. 2 - Friday 8:30am&#10;Pinehurst No. 4 - Saturday 9:00am"
-              value={tripData.rounds}
-              onChange={(e) => updateField("rounds", e.target.value)}
-              data-testid="textarea-rounds"
-              rows={4}
-              style={{
-                fontFamily: "var(--font-sans)",
-                padding: "14px 16px",
-                fontSize: "1rem",
-                resize: "none",
-              }}
-            />
-          </div>
-        );
-
-      case 5:
-        return (
-          <div className="space-y-6">
-            <div className="text-center">
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
-                Anything else we should know?
-              </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                Optional - special requests, dietary needs, etc.
-              </p>
-            </div>
-            <Textarea
-              placeholder="Notes for the trip..."
-              value={tripData.notes}
-              onChange={(e) => updateField("notes", e.target.value)}
-              data-testid="textarea-notes"
-              rows={4}
-              style={{
-                fontFamily: "var(--font-sans)",
-                padding: "14px 16px",
-                fontSize: "1rem",
-                resize: "none",
-              }}
-            />
-          </div>
-        );
-
-      case 6:
-        const generatedName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
-        return (
-          <div className="space-y-6">
-            <div className="text-center">
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "64px",
-                  height: "64px",
-                  borderRadius: "50%",
-                  background: "rgba(201, 162, 39, 0.15)",
-                  marginBottom: "16px",
-                }}
-              >
-                <Check
-                  className="h-8 w-8"
-                  style={{ color: "var(--bg-accent)" }}
-                />
+              <div className="w-16 h-16 bg-[#C9A227]/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Star className="h-8 w-8 text-[#C9A227]" />
               </div>
-              <h2
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "1.75rem",
-                  fontWeight: 500,
-                  color: "var(--bg-primary)",
-                  marginBottom: "8px",
-                }}
-              >
-                You're all set
+              <h2 className="font-serif text-2xl font-medium text-white mb-2">
+                Ready to create your trip?
               </h2>
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "0.875rem",
-                  color: "var(--bg-muted)",
-                }}
-              >
-                Here's a summary of your trip
+              <p className="text-[#8A9A8F] text-sm">
+                Review your trip details
               </p>
             </div>
-
-            <div
-              style={{
-                background: "var(--bg-surface)",
-                borderRadius: "var(--radius-md)",
-                padding: "20px",
-              }}
-            >
-              <div className="space-y-3">
-                <SummaryRow label="Trip" value={generatedName} />
-                <SummaryRow label="Destination" value={tripData.location} />
-                <SummaryRow
-                  label="When"
-                  value={`${tripData.month} ${tripData.startDay} (${tripData.nights} nights)`}
-                />
-                <SummaryRow label="Crew size" value={tripData.crewSize} />
-                <SummaryRow label="Lodging" value={tripData.lodging} />
-                {tripData.rounds && (
-                  <SummaryRow label="Rounds" value={tripData.rounds} />
-                )}
-                {tripData.notes && (
-                  <SummaryRow label="Notes" value={tripData.notes} />
-                )}
+            
+            <div className="bg-[#1A3A2E] rounded-xl p-6 space-y-4">
+              <div className="text-center border-b border-[#2A4A3E] pb-4">
+                <h3 className="font-serif text-xl text-white font-medium">{tripName}</h3>
+                <p className="text-[#C9A227] text-sm mt-1">{tripData.location}</p>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-[#8A9A8F]">Duration</span>
+                  <p className="text-white font-medium">{tripData.nights} nights</p>
+                </div>
+                <div>
+                  <span className="text-[#8A9A8F]">Group Size</span>
+                  <p className="text-white font-medium">{tripData.crewSize} golfers</p>
+                </div>
+                <div className="col-span-2">
+                  <span className="text-[#8A9A8F]">Lodging</span>
+                  <p className="text-white font-medium">{tripData.lodging}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -902,261 +544,102 @@ export default function TripDesigner() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "var(--bg-background)",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <NavBar />
-      <div
-        style={{
-          height: "4px",
-          background: "rgba(201, 162, 39, 0.2)",
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 50,
-        }}
-      >
-        <div
-          style={{
-            height: "100%",
-            background: "var(--bg-accent)",
-            width: `${progress}%`,
-            transition: "width 300ms ease-out",
-          }}
-          data-testid="progress-bar"
-        />
-      </div>
-
-      <header
-        style={{
-          padding: "16px 24px",
-          borderBottom: "1px solid rgba(26, 47, 35, 0.08)",
-          background: "var(--bg-white)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "12px",
-        }}
-      >
-        <h1
-          style={{
-            fontFamily: "var(--font-serif)",
-            fontSize: "1.25rem",
-            fontWeight: 500,
-            color: "var(--bg-primary)",
-            margin: 0,
-          }}
-          data-testid="text-page-title"
-        >
-          Trip Designer
-        </h1>
-        {tripData.location && (
-          <>
-            <span
-              style={{
-                color: "var(--bg-muted)",
-                fontSize: "1rem",
-              }}
-            >
-              /
-            </span>
-            <span
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "0.875rem",
-                color: "var(--bg-muted)",
-              }}
-              data-testid="text-location-header"
-            >
-              {tripData.location}
-            </span>
-          </>
-        )}
-      </header>
-
-      <main
-        style={{
-          flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "40px 24px",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            maxWidth: "480px",
-            opacity: isAnimating ? 0 : 1,
-            transform: isAnimating ? "translateY(20px)" : "translateY(0)",
-            transition: "all 300ms ease-out",
-          }}
-        >
-          <Card
-            style={{
-              background: "var(--bg-white)",
-              border: "1px solid rgba(26, 47, 35, 0.08)",
-              boxShadow: "var(--shadow-md)",
-            }}
-          >
-            <CardContent style={{ padding: "32px" }}>
-              {renderStepContent()}
-
-              <div
-                style={{
-                  marginTop: "32px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: currentStep > 0 ? "space-between" : "center",
-                  gap: "12px",
-                }}
-              >
-                {currentStep > 0 && currentStep < totalSteps - 1 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={goBack}
-                    data-testid="button-back"
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      gap: "6px",
-                    }}
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    Back
-                  </Button>
-                )}
-
-                {currentStep < totalSteps - 1 ? (
-                  <Button
-                    type="button"
-                    onClick={goNext}
-                    disabled={!canProceed()}
-                    data-testid="button-next"
-                    style={{
-                      background: canProceed()
-                        ? "var(--bg-accent)"
-                        : "var(--bg-surface)",
-                      color: canProceed()
-                        ? "var(--bg-primary)"
-                        : "var(--bg-muted)",
-                      fontFamily: "var(--font-sans)",
-                      fontWeight: 500,
-                      gap: "6px",
-                      padding: "12px 24px",
-                      border: "none",
-                      cursor: canProceed() ? "pointer" : "not-allowed",
-                    }}
-                  >
-                    Next
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                ) : (
-                  <div className="flex gap-3 w-full">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={goBack}
-                      data-testid="button-back-summary"
-                      style={{
-                        fontFamily: "var(--font-sans)",
-                        gap: "6px",
-                      }}
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                      Back
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={handleComplete}
-                      disabled={isSubmitting}
-                      data-testid="button-view-trip"
-                      style={{
-                        flex: 1,
-                        background: "var(--bg-accent)",
-                        color: "var(--bg-primary)",
-                        fontFamily: "var(--font-sans)",
-                        fontWeight: 500,
-                        gap: "6px",
-                        padding: "12px 24px",
-                        border: "none",
-                      }}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Creating...
-                        </>
-                      ) : (
-                        <>
-                          View your trip
-                          <ArrowRight className="h-4 w-4" />
-                        </>
-                      )}
-                    </Button>
+    <div className="min-h-screen bg-[#0A1612]" data-testid="trip-designer-page">
+      {/* Header */}
+      <div className="bg-gradient-to-br from-[#1A3A2E] to-[#0D1F18] p-6">
+        <div className="max-w-lg mx-auto">
+          <h1 className="text-white font-serif text-2xl font-medium mb-4">Design Your Trip</h1>
+          
+          {/* Progress Steps */}
+          <div className="flex items-center justify-between">
+            {STEPS.map((step, index) => {
+              const Icon = step.icon;
+              const isCompleted = index < currentStep;
+              const isCurrent = index === currentStep;
+              
+              return (
+                <div key={index} className="flex flex-col items-center">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                    isCompleted 
+                      ? 'bg-[#C9A227] text-[#0A1612]' 
+                      : isCurrent 
+                        ? 'bg-[#C9A227]/20 text-[#C9A227] border-2 border-[#C9A227]'
+                        : 'bg-[#2A4A3E] text-[#8A9A8F]'
+                  }`}>
+                    {isCompleted ? (
+                      <Check className="h-5 w-5" />
+                    ) : (
+                      <Icon className="h-5 w-5" />
+                    )}
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: "20px",
-              fontFamily: "var(--font-sans)",
-              fontSize: "0.75rem",
-              color: "var(--bg-muted)",
-            }}
-            data-testid="text-step-indicator"
-          >
-            {currentStep + 1} of {totalSteps}
+                  <span className={`text-xs mt-2 ${
+                    isCompleted || isCurrent ? 'text-[#C9A227]' : 'text-[#6A7A6F]'
+                  }`}>
+                    {step.label}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
-      </main>
-    </div>
-  );
-}
+      </div>
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: "16px",
-      }}
-    >
-      <span
-        style={{
-          fontFamily: "var(--font-sans)",
-          fontSize: "0.8125rem",
-          fontWeight: 500,
-          color: "var(--bg-muted)",
-          flexShrink: 0,
-        }}
-      >
-        {label}
-      </span>
-      <span
-        style={{
-          fontFamily: "var(--font-sans)",
-          fontSize: "0.875rem",
-          color: "var(--bg-primary)",
-          textAlign: "right",
-          whiteSpace: "pre-wrap",
-        }}
-        data-testid={`text-summary-${label.toLowerCase().replace(/\s+/g, "-")}`}
-      >
-        {value}
-      </span>
+      {/* Content */}
+      <div className="max-w-lg mx-auto px-4 py-8">
+        <div className={`transition-opacity duration-150 ${isAnimating ? 'opacity-0' : 'opacity-100'}`}>
+          {renderStepContent()}
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 bg-[#0A1612] border-t border-[#2A4A3E] p-4">
+        <div className="max-w-lg mx-auto flex items-center justify-between gap-4">
+          {currentStep > 0 ? (
+            <Button
+              variant="outline"
+              onClick={goBack}
+              className="flex-1 border-[#2A4A3E] text-white hover:bg-[#2A4A3E]"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back
+            </Button>
+          ) : (
+            <div className="flex-1" />
+          )}
+          
+          {currentStep < totalSteps - 1 ? (
+            <Button
+              onClick={goNext}
+              disabled={!canProceed()}
+              className="flex-1 bg-[#C9A227] text-[#0A1612] hover:bg-[#B8911F] disabled:opacity-50"
+              data-testid="button-next"
+            >
+              Next
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          ) : (
+            <Button
+              onClick={handleComplete}
+              disabled={isSubmitting}
+              className="flex-1 bg-[#C9A227] text-[#0A1612] hover:bg-[#B8911F]"
+              data-testid="button-create-trip"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  <Check className="h-4 w-4 mr-2" />
+                  Create Trip
+                </>
+              )}
+            </Button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
