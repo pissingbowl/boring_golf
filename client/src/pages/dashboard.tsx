@@ -242,7 +242,7 @@ export default function Dashboard() {
             <CalendarPlus className="h-4 w-4" />
             Add Event
           </Button>
-          <Link href="/itinerary">
+          <Link href={`/trips/${tripId}/itinerary`}>
             <Button
               data-testid="button-view-itinerary"
               className="gap-2"
@@ -499,7 +499,7 @@ export default function Dashboard() {
             >
               Upcoming Events
             </h2>
-            <Link href="/itinerary">
+            <Link href={`/trips/${tripId}/itinerary`}>
               <Button 
                 variant="ghost" 
                 size="sm" 
