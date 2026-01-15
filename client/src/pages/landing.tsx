@@ -374,15 +374,15 @@ export default function Landing() {
         </ul>
         <div className="bg-nav-actions">
           <VibeSwitcher />
-          <Link href="/dashboard" className="bg-btn bg-btn-ghost" data-testid="link-ops">
-            Ops
+          <Link href="/my-trips" className="bg-btn bg-btn-ghost" data-testid="link-ops">
+            My Trips
           </Link>
-          <a href="#plan-trip" className="bg-btn bg-btn-ghost" data-testid="link-signin">
+          <Link href="/signin" className="bg-btn bg-btn-ghost" data-testid="link-signin">
             Sign in
-          </a>
-          <a href="#plan-trip" className="bg-btn bg-btn-primary" data-testid="link-get-started">
+          </Link>
+          <Link href="/trip-designer" className="bg-btn bg-btn-primary" data-testid="link-get-started">
             Get started
-          </a>
+          </Link>
         </div>
       </nav>
       <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
