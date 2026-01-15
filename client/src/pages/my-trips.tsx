@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, Calendar, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { NavBar } from "@/components/navbar";
 
 interface ApiTrip {
   id: string;
@@ -242,6 +243,7 @@ export default function MyTripsPage() {
       }}
       data-testid="page-my-trips"
     >
+      <NavBar />
       <header 
         style={{ 
           padding: "48px 24px 32px",
