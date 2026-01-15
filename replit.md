@@ -88,9 +88,23 @@ Preferred communication style: Simple, everyday language.
 - Server-side Supabase admin client in `server/supabase.ts` (uses SUPABASE_SERVICE_ROLE_KEY)
 
 **Two Interface Approach**:
-- Operator routes: `/`, `/dashboard`, `/itinerary`, `/guests`, `/tasks`, `/shipping`, `/tournaments`, `/live`
+- Operator routes: All operator pages are now nested under `/trips/:tripId/*`:
+  - `/trips/:tripId/dashboard` - Trip dashboard with quick actions and stats
+  - `/trips/:tripId/roster` - Guest/member management
+  - `/trips/:tripId/itinerary` - Itinerary builder
+  - `/trips/:tripId/tournaments` - Tournament management
+  - `/trips/:tripId/tournaments/scorecard` - Live scorecard (nested under tournaments)
+  - `/trips/:tripId/ledger` - Expense tracking
+  - `/trips/:tripId/tasks` - Task management
+  - `/trips/:tripId/shipping` - Shipping logistics
+  - `/trips/:tripId/merch` - Merchandise coordination
+  - `/trips/:tripId/live` - Live feed
+- TripContext: `client/src/contexts/trip-context.tsx` provides trip data to all child components
+- TripShell: `client/src/components/trip-shell.tsx` wraps trip pages with sidebar and header
+- TripSidebar: `client/src/components/trip-sidebar.tsx` navigation using tripId from context
 - Guest routes: `/my-trips`, `/trip/:tripId`, `/guest` (mobile-first, no sidebar, intentionally sparse when no action required)
 - Onboarding route: `/onboarding` (for new user profile completion)
+- Trip designer: `/trip-designer` for creating new trips
 - Admin routes: `/admin/*` (separate auth, see Admin Panel section)
 
 **Admin Panel** (Separate Authentication):

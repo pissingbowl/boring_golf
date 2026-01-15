@@ -34,6 +34,7 @@ import CharlieScorecard from "@/pages/charlie-scorecard";
 import LiveSchedule from "@/pages/live-schedule";
 import TripInvite from "@/pages/trip-invite";
 import JoinTrip from "@/pages/join-trip";
+import TripDesigner from "@/pages/trip-designer";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import SignIn from "@/pages/signin";
 import SignUp from "@/pages/signup";
@@ -78,6 +79,7 @@ function App() {
                 <Route path="/signup" component={SignUp} />
                 <Route path="/onboarding" component={Onboarding} />
                 <Route path="/my-trips" component={MyTripsPage} />
+                <Route path="/trip-designer" component={TripDesigner} />
                 
                 <Route path="/guest" component={GuestPage} />
                 <Route path="/trip/:tripId" component={TripPage} />
