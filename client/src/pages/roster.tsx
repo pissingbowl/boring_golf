@@ -51,16 +51,15 @@ import {
 } from "@/components/ui/form";
 import { 
   Users, 
-  Mail,
-  Phone,
   Plane,
-  Briefcase,
   Crown,
   MoreHorizontal,
   UserPlus,
   Pencil,
   Home,
   UserMinus,
+  Clock,
+  Star,
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -92,17 +91,6 @@ const editFormSchema = z.object({
 
 type InviteFormData = z.infer<typeof inviteFormSchema>;
 type EditFormData = z.infer<typeof editFormSchema>;
-
-function ArchetypeBadge({ archetype }: { archetype?: GuestArchetype }) {
-  if (!archetype) return null;
-  
-  const config = archetypeLabels[archetype];
-  return (
-    <Badge variant="secondary" className="text-xs" data-testid={`badge-archetype-${archetype}`}>
-      {config.label}
-    </Badge>
-  );
-}
 
 function InviteMemberDialog({ 
   open, 
@@ -145,7 +133,7 @@ function InviteMemberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Invite Member</DialogTitle>
+          <DialogTitle className="font-serif text-xl">Invite Member</DialogTitle>
           <DialogDescription>
             Send an invitation to join this trip.
           </DialogDescription>
@@ -211,6 +199,7 @@ function InviteMemberDialog({
               <Button 
                 type="submit" 
                 disabled={inviteMutation.isPending}
+                className="bg-[var(--bg-accent)] hover:bg-[var(--bg-accent)]/90 text-[var(--bg-primary)]"
                 data-testid="button-send-invite"
               >
                 {inviteMutation.isPending ? "Sending..." : "Send Invite"}
@@ -267,7 +256,7 @@ function EditMemberDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Member</DialogTitle>
+          <DialogTitle className="font-serif text-xl">Edit Member</DialogTitle>
           <DialogDescription>
             Update details for {member.profile.name}
           </DialogDescription>
@@ -382,7 +371,7 @@ function RemoveMemberDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remove {member.profile.name} from this trip?</AlertDialogTitle>
+          <AlertDialogTitle className="font-serif">Remove {member.profile.name} from this trip?</AlertDialogTitle>
           <AlertDialogDescription>
             This action cannot be undone. The member will lose access to all trip information.
           </AlertDialogDescription>
@@ -402,6 +391,39 @@ function RemoveMemberDialog({
   );
 }
 
+function RsvpBadge({ status }: { status: RsvpStatus }) {
+  if (status === "confirmed") {
+    return (
+      <Badge 
+        className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border-0"
+        data-testid={`badge-rsvp-${status}`}
+      >
+        Confirmed
+      </Badge>
+    );
+  }
+  if (status === "pending") {
+    return (
+      <Badge 
+        variant="outline"
+        className="border-[var(--bg-accent)] text-[var(--bg-accent)] bg-transparent"
+        data-testid={`badge-rsvp-${status}`}
+      >
+        Pending
+      </Badge>
+    );
+  }
+  return (
+    <Badge 
+      variant="secondary"
+      className="bg-muted text-muted-foreground"
+      data-testid={`badge-rsvp-${status}`}
+    >
+      Declined
+    </Badge>
+  );
+}
+
 function MemberCard({ 
   member,
   onEdit,
@@ -413,8 +435,6 @@ function MemberCard({
 }) {
   const { toast } = useToast();
   const profile = member.profile;
-  const hasTravel = member.travelItems && member.travelItems.length > 0;
-  const hasBags = member.bags && member.bags.length > 0;
   const inboundFlight = member.travelItems?.find(t => t.direction === "inbound" && t.type === "flight");
   
   const roleChangeMutation = useMutation({
@@ -438,160 +458,150 @@ function MemberCard({
     roleChangeMutation.mutate("guest");
   };
 
+  const avatarColors = [
+    "bg-[var(--bg-primary)]",
+    "bg-[var(--bg-secondary)]",
+    "bg-emerald-700",
+    "bg-teal-700",
+    "bg-slate-700",
+  ];
+  const colorIndex = member.id.charCodeAt(member.id.length - 1) % avatarColors.length;
+  const avatarBgColor = avatarColors[colorIndex];
+
   return (
-    <Card data-testid={`member-card-${member.id}`}>
-      <CardContent className="py-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12">
+    <Card 
+      className="bg-white dark:bg-card border-0 shadow-sm hover:shadow-md transition-shadow duration-200"
+      data-testid={`member-card-${member.id}`}
+    >
+      <CardContent className="p-5">
+        <div className="flex flex-col items-center text-center">
+          <div className="relative mb-4">
+            <Avatar className={`h-20 w-20 ${avatarBgColor} text-white`}>
               {profile.avatarUrl && <AvatarImage src={profile.avatarUrl} alt={profile.name} />}
-              <AvatarFallback className="text-lg font-medium">
-                {profile.name.charAt(0).toUpperCase()}
+              <AvatarFallback className="text-2xl font-serif font-medium bg-inherit text-inherit">
+                {profile.name.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="font-medium">{profile.name}</h4>
-                {member.role === "captain" && (
-                  <Badge className="text-xs bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400">
-                    <Crown className="h-3 w-3 mr-1" />
-                    Captain
-                  </Badge>
-                )}
-                {member.role === "vip" && (
-                  <Badge className="text-xs">VIP</Badge>
-                )}
-                <ArchetypeBadge archetype={profile.archetype} />
+            {member.role === "captain" && (
+              <div 
+                className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[var(--bg-accent)] flex items-center justify-center shadow-sm"
+                data-testid={`badge-captain-${member.id}`}
+              >
+                <Crown className="h-4 w-4 text-[var(--bg-primary)]" />
               </div>
-              <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
-                {profile.email && (
-                  <span className="flex items-center gap-1">
-                    <Mail className="h-3 w-3" />
-                    {profile.email}
-                  </span>
-                )}
-                {profile.phone && (
-                  <span className="flex items-center gap-1">
-                    <Phone className="h-3 w-3" />
-                    {profile.phone}
-                  </span>
-                )}
+            )}
+            {member.role === "vip" && (
+              <div 
+                className="absolute -top-1 -right-1 w-7 h-7 rounded-full bg-[var(--bg-accent)] flex items-center justify-center shadow-sm"
+                data-testid={`badge-vip-${member.id}`}
+              >
+                <Star className="h-4 w-4 text-[var(--bg-primary)]" />
               </div>
-            </div>
+            )}
           </div>
-          <div className="flex items-center gap-2">
-            <Badge 
-              variant={member.rsvpStatus === "confirmed" ? "default" : member.rsvpStatus === "declined" ? "destructive" : "secondary"}
-              className="capitalize"
-              data-testid={`badge-rsvp-${member.id}`}
-            >
-              {member.rsvpStatus}
-            </Badge>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  data-testid={`button-member-actions-${member.id}`}
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem 
-                  onClick={() => onEdit(member)}
-                  data-testid={`menu-edit-${member.id}`}
-                >
-                  <Pencil className="h-4 w-4 mr-2" />
-                  Edit Details
-                </DropdownMenuItem>
-                <DropdownMenuItem 
-                  onClick={() => onEdit(member)}
-                  data-testid={`menu-change-room-${member.id}`}
-                >
-                  <Home className="h-4 w-4 mr-2" />
-                  Change Room
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {member.role === "captain" ? (
-                  <DropdownMenuItem 
-                    onClick={handleRemoveCaptain}
-                    disabled={roleChangeMutation.isPending}
-                    data-testid={`menu-remove-captain-${member.id}`}
-                  >
-                    <Crown className="h-4 w-4 mr-2" />
-                    Remove Captain
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem 
-                    onClick={handleMakeCaptain}
-                    disabled={roleChangeMutation.isPending}
-                    data-testid={`menu-make-captain-${member.id}`}
-                  >
-                    <Crown className="h-4 w-4 mr-2" />
-                    Make Captain
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem 
-                  onClick={() => onRemove(member)}
-                  className="text-destructive focus:text-destructive"
-                  data-testid={`menu-remove-${member.id}`}
-                >
-                  <UserMinus className="h-4 w-4 mr-2" />
-                  Remove from Trip
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+
+          <h3 className="font-serif text-xl font-medium text-foreground mb-1">
+            {profile.name}
+          </h3>
+
+          <div className="flex items-center gap-2 mb-3">
+            <RsvpBadge status={member.rsvpStatus} />
+            {profile.preferences?.handicap !== undefined && profile.preferences.handicap !== null && (
+              <Badge 
+                variant="secondary" 
+                className="text-xs font-medium"
+                data-testid={`badge-handicap-${member.id}`}
+              >
+                {profile.preferences.handicap} HCP
+              </Badge>
+            )}
           </div>
-        </div>
-        
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
-          <div>
-            <p className="text-muted-foreground text-xs">Handicap</p>
-            <p className="font-medium">{profile.preferences?.handicap ?? "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">T-Shirt</p>
-            <p className="font-medium">{profile.preferences?.tshirtSize || "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">Dietary</p>
-            <p className="font-medium truncate">{profile.preferences?.dietaryRestrictions || "-"}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground text-xs">Room</p>
-            <p className="font-medium">{member.roomAssignment || "-"}</p>
+
+          <div className="w-full space-y-2 text-sm text-muted-foreground">
+            {member.roomAssignment && (
+              <div className="flex items-center justify-center gap-2" data-testid={`room-${member.id}`}>
+                <Home className="h-4 w-4" />
+                <span>{member.roomAssignment}</span>
+              </div>
+            )}
+            
+            {inboundFlight && (
+              <div className="flex items-center justify-center gap-2" data-testid={`travel-${member.id}`}>
+                <Plane className="h-4 w-4" />
+                <span className="truncate">
+                  {inboundFlight.carrier} {inboundFlight.flightNumber}
+                </span>
+              </div>
+            )}
+            
+            {inboundFlight && (
+              <div className="flex items-center justify-center gap-2">
+                <Clock className="h-4 w-4" />
+                <span>{format(new Date(inboundFlight.arrivalTime), "MMM d, h:mm a")}</span>
+              </div>
+            )}
           </div>
         </div>
 
-        {(hasTravel || hasBags) && (
-          <div className="mt-4 pt-4 border-t space-y-2">
-            {inboundFlight && (
-              <div className="flex items-center gap-2 text-sm" data-testid={`travel-${member.id}`}>
-                <Plane className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Arriving:</span>
-                <span className="font-medium">
-                  {inboundFlight.carrier} {inboundFlight.flightNumber} - {format(new Date(inboundFlight.arrivalTime), "MMM d, h:mm a")}
-                </span>
-                {inboundFlight.needsPickup && (
-                  <Badge variant="secondary" className="text-xs">Needs pickup</Badge>
-                )}
-              </div>
-            )}
-            {hasBags && (
-              <div className="flex items-center gap-2 text-sm" data-testid={`bags-${member.id}`}>
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Bags:</span>
-                {member.bags?.map(bag => (
-                  <Badge key={bag.id} variant="secondary" className="text-xs capitalize">
-                    {bag.type} - {bag.status.replace("_", " ")}
-                  </Badge>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <div className="absolute top-3 right-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon"
+                className="h-8 w-8 opacity-60 hover:opacity-100"
+                data-testid={`button-member-actions-${member.id}`}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem 
+                onClick={() => onEdit(member)}
+                data-testid={`menu-edit-${member.id}`}
+              >
+                <Pencil className="h-4 w-4 mr-2" />
+                Edit Details
+              </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={() => onEdit(member)}
+                data-testid={`menu-change-room-${member.id}`}
+              >
+                <Home className="h-4 w-4 mr-2" />
+                Change Room
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {member.role === "captain" ? (
+                <DropdownMenuItem 
+                  onClick={handleRemoveCaptain}
+                  disabled={roleChangeMutation.isPending}
+                  data-testid={`menu-remove-captain-${member.id}`}
+                >
+                  <Crown className="h-4 w-4 mr-2" />
+                  Remove Captain
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem 
+                  onClick={handleMakeCaptain}
+                  disabled={roleChangeMutation.isPending}
+                  data-testid={`menu-make-captain-${member.id}`}
+                >
+                  <Crown className="h-4 w-4 mr-2" />
+                  Make Captain
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                onClick={() => onRemove(member)}
+                className="text-destructive focus:text-destructive"
+                data-testid={`menu-remove-${member.id}`}
+              >
+                <UserMinus className="h-4 w-4 mr-2" />
+                Remove from Trip
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </CardContent>
     </Card>
   );
@@ -599,17 +609,21 @@ function MemberCard({
 
 function RosterSkeleton() {
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="p-6 md:p-8">
+      <div className="flex items-center justify-between mb-8">
         <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
+          <Skeleton className="h-10 w-32" />
+          <Skeleton className="h-5 w-48" />
         </div>
+        <Skeleton className="h-10 w-36" />
       </div>
-      <div className="space-y-4">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
       </div>
     </div>
   );
@@ -644,69 +658,56 @@ export default function Roster() {
   }
 
   const confirmedCount = members.filter(m => m.rsvpStatus === "confirmed").length;
-  const pendingCount = members.filter(m => m.rsvpStatus === "pending").length;
-  const captains = members.filter(m => m.role === "captain");
 
   return (
-    <div className="p-6" data-testid="roster-container">
-      <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
+    <div className="p-6 md:p-8 bg-[var(--bg-background)] min-h-screen" data-testid="roster-container">
+      <div className="flex items-start justify-between gap-4 mb-8 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Roster</h1>
-          <p className="text-muted-foreground">
-            {trip?.name} - {confirmedCount} confirmed, {pendingCount} pending
+          <h1 className="font-serif text-3xl md:text-4xl font-medium text-foreground tracking-tight">
+            Roster
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            {members.length} {members.length === 1 ? "guest" : "guests"} 
+            {confirmedCount > 0 && ` · ${confirmedCount} confirmed`}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Badge variant="secondary" data-testid="stat-total">
-            <Users className="h-3 w-3 mr-1" />
-            {members.length} total
-          </Badge>
-          <Button 
-            onClick={() => setInviteDialogOpen(true)}
-            data-testid="button-invite-member"
-          >
-            <UserPlus className="h-4 w-4 mr-2" />
-            Invite Member
-          </Button>
-        </div>
+        <Button 
+          onClick={() => setInviteDialogOpen(true)}
+          className="bg-[var(--bg-accent)] hover:bg-[var(--bg-accent)]/90 text-[var(--bg-primary)] font-medium shadow-sm"
+          data-testid="button-invite-member"
+        >
+          <UserPlus className="h-4 w-4 mr-2" />
+          Invite Member
+        </Button>
       </div>
 
       {members.length > 0 ? (
-        <div className="space-y-4">
-          {captains.length > 0 && (
-            <div className="space-y-3">
-              <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Trip Captains</h2>
-              {captains.map(member => (
-                <MemberCard 
-                  key={member.id} 
-                  member={member}
-                  onEdit={handleEdit}
-                  onRemove={handleRemove}
-                />
-              ))}
-            </div>
-          )}
-          
-          <div className="space-y-3">
-            <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">All Members</h2>
-            {members.filter(m => m.role !== "captain").map(member => (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {members.map(member => (
+            <div key={member.id} className="relative">
               <MemberCard 
-                key={member.id} 
                 member={member}
                 onEdit={handleEdit}
                 onRemove={handleRemove}
               />
-            ))}
-          </div>
+            </div>
+          ))}
         </div>
       ) : (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <Users className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <h3 className="font-medium mb-1">No members yet</h3>
-            <p className="text-sm text-muted-foreground mb-4">This trip has no confirmed members</p>
+        <Card className="bg-white dark:bg-card border-0 shadow-sm">
+          <CardContent className="flex flex-col items-center justify-center py-20">
+            <div className="w-16 h-16 rounded-full bg-muted/50 flex items-center justify-center mb-6">
+              <Users className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <h3 className="font-serif text-2xl font-medium text-foreground mb-2">
+              No Members Yet
+            </h3>
+            <p className="text-muted-foreground text-center max-w-sm mb-6">
+              Your roster is waiting to be filled. Invite your first member to get started.
+            </p>
             <Button 
               onClick={() => setInviteDialogOpen(true)}
+              className="bg-[var(--bg-accent)] hover:bg-[var(--bg-accent)]/90 text-[var(--bg-primary)] font-medium"
               data-testid="button-invite-member-empty"
             >
               <UserPlus className="h-4 w-4 mr-2" />

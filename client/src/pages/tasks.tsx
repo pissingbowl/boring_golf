@@ -1,19 +1,22 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { 
-  CheckSquare, 
+  Plus,
   Clock, 
-  User, 
   AlertCircle,
   CheckCircle2,
   Circle,
   Loader2,
-  MoreHorizontal
+  CalendarDays,
+  ListTodo
 } from "lucide-react";
 import { format, isPast, isToday, isTomorrow, differenceInDays } from "date-fns";
 import { useState } from "react";
@@ -22,24 +25,37 @@ import type { Task, TaskStatus, Trip } from "@shared/domain";
 
 const TRIP_ID = "trip-001";
 
-const statusConfig: Record<TaskStatus, { icon: typeof Circle; label: string; color: string }> = {
-  pending: { icon: Circle, label: "To Do", color: "text-muted-foreground" },
-  in_progress: { icon: Loader2, label: "In Progress", color: "text-blue-600" },
-  completed: { icon: CheckCircle2, label: "Done", color: "text-green-600" },
-  blocked: { icon: AlertCircle, label: "Blocked", color: "text-red-600" }
+const statusConfig: Record<TaskStatus, { icon: typeof Circle; label: string }> = {
+  pending: { icon: Circle, label: "To Do" },
+  in_progress: { icon: Loader2, label: "In Progress" },
+  completed: { icon: CheckCircle2, label: "Done" },
+  blocked: { icon: AlertCircle, label: "Blocked" }
 };
 
-function getDueDateLabel(date: Date | null | undefined): { label: string; urgent: boolean } {
-  if (!date) return { label: "", urgent: false };
+function getDueDateInfo(date: Date | null | undefined): { 
+  label: string; 
+  urgency: "overdue" | "soon" | "later" | "none" 
+} {
+  if (!date) return { label: "", urgency: "none" };
   
   const d = new Date(date);
-  if (isPast(d) && !isToday(d)) return { label: "Overdue", urgent: true };
-  if (isToday(d)) return { label: "Today", urgent: true };
-  if (isTomorrow(d)) return { label: "Tomorrow", urgent: false };
+  if (isPast(d) && !isToday(d)) return { label: "Overdue", urgency: "overdue" };
+  if (isToday(d)) return { label: "Today", urgency: "soon" };
+  if (isTomorrow(d)) return { label: "Tomorrow", urgency: "soon" };
   
   const days = differenceInDays(d, new Date());
-  if (days <= 7) return { label: `${days} days`, urgent: false };
-  return { label: format(d, "MMM d"), urgent: false };
+  if (days <= 3) return { label: `${days} days`, urgency: "soon" };
+  if (days <= 7) return { label: `${days} days`, urgency: "later" };
+  return { label: format(d, "MMM d"), urgency: "later" };
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .map(n => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 function TaskCard({
@@ -51,72 +67,107 @@ function TaskCard({
   onToggle: () => void;
   onStatusChange: (status: TaskStatus) => void;
 }) {
-  const status = statusConfig[task.status];
-  const StatusIcon = status.icon;
-  const dueInfo = getDueDateLabel(task.dueDate);
+  const dueInfo = getDueDateInfo(task.dueDate);
   const isComplete = task.status === "completed";
+
+  const urgencyStyles = {
+    overdue: "text-red-600",
+    soon: "text-[var(--bg-accent)]",
+    later: "text-muted-foreground",
+    none: "text-muted-foreground"
+  };
+
+  const priorityConfig: Record<number, { label: string; variant: "destructive" | "default" | "secondary" }> = {
+    2: { label: "High", variant: "destructive" },
+    1: { label: "Medium", variant: "default" },
+    0: { label: "Low", variant: "secondary" }
+  };
+
+  const priority = priorityConfig[task.priority || 0] || priorityConfig[0];
 
   return (
     <div 
-      className={`group flex items-start gap-3 p-3 rounded-md border bg-card ${isComplete ? "opacity-60" : ""}`}
-      data-testid={`task-${task.id}`}
+      className={`group bg-white rounded-lg p-5 shadow-sm border border-border/50 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 ${isComplete ? "opacity-60" : ""}`}
+      data-testid={`task-card-${task.id}`}
     >
-      <Checkbox
-        checked={isComplete}
-        onCheckedChange={onToggle}
-        className="mt-0.5"
-        data-testid={`checkbox-task-${task.id}`}
-      />
-      
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1 flex-wrap">
-          <h4 className={`font-medium truncate ${isComplete ? "line-through text-muted-foreground" : ""}`}>
-            {task.title}
-          </h4>
-          {task.priority === 2 && (
-            <Badge variant="destructive" className="text-xs">Urgent</Badge>
-          )}
-          {task.priority === 1 && (
-            <Badge variant="secondary" className="text-xs">High</Badge>
-          )}
-        </div>
+      <div className="flex items-start gap-4">
+        <Checkbox
+          checked={isComplete}
+          onCheckedChange={onToggle}
+          className="mt-1 h-5 w-5 rounded-full border-2 data-[state=checked]:bg-[var(--bg-accent)] data-[state=checked]:border-[var(--bg-accent)]"
+          data-testid={`checkbox-task-${task.id}`}
+        />
         
-        {task.description && (
-          <p className="text-sm text-muted-foreground line-clamp-2 mb-2">{task.description}</p>
-        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <div className="flex-1">
+              <h4 
+                className={`font-medium text-base ${isComplete ? "line-through text-muted-foreground" : "text-foreground"}`}
+                data-testid={`task-title-${task.id}`}
+              >
+                {task.title}
+              </h4>
+              {task.description && (
+                <p 
+                  className="text-sm text-muted-foreground line-clamp-2 mt-1"
+                  data-testid={`task-description-${task.id}`}
+                >
+                  {task.description}
+                </p>
+              )}
+            </div>
+            
+            <Badge 
+              variant={priority.variant}
+              className={`shrink-0 text-xs ${priority.variant === "default" ? "bg-[var(--bg-accent)] hover:bg-[var(--bg-accent)]/90 text-white" : ""}`}
+              data-testid={`task-priority-${task.id}`}
+            >
+              {priority.label}
+            </Badge>
+          </div>
 
-        <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap">
-          {task.owner && (
-            <span className="flex items-center gap-1">
-              <User className="h-3 w-3" />
-              {task.owner}
-            </span>
-          )}
-          {dueInfo.label && (
-            <span className={`flex items-center gap-1 ${dueInfo.urgent ? "text-red-600 font-medium" : ""}`}>
-              <Clock className="h-3 w-3" />
-              {dueInfo.label}
-            </span>
-          )}
-          <span className={`flex items-center gap-1 ${status.color}`}>
-            <StatusIcon className="h-3 w-3" />
-            {status.label}
-          </span>
+          <div className="flex items-center justify-between mt-4">
+            <div className="flex items-center gap-4">
+              {task.owner && (
+                <div className="flex items-center gap-2" data-testid={`task-assignee-${task.id}`}>
+                  <Avatar className="h-6 w-6 border border-border">
+                    <AvatarFallback className="text-xs bg-[var(--bg-primary)] text-white">
+                      {getInitials(task.owner)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm text-muted-foreground">{task.owner}</span>
+                </div>
+              )}
+              
+              {dueInfo.label && (
+                <div 
+                  className={`flex items-center gap-1.5 text-sm ${urgencyStyles[dueInfo.urgency]}`}
+                  data-testid={`task-due-${task.id}`}
+                >
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  <span className="font-medium">{dueInfo.label}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="opacity-0 group-hover:opacity-100 transition-opacity">
+              <Select value={task.status} onValueChange={(v) => onStatusChange(v as TaskStatus)}>
+                <SelectTrigger 
+                  className="h-8 text-xs border-border/50 bg-transparent"
+                  data-testid={`select-status-${task.id}`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">To Do</SelectItem>
+                  <SelectItem value="in_progress">In Progress</SelectItem>
+                  <SelectItem value="completed">Done</SelectItem>
+                  <SelectItem value="blocked">Blocked</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
-      </div>
-
-      <div className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity visibility-visible">
-        <Select value={task.status} onValueChange={(v) => onStatusChange(v as TaskStatus)}>
-          <SelectTrigger className="h-8 w-8 p-0" data-testid={`button-task-status-${task.id}`}>
-            <MoreHorizontal className="h-4 w-4" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="pending">To Do</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="completed">Done</SelectItem>
-            <SelectItem value="blocked">Blocked</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
     </div>
   );
@@ -124,25 +175,65 @@ function TaskCard({
 
 function TasksSkeleton() {
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
+    <div className="p-8 max-w-5xl mx-auto">
+      <div className="flex items-center justify-between mb-8">
+        <Skeleton className="h-10 w-32" />
+        <Skeleton className="h-10 w-28" />
       </div>
-      <div className="flex gap-2 mb-4">
-        <Skeleton className="h-8 w-20" />
-        <Skeleton className="h-8 w-20" />
-        <Skeleton className="h-8 w-20" />
+      <Skeleton className="h-2 w-full mb-8" />
+      <Skeleton className="h-12 w-full mb-6" />
+      <div className="space-y-4">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
       </div>
-      <Skeleton className="h-64 w-full" />
+    </div>
+  );
+}
+
+function EmptyState({ status }: { status: string }) {
+  const messages: Record<string, { title: string; description: string }> = {
+    all: { 
+      title: "No tasks yet", 
+      description: "Create your first task to get started with trip planning." 
+    },
+    pending: { 
+      title: "All caught up", 
+      description: "No pending tasks at the moment. Enjoy the calm." 
+    },
+    in_progress: { 
+      title: "Nothing in progress", 
+      description: "Move a task to 'In Progress' to track active work." 
+    },
+    completed: { 
+      title: "No completed tasks", 
+      description: "Completed tasks will appear here for your records." 
+    },
+    blocked: { 
+      title: "No blocked tasks", 
+      description: "That's a good sign—nothing is held up." 
+    }
+  };
+
+  const message = messages[status] || messages.all;
+
+  return (
+    <div className="text-center py-16" data-testid="empty-state">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--bg-surface)] mb-6">
+        <ListTodo className="h-8 w-8 text-muted-foreground" />
+      </div>
+      <h3 className="font-serif text-xl text-foreground mb-2" data-testid="empty-state-title">
+        {message.title}
+      </h3>
+      <p className="text-muted-foreground max-w-sm mx-auto" data-testid="empty-state-description">
+        {message.description}
+      </p>
     </div>
   );
 }
 
 export default function Tasks() {
-  const [filter, setFilter] = useState<"all" | TaskStatus>("all");
+  const [activeTab, setActiveTab] = useState<string>("all");
 
   const { data: trip, isLoading: tripLoading } = useQuery<Trip>({
     queryKey: ["/api/trips", TRIP_ID]
@@ -165,18 +256,20 @@ export default function Tasks() {
     return <TasksSkeleton />;
   }
 
-  const filteredTasks = tasks.filter(t => {
-    if (filter === "all") return true;
-    return t.status === filter;
-  }).sort((a, b) => {
-    if (a.status === "completed" && b.status !== "completed") return 1;
-    if (a.status !== "completed" && b.status === "completed") return -1;
-    if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
-    if (a.dueDate && b.dueDate) {
-      return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-    }
-    return 0;
-  });
+  const getFilteredTasks = (filter: string) => {
+    return tasks.filter(t => {
+      if (filter === "all") return true;
+      return t.status === filter;
+    }).sort((a, b) => {
+      if (a.status === "completed" && b.status !== "completed") return 1;
+      if (a.status !== "completed" && b.status === "completed") return -1;
+      if ((b.priority || 0) !== (a.priority || 0)) return (b.priority || 0) - (a.priority || 0);
+      if (a.dueDate && b.dueDate) {
+        return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      }
+      return 0;
+    });
+  };
 
   const handleToggle = (task: Task) => {
     updateTaskMutation.mutate({
@@ -193,83 +286,127 @@ export default function Tasks() {
   const inProgressCount = tasks.filter(t => t.status === "in_progress").length;
   const completedCount = tasks.filter(t => t.status === "completed").length;
   const blockedCount = tasks.filter(t => t.status === "blocked").length;
+  const totalTasks = tasks.length;
+  const completionPercentage = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
 
   return (
-    <div className="p-6" data-testid="tasks-container">
-      <div className="flex items-center justify-between gap-4 mb-6">
+    <div className="p-8 max-w-5xl mx-auto" data-testid="tasks-page">
+      <div className="flex items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
-          <p className="text-muted-foreground">
-            {trip?.name} - {pendingCount} pending, {inProgressCount} in progress, {completedCount} done
-          </p>
-        </div>
-      </div>
-
-      <div className="flex gap-2 mb-4 flex-wrap">
-        <Button 
-          variant={filter === "all" ? "secondary" : "ghost"} 
-          size="sm"
-          onClick={() => setFilter("all")}
-          data-testid="button-filter-all"
-        >
-          All ({tasks.length})
-        </Button>
-        <Button 
-          variant={filter === "pending" ? "secondary" : "ghost"} 
-          size="sm"
-          onClick={() => setFilter("pending")}
-          data-testid="button-filter-pending"
-        >
-          To Do ({pendingCount})
-        </Button>
-        <Button 
-          variant={filter === "in_progress" ? "secondary" : "ghost"} 
-          size="sm"
-          onClick={() => setFilter("in_progress")}
-          data-testid="button-filter-progress"
-        >
-          In Progress ({inProgressCount})
-        </Button>
-        <Button 
-          variant={filter === "completed" ? "secondary" : "ghost"} 
-          size="sm"
-          onClick={() => setFilter("completed")}
-          data-testid="button-filter-done"
-        >
-          Done ({completedCount})
-        </Button>
-        {blockedCount > 0 && (
-          <Button 
-            variant={filter === "blocked" ? "secondary" : "ghost"} 
-            size="sm"
-            onClick={() => setFilter("blocked")}
-            data-testid="button-filter-blocked"
+          <h1 
+            className="font-serif text-3xl font-medium text-foreground tracking-tight"
+            data-testid="page-title"
           >
-            Blocked ({blockedCount})
-          </Button>
-        )}
+            Tasks
+          </h1>
+          {trip?.name && (
+            <p className="text-muted-foreground mt-1" data-testid="trip-name">
+              {trip.name}
+            </p>
+          )}
+        </div>
+        <Button 
+          className="bg-[var(--bg-accent)] hover:bg-[var(--bg-accent)]/90 text-white gap-2"
+          data-testid="button-add-task"
+        >
+          <Plus className="h-4 w-4" />
+          Add Task
+        </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-4 space-y-2">
-          {filteredTasks.map(task => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              onToggle={() => handleToggle(task)}
-              onStatusChange={(status) => handleStatusChange(task.id, status)}
-            />
-          ))}
-          {filteredTasks.length === 0 && (
-            <div className="text-center py-8">
-              <CheckCircle2 className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
-              <p className="text-muted-foreground">
-                {filter === "all" ? "No tasks yet" : `No ${filter.replace("_", " ")} tasks`}
-              </p>
-            </div>
-          )}
+      <Card className="mb-8 bg-white border-border/50" data-testid="progress-card">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-sm font-medium text-foreground">Overall Progress</span>
+            <span className="text-sm font-medium text-[var(--bg-accent)]" data-testid="progress-percentage">
+              {completionPercentage}%
+            </span>
+          </div>
+          <Progress 
+            value={completionPercentage} 
+            className="h-2 bg-[var(--bg-surface)]"
+            data-testid="progress-bar"
+          />
+          <div className="flex items-center gap-6 mt-4 text-sm text-muted-foreground">
+            <span data-testid="count-total">{totalTasks} total</span>
+            <span data-testid="count-completed">{completedCount} completed</span>
+            <span data-testid="count-remaining">{pendingCount + inProgressCount} remaining</span>
+          </div>
         </CardContent>
       </Card>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="w-full justify-start bg-[var(--bg-surface)] p-1 mb-6" data-testid="tabs-list">
+          <TabsTrigger 
+            value="all" 
+            className="gap-2 data-[state=active]:bg-white"
+            data-testid="tab-all"
+          >
+            All
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+              {totalTasks}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="pending" 
+            className="gap-2 data-[state=active]:bg-white"
+            data-testid="tab-todo"
+          >
+            To Do
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+              {pendingCount}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="in_progress" 
+            className="gap-2 data-[state=active]:bg-white"
+            data-testid="tab-in-progress"
+          >
+            In Progress
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+              {inProgressCount}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger 
+            value="completed" 
+            className="gap-2 data-[state=active]:bg-white"
+            data-testid="tab-done"
+          >
+            Done
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-xs">
+              {completedCount}
+            </Badge>
+          </TabsTrigger>
+          {blockedCount > 0 && (
+            <TabsTrigger 
+              value="blocked" 
+              className="gap-2 data-[state=active]:bg-white"
+              data-testid="tab-blocked"
+            >
+              Blocked
+              <Badge variant="destructive" className="ml-1 h-5 px-1.5 text-xs">
+                {blockedCount}
+              </Badge>
+            </TabsTrigger>
+          )}
+        </TabsList>
+
+        {["all", "pending", "in_progress", "completed", "blocked"].map((tab) => (
+          <TabsContent key={tab} value={tab} className="mt-0">
+            <div className="space-y-3" data-testid={`task-list-${tab}`}>
+              {getFilteredTasks(tab).map(task => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  onToggle={() => handleToggle(task)}
+                  onStatusChange={(status) => handleStatusChange(task.id, status)}
+                />
+              ))}
+              {getFilteredTasks(tab).length === 0 && <EmptyState status={tab} />}
+            </div>
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }
