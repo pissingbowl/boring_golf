@@ -1,9 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { 
   AlertTriangle, 
   Calendar, 
@@ -18,11 +28,14 @@ import {
   UserPlus,
   CalendarPlus,
   ListChecks,
-  DollarSign
+  DollarSign,
+  Pencil
 } from "lucide-react";
 import { format, differenceInDays, isFuture } from "date-fns";
 import type { TripWithDetails, RiskSummary, Issue } from "@shared/domain";
 import { useTripContext } from "@/contexts/trip-context";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 function SeverityBadge({ severity }: { severity: Issue["severity"] }) {
   const variants: Record<Issue["severity"], { bg: string; text: string }> = {
@@ -122,8 +135,128 @@ function NoTripSelected() {
   );
 }
 
+interface EditTripDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trip: TripWithDetails;
+  tripId: string;
+}
+
+function EditTripDialog({ open, onOpenChange, trip, tripId }: EditTripDialogProps) {
+  const { toast } = useToast();
+  const [name, setName] = useState(trip.name || "");
+  const [location, setLocation] = useState(trip.location || "");
+  const [startDate, setStartDate] = useState(
+    trip.startDate ? format(new Date(trip.startDate), "yyyy-MM-dd") : ""
+  );
+  const [endDate, setEndDate] = useState(
+    trip.endDate ? format(new Date(trip.endDate), "yyyy-MM-dd") : ""
+  );
+
+  const updateMutation = useMutation({
+    mutationFn: async (data: { name: string; location: string; startDate: string; endDate: string }) => {
+      return apiRequest("PATCH", `/api/trips/${tripId}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/trips", tripId, "full"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/my-trips"] });
+      toast({ title: "Trip updated", description: "Your trip details have been saved." });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update trip. Please try again.", variant: "destructive" });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast({ title: "Error", description: "Trip name is required.", variant: "destructive" });
+      return;
+    }
+    updateMutation.mutate({ name, location, startDate, endDate });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle style={{ fontFamily: "var(--font-serif)" }}>Edit Trip</DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="trip-name">Trip Name</Label>
+            <Input
+              id="trip-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g., Pinehurst Pilgrimage"
+              data-testid="input-edit-trip-name"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="trip-location">Location</Label>
+            <Input
+              id="trip-location"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="e.g., Pinehurst, NC"
+              data-testid="input-edit-trip-location"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="trip-start">Start Date</Label>
+              <Input
+                id="trip-start"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                data-testid="input-edit-trip-start"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trip-end">End Date</Label>
+              <Input
+                id="trip-end"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                data-testid="input-edit-trip-end"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              data-testid="button-cancel-edit-trip"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={updateMutation.isPending}
+              data-testid="button-save-trip"
+              style={{
+                background: "var(--bg-accent)",
+                color: "var(--bg-primary)",
+              }}
+            >
+              {updateMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Dashboard() {
   const { tripId, trip: contextTrip } = useTripContext();
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   
   const { data: tripData, isLoading: tripLoading } = useQuery<TripWithDetails>({
     queryKey: ["/api/trips", tripId, "full"],
@@ -256,6 +389,15 @@ export default function Dashboard() {
               View Itinerary
             </Button>
           </Link>
+          <Button
+            data-testid="button-edit-trip"
+            variant="outline"
+            className="gap-2"
+            onClick={() => setEditDialogOpen(true)}
+          >
+            <Pencil className="h-4 w-4" />
+            Edit Trip
+          </Button>
         </div>
       </div>
 
@@ -665,6 +807,16 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Edit Trip Dialog */}
+      {tripId && tripData && (
+        <EditTripDialog
+          open={editDialogOpen}
+          onOpenChange={setEditDialogOpen}
+          trip={tripData}
+          tripId={tripId}
+        />
+      )}
     </div>
   );
 }

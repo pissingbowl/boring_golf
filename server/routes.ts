@@ -142,6 +142,36 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/trips/:id", async (req, res) => {
+    try {
+      const userId = req.session?.userId || TEST_USER_ID;
+
+      const updateSchema = z.object({
+        name: z.string().min(1).optional(),
+        location: z.string().min(1).optional(),
+        startDate: z.string().transform(s => new Date(s)).optional(),
+        endDate: z.string().transform(s => new Date(s)).optional(),
+        theme: z.string().optional(),
+        tier: z.enum(['ghost', 'onsite', 'signature']).optional(),
+        budget: z.number().optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const updatedTrip = await services.updateTrip(req.params.id, parsed.data);
+      if (!updatedTrip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      res.json(updatedTrip);
+    } catch (error) {
+      console.error("Failed to update trip:", error);
+      res.status(500).json({ error: "Failed to update trip" });
+    }
+  });
+
   app.get("/api/trips/:id/full", async (req, res) => {
     try {
       const tripWithDetails = await services.getTripWithDetails(req.params.id);
