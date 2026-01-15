@@ -75,15 +75,16 @@ export default function SignUp() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex flex-col bg-background">
       <NavBar />
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>
-            Create Account
-          </h1>
-          <p className="text-muted-foreground mt-2">Join Boring Golf today</p>
-        </div>
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>
+              Create Account
+            </h1>
+            <p className="text-muted-foreground mt-2">Join Boring Golf today</p>
+          </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
@@ -130,12 +131,13 @@ export default function SignUp() {
           </button>
         </form>
 
-        <p className="text-center text-sm text-muted-foreground">
-          Already have an account?{' '}
-          <Link href="/signin" className="text-primary hover:underline" data-testid="link-goto-signin">
-            Sign in
-          </Link>
-        </p>
+          <p className="text-center text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link href="/signin" className="text-primary hover:underline" data-testid="link-goto-signin">
+              Sign in
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

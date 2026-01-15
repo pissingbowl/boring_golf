@@ -48,9 +48,10 @@ export default function SignIn() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex flex-col bg-background">
       <NavBar />
-      <div className="w-full max-w-md space-y-6">
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>
             Sign In
@@ -108,6 +109,7 @@ export default function SignIn() {
             Sign up
           </Link>
         </p>
+        </div>
       </div>
     </div>
   );
