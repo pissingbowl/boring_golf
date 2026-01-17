@@ -202,7 +202,7 @@ export default function TripDesigner() {
   };
 
   const handleComplete = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || authLoading) return;
     
     if (!isAuthenticated) {
       toast({
@@ -639,14 +639,14 @@ export default function TripDesigner() {
           ) : (
             <Button
               onClick={handleComplete}
-              disabled={isSubmitting}
+              disabled={isSubmitting || authLoading}
               className="flex-1 bg-[#C9A227] text-[#0A1612] hover:bg-[#B8911F]"
               data-testid="button-create-trip"
             >
-              {isSubmitting ? (
+              {isSubmitting || authLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Creating...
+                  {authLoading ? "Loading..." : "Creating..."}
                 </>
               ) : (
                 <>
