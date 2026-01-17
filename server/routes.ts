@@ -66,9 +66,9 @@ export async function registerRoutes(
   // ============================================
 
   // === CURRENT USER ===
-  app.get("/api/me", async (req, res) => {
+  app.get("/api/me", requireAuth, async (req, res) => {
     try {
-      const user = await services.getCurrentUser();
+      const user = req.user;
       res.json(user);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch user" });
@@ -126,7 +126,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/trips/:id", async (req, res) => {
+  app.get("/api/trips/:id", requireAuth, async (req, res) => {
     try {
       const trip = await services.getTrip(req.params.id);
       if (!trip) {
@@ -166,7 +166,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/trips/:id/full", async (req, res) => {
+  app.get("/api/trips/:id/full", requireAuth, async (req, res) => {
     try {
       const tripWithDetails = await services.getTripWithDetails(req.params.id);
       if (!tripWithDetails) {
@@ -206,7 +206,7 @@ export async function registerRoutes(
 
   // === MEMBERS ===
   
-  app.get("/api/trips/:tripId/members", async (req, res) => {
+  app.get("/api/trips/:tripId/members", requireAuth, async (req, res) => {
     try {
       const members = tripMembers.filter(m => m.tripId === req.params.tripId);
       res.json(members);
@@ -222,7 +222,7 @@ export async function registerRoutes(
     role: z.enum(['guest', 'captain']).default('guest'),
   });
 
-  app.post("/api/trips/:tripId/members/invite", async (req, res) => {
+  app.post("/api/trips/:tripId/members/invite", requireAuth, async (req, res) => {
     try {
       const parsed = inviteMemberSchema.safeParse(req.body);
       if (!parsed.success) {
