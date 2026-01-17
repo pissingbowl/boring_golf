@@ -46,4 +46,4 @@ integrations = ["javascript_database:1.0.0", "javascript_log_in_with_replit:2.0.
 [userenv.shared]
 ADMIN_EMAIL = "charlie@boringgolf.com"
 ADMIN_PASSWORD = "FlamingMat2026!"
-VITE_APP_URL = "https://boringgolf-boring-golf.up.railway.app"
+VITE_APP_URL = "https://10c30842-d831-4935-a219-f6d0ff7f7c74-00-3gj5otipbdsq.kirk.replit.dev"

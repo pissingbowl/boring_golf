@@ -15,10 +15,14 @@ export default function SignIn() {
     setLoading(true);
 
     try {
+      const redirectUrl = `${window.location.origin}/auth/callback`;
+      console.log('Magic link redirect URL:', redirectUrl);
+      console.log('window.location.origin:', window.location.origin);
+      
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: redirectUrl,
         },
       });
 
