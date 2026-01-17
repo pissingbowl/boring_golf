@@ -1,13 +1,16 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
+import { db } from "./db";
+import { trips } from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 import * as services from "./services";
 import { registerAuthRoutes } from "./auth";
 import { registerAdminRoutes } from "./admin";
 import { requireAuth } from "./middleware/auth";
 
 import { 
-  activeTrip, tripMembers, computeRiskSummary,
+  tripMembers, computeRiskSummary,
   mockItinerary, mockTasks, mockShipments,
   mockTournaments, mockTeams, mockRounds, mockScores,
   mockIssues, mockAnnouncements, mockExpenses,
@@ -88,47 +91,58 @@ export async function registerRoutes(
       res.status(500).json({ error: "Failed to fetch trips" });
     }
   });
-  
-  // Create a new trip
-  app.post("/api/trips", requireAuth, async (req, res) => {
+
+  // Create a new trip (no auth)
+  app.post("/api/trips", async (req, res) => {
     try {
-      const userId = req.user!.id;
-      
       const tripSchema = z.object({
         name: z.string().min(1, "Trip name is required"),
-        location: z.string().min(1, "Location is required"),
-        startDate: z.string().transform(s => new Date(s)),
-        endDate: z.string().transform(s => new Date(s)),
-        theme: z.string().optional(),
-        tier: z.enum(['ghost', 'onsite', 'signature']).optional(),
-        budget: z.number().optional(),
+        location: z.string().optional(),
+        start_date: z.string().optional(),
+        end_date: z.string().optional(),
       });
-      
+
       const parsed = tripSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors[0].message });
       }
-      
-      const trip = await services.createTrip(parsed.data, userId);
+
+      const now = new Date();
+      const startDate = parsed.data.start_date ? new Date(parsed.data.start_date) : now;
+      const endDate = parsed.data.end_date ? new Date(parsed.data.end_date) : startDate;
+
+      const [trip] = await db
+        .insert(trips)
+        .values({
+          name: parsed.data.name,
+          location: parsed.data.location ?? "",
+          startDate,
+          endDate,
+          status: "draft",
+        })
+        .returning();
+
       res.status(201).json(trip);
     } catch (error) {
       console.error("Failed to create trip:", error);
       res.status(500).json({ error: "Failed to create trip" });
     }
   });
-  
-  app.get("/api/trips", async (req, res) => {
+
+  // List trips (no auth)
+  app.get("/api/trips", async (_req, res) => {
     try {
-      // Return the mock active trip
-      res.json([activeTrip]);
+      const allTrips = await db.select().from(trips).orderBy(desc(trips.createdAt));
+      res.json(allTrips);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trips" });
     }
   });
 
-  app.get("/api/trips/:id", requireAuth, async (req, res) => {
+  // Get a single trip (no auth)
+  app.get("/api/trips/:id", async (req, res) => {
     try {
-      const trip = await services.getTrip(req.params.id);
+      const [trip] = await db.select().from(trips).where(eq(trips.id, req.params.id));
       if (!trip) {
         return res.status(404).json({ error: "Trip not found" });
       }

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { supabaseAdmin } from '../auth/supabaseAuth';
+import { getSupabaseClient } from '../auth/supabaseAuth';
 
 declare global {
   namespace Express {
@@ -22,7 +22,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 
     const token = authHeader.substring(7);
     
-    const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+    const { data: { user }, error } = await getSupabaseClient().auth.getUser(token);
     
     if (error || !user) {
       console.log('Auth error:', error?.message || 'No user found');
@@ -50,7 +50,7 @@ export function optionalAuth(req: Request, res: Response, next: NextFunction) {
 
   const token = authHeader.substring(7);
   
-  supabaseAdmin.auth.getUser(token)
+  getSupabaseClient().auth.getUser(token)
     .then(({ data: { user }, error }) => {
       if (!error && user) {
         req.user = {

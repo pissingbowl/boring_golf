@@ -1,21 +1,25 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "wouter";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { MapPin, Calendar, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { NavBar } from "@/components/navbar";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 interface ApiTrip {
   id: string;
   name: string;
-  location: string;
-  startDate: string;
-  endDate: string;
+  location?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
   theme?: string;
   status: string;
 }
@@ -92,9 +96,12 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 function TripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
-  const startDate = new Date(trip.startDate);
-  const endDate = new Date(trip.endDate);
-  const nights = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  const hasDates = Boolean(trip.startDate && trip.endDate);
+  const startDate = trip.startDate ? new Date(trip.startDate) : null;
+  const endDate = trip.endDate ? new Date(trip.endDate) : null;
+  const nights = hasDates && startDate && endDate
+    ? Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24))
+    : null;
   
   return (
     <div onClick={onSelect}>
@@ -162,7 +169,7 @@ function TripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
                   color: "var(--bg-secondary)",
                 }} 
               />
-              <span>{trip.location}</span>
+              <span>{trip.location || "Location TBD"}</span>
             </div>
             
             <div 
@@ -185,10 +192,16 @@ function TripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
                 }} 
               />
               <span>
-                {format(startDate, "MMM d")} – {format(endDate, "MMM d, yyyy")}
-                <span style={{ opacity: 0.7, marginLeft: "8px" }}>
-                  ({nights} {nights === 1 ? "night" : "nights"})
-                </span>
+                {hasDates && startDate && endDate ? (
+                  <>
+                    {format(startDate, "MMM d")} – {format(endDate, "MMM d, yyyy")}
+                    <span style={{ opacity: 0.7, marginLeft: "8px" }}>
+                      ({nights} {nights === 1 ? "night" : "nights"})
+                    </span>
+                  </>
+                ) : (
+                  "Dates TBD"
+                )}
               </span>
             </div>
           </div>
@@ -201,33 +214,61 @@ function TripCard({ trip, onSelect }: { trip: ApiTrip; onSelect: () => void }) {
 export default function MyTripsPage() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [hasShownError, setHasShownError] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    location: "",
+    startDate: "",
+    endDate: "",
+  });
 
   const { data: trips, isLoading, isError, error } = useQuery<ApiTrip[]>({
-    queryKey: ["/api/my-trips"],
+    queryKey: ["/api/trips"],
     retry: false,
   });
 
   useEffect(() => {
     if (isError && !hasShownError && error) {
-      const is401 = (error as any)?.message?.includes('401');
-      if (is401) {
-        toast({
-          title: "Sign in required",
-          description: "Please sign in to view your trips.",
-          variant: "destructive",
-        });
-        setLocation("/");
-      } else {
-        toast({
-          title: "Couldn't load trips",
-          description: "There was an issue loading your trips.",
-          variant: "destructive",
-        });
-      }
+      toast({
+        title: "Couldn't load trips",
+        description: "There was an issue loading your trips.",
+        variant: "destructive",
+      });
       setHasShownError(true);
     }
-  }, [isError, hasShownError, error, toast, setLocation]);
+  }, [isError, hasShownError, error, toast]);
+
+  const createTripMutation = useMutation({
+    mutationFn: async () => {
+      const payload = {
+        name: formData.name.trim(),
+        location: formData.location.trim() || undefined,
+        start_date: formData.startDate || undefined,
+        end_date: formData.endDate || undefined,
+      };
+
+      const res = await apiRequest("POST", "/api/trips", payload);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/trips"] });
+      setIsCreateOpen(false);
+      setFormData({ name: "", location: "", startDate: "", endDate: "" });
+      setLocation("/my-trips");
+      toast({
+        title: "Trip created",
+        description: "Your trip is ready.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Trip creation failed",
+        description: "Please check the form and try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleSelectTrip = (tripId: string) => {
     setLocation(`/trips/${tripId}/dashboard`);
@@ -315,27 +356,26 @@ export default function MyTripsPage() {
             </div>
             
             <div style={{ marginTop: "48px", textAlign: "center" }}>
-              <Link href="/trip-designer">
-                <Button
-                  data-testid="button-create-trip"
-                  style={{
-                    background: "var(--bg-accent)",
-                    color: "var(--bg-primary)",
-                    fontFamily: "var(--font-sans)",
-                    fontWeight: 600,
-                    fontSize: "0.9375rem",
-                    padding: "16px 32px",
-                    borderRadius: "var(--radius-lg)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "10px",
-                    boxShadow: "var(--shadow-sm)",
-                  }}
-                >
-                  <Plus style={{ width: "18px", height: "18px" }} />
-                  Create New Trip
-                </Button>
-              </Link>
+              <Button
+                data-testid="button-create-trip"
+                onClick={() => setIsCreateOpen(true)}
+                style={{
+                  background: "var(--bg-accent)",
+                  color: "var(--bg-primary)",
+                  fontFamily: "var(--font-sans)",
+                  fontWeight: 600,
+                  fontSize: "0.9375rem",
+                  padding: "16px 32px",
+                  borderRadius: "var(--radius-lg)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  boxShadow: "var(--shadow-sm)",
+                }}
+              >
+                <Plus style={{ width: "18px", height: "18px" }} />
+                Create New Trip
+              </Button>
             </div>
           </>
         ) : (
@@ -398,30 +438,104 @@ export default function MyTripsPage() {
               Start planning your next golf adventure. Create your first trip to get started.
             </p>
             
-            <Link href="/trip-designer">
-              <Button
-                data-testid="button-create-trip-empty"
-                style={{
-                  background: "var(--bg-accent)",
-                  color: "var(--bg-primary)",
-                  fontFamily: "var(--font-sans)",
-                  fontWeight: 600,
-                  fontSize: "0.9375rem",
-                  padding: "16px 32px",
-                  borderRadius: "var(--radius-lg)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  boxShadow: "var(--shadow-sm)",
-                }}
-              >
-                <Plus style={{ width: "18px", height: "18px" }} />
-                Create Your First Trip
-              </Button>
-            </Link>
+            <Button
+              data-testid="button-create-trip-empty"
+              onClick={() => setIsCreateOpen(true)}
+              style={{
+                background: "var(--bg-accent)",
+                color: "var(--bg-primary)",
+                fontFamily: "var(--font-sans)",
+                fontWeight: 600,
+                fontSize: "0.9375rem",
+                padding: "16px 32px",
+                borderRadius: "var(--radius-lg)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "10px",
+                boxShadow: "var(--shadow-sm)",
+              }}
+            >
+              <Plus style={{ width: "18px", height: "18px" }} />
+              Create Your First Trip
+            </Button>
           </div>
         )}
       </main>
+
+      <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create New Trip</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!formData.name.trim()) {
+                toast({
+                  title: "Trip name required",
+                  description: "Please enter a trip name.",
+                  variant: "destructive",
+                });
+                return;
+              }
+              createTripMutation.mutate();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-2">
+              <Label htmlFor="trip-name">Trip Name</Label>
+              <Input
+                id="trip-name"
+                value={formData.name}
+                onChange={(event) => setFormData((prev) => ({ ...prev, name: event.target.value }))}
+                placeholder="Pinehurst Test"
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trip-location">Location</Label>
+              <Input
+                id="trip-location"
+                value={formData.location}
+                onChange={(event) => setFormData((prev) => ({ ...prev, location: event.target.value }))}
+                placeholder="Pinehurst, NC"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="trip-start">Start Date</Label>
+                <Input
+                  id="trip-start"
+                  type="date"
+                  value={formData.startDate}
+                  onChange={(event) => setFormData((prev) => ({ ...prev, startDate: event.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="trip-end">End Date</Label>
+                <Input
+                  id="trip-end"
+                  type="date"
+                  value={formData.endDate}
+                  onChange={(event) => setFormData((prev) => ({ ...prev, endDate: event.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsCreateOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createTripMutation.isPending}>
+                {createTripMutation.isPending ? "Creating..." : "Create Trip"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import type { Express } from 'express';
 import { z } from 'zod';
-import { getUser, updateUserProfile, upsertUser, supabaseAdmin } from './supabaseAuth';
+import { getUser, updateUserProfile, upsertUser } from './supabaseAuth';
 import { requireAuth } from '../middleware/auth';
 
 const profileUpdateSchema = z.object({
