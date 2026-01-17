@@ -38,6 +38,7 @@ import TripDesigner from "@/pages/trip-designer";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import SignIn from "@/pages/signin";
 import SignUp from "@/pages/signup";
+import AuthCallback from "@/pages/auth-callback";
 
 function TripPage_Dashboard() {
   return <TripShell><Dashboard /></TripShell>;
@@ -81,6 +82,7 @@ function App() {
                 <Route path="/" component={Landing} />
                 <Route path="/signin" component={SignIn} />
                 <Route path="/signup" component={SignUp} />
+                <Route path="/auth/callback" component={AuthCallback} />
                 <Route path="/onboarding" component={Onboarding} />
                 <Route path="/my-trips" component={MyTripsPage} />
                 <Route path="/trip-designer" component={TripDesigner} />

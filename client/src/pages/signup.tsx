@@ -5,9 +5,9 @@ import { NavBar } from "@/components/navbar";
 
 export default function SignUp() {
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -15,9 +15,11 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { error } = await supabase.auth.signInWithOtp({
         email,
-        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
 
       if (error) {
@@ -25,53 +27,45 @@ export default function SignUp() {
         return;
       }
 
-      if (data.session) {
-        // Sync with server
-        await fetch('/api/auth/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            access_token: data.session.access_token,
-            refresh_token: data.session.refresh_token,
-            user: data.session.user
-          })
-        });
-        
-        window.location.href = '/my-trips';
-      } else if (data.user) {
-        // User created but no session (email confirmation might be enabled)
-        // Try signing in directly
-        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (signInError) {
-          setError('Account created. Please sign in.');
-          return;
-        }
-
-        if (signInData.session) {
-          await fetch('/api/auth/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            credentials: 'include',
-            body: JSON.stringify({
-              access_token: signInData.session.access_token,
-              refresh_token: signInData.session.refresh_token,
-              user: signInData.session.user
-            })
-          });
-          
-          window.location.href = '/my-trips';
-        }
-      }
+      setSent(true);
     } catch (err) {
       setError('Something went wrong. Please try again.');
     } finally {
       setLoading(false);
     }
+  }
+
+  if (sent) {
+    return (
+      <div className="min-h-screen flex flex-col bg-background">
+        <NavBar />
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-md space-y-6 text-center">
+            <div className="w-16 h-16 mx-auto rounded-full flex items-center justify-center" style={{ backgroundColor: 'var(--color-fairway)' }}>
+              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+            </div>
+            <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>
+              Check Your Email
+            </h1>
+            <p className="text-muted-foreground">
+              We sent a magic link to <strong>{email}</strong>
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Click the link in your email to create your account. The link will expire in 1 hour.
+            </p>
+            <button
+              onClick={() => setSent(false)}
+              className="text-primary hover:underline text-sm"
+              data-testid="button-try-different-email"
+            >
+              Try a different email
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -83,53 +77,39 @@ export default function SignUp() {
             <h1 className="text-2xl font-bold" style={{ fontFamily: 'var(--font-serif)', color: 'var(--color-fairway)' }}>
               Create Account
             </h1>
-            <p className="text-muted-foreground mt-2">Join Boring Golf today</p>
+            <p className="text-muted-foreground mt-2">Enter your email to get started</p>
           </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md" data-testid="text-signup-error">
-              {error}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {error && (
+              <div className="p-3 text-sm text-red-600 bg-red-50 rounded-md" data-testid="text-signup-error">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                className="w-full px-3 py-2 border rounded-md bg-background"
+                placeholder="you@example.com"
+                data-testid="input-signup-email"
+              />
             </div>
-          )}
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium mb-1">Email</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full px-3 py-2 border rounded-md bg-background"
-              data-testid="input-signup-email"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium mb-1">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              className="w-full px-3 py-2 border rounded-md bg-background"
-              data-testid="input-signup-password"
-            />
-            <p className="text-xs text-muted-foreground mt-1">Minimum 6 characters</p>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 px-4 bg-primary text-primary-foreground rounded-md hover:opacity-90 disabled:opacity-50"
-            data-testid="button-signup-submit"
-          >
-            {loading ? 'Creating account...' : 'Sign Up'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2 px-4 bg-primary text-primary-foreground rounded-md hover:opacity-90 disabled:opacity-50"
+              data-testid="button-signup-submit"
+            >
+              {loading ? 'Sending...' : 'Send Magic Link'}
+            </button>
+          </form>
 
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{' '}

@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
 import * as services from "./services";
-import { setupSupabaseAuth, registerAuthRoutes } from "./auth";
+import { registerAuthRoutes } from "./auth";
 import { registerAdminRoutes } from "./admin";
+import { requireAuth } from "./middleware/auth";
 
 import { 
   activeTrip, tripMembers, computeRiskSummary,
@@ -48,10 +49,9 @@ export async function registerRoutes(
 ): Promise<Server> {
   
   // ============================================
-  // AUTHENTICATION (Supabase Auth)
-  // Must be setup before other routes
+  // AUTHENTICATION (Supabase Bearer Token Auth)
+  // Routes use requireAuth middleware from ./middleware/auth
   // ============================================
-  await setupSupabaseAuth(app);
   registerAuthRoutes(app);
   
   // ============================================
@@ -77,14 +77,10 @@ export async function registerRoutes(
 
   // === TRIPS ===
   
-  // HARDCODED TEST USER - Remove auth requirement for now
-  const TEST_USER_ID = "f07cd069-8a65-400e-bd3c-9d6d3417147a";
-  
   // Get all trips for the current user
-  app.get("/api/my-trips", async (req, res) => {
+  app.get("/api/my-trips", requireAuth, async (req, res) => {
     try {
-      const userId = req.session?.userId || TEST_USER_ID;
-      
+      const userId = req.user!.id;
       const trips = await services.getUserTrips(userId);
       res.json(trips);
     } catch (error) {
@@ -94,9 +90,9 @@ export async function registerRoutes(
   });
   
   // Create a new trip
-  app.post("/api/trips", async (req, res) => {
+  app.post("/api/trips", requireAuth, async (req, res) => {
     try {
-      const userId = req.session?.userId || TEST_USER_ID;
+      const userId = req.user!.id;
       
       const tripSchema = z.object({
         name: z.string().min(1, "Trip name is required"),
@@ -142,10 +138,8 @@ export async function registerRoutes(
     }
   });
 
-  app.patch("/api/trips/:id", async (req, res) => {
+  app.patch("/api/trips/:id", requireAuth, async (req, res) => {
     try {
-      const userId = req.session?.userId || TEST_USER_ID;
-
       const updateSchema = z.object({
         name: z.string().min(1).optional(),
         location: z.string().min(1).optional(),
