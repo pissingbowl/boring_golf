@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/lib/auth-context";
 
 interface TripData {
   name: string;
@@ -96,7 +97,7 @@ const STEPS = [
   { icon: Calendar, label: "Dates" },
   { icon: Users, label: "Group Size" },
   { icon: Home, label: "Lodging" },
-  { icon: Flag, label: "Rounds" },
+  { icon: Check, label: "Review" },
 ];
 
 export default function TripDesigner() {
@@ -111,6 +112,7 @@ export default function TripDesigner() {
   const locationInputRef = useRef<HTMLInputElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   
   const [tripData, setTripData] = useState<TripData>({
     name: "",
@@ -201,6 +203,17 @@ export default function TripDesigner() {
 
   const handleComplete = async () => {
     if (isSubmitting) return;
+    
+    if (!isAuthenticated) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to create trips.",
+        variant: "destructive",
+      });
+      setLocationPath("/signin");
+      return;
+    }
+    
     setIsSubmitting(true);
     
     const autoName = generateTripName(tripData.month, tripData.startDay, tripData.nights);
@@ -229,19 +242,24 @@ export default function TripDesigner() {
         description: `${autoName} has been created successfully.`,
       });
       
-      setLocationPath("/my-trips");
+      if (newTrip?.id) {
+        setLocationPath(`/trips/${newTrip.id}/roster`);
+      } else {
+        setLocationPath("/my-trips");
+      }
     } catch (error: any) {
+      console.error("Trip creation error:", error);
       if (error.message?.includes("401")) {
         toast({
-          title: "Sign in required",
-          description: "Please sign in to create trips.",
+          title: "Session expired",
+          description: "Please sign in again.",
           variant: "destructive",
         });
-        setLocationPath("/");
+        setLocationPath("/signin");
       } else {
         toast({
           title: "Error creating trip",
-          description: "Please try again.",
+          description: error.message || "Please try again.",
           variant: "destructive",
         });
       }

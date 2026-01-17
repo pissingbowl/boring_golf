@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { VibeProvider } from "@/lib/vibe-provider";
+import { AuthProvider } from "@/lib/auth-context";
 import { TripShell } from "@/components/trip-shell";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
@@ -74,11 +75,12 @@ function TripPage_Live() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <VibeProvider>
-          <NotificationProvider>
-            <TooltipProvider>
-              <Switch>
+      <AuthProvider>
+        <ThemeProvider>
+          <VibeProvider>
+            <NotificationProvider>
+              <TooltipProvider>
+                <Switch>
                 <Route path="/" component={Landing} />
                 <Route path="/signin" component={SignIn} />
                 <Route path="/signup" component={SignUp} />
@@ -118,13 +120,14 @@ function App() {
                 <Route path="/trips/:tripId/merch" component={TripPage_Merch} />
                 <Route path="/trips/:tripId/live" component={TripPage_Live} />
                 
-                <Route component={NotFound} />
-              </Switch>
-              <Toaster />
-            </TooltipProvider>
-          </NotificationProvider>
-        </VibeProvider>
-      </ThemeProvider>
+                  <Route component={NotFound} />
+                </Switch>
+                <Toaster />
+              </TooltipProvider>
+            </NotificationProvider>
+          </VibeProvider>
+        </ThemeProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
