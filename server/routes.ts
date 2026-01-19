@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { z } from "zod";
+import postgres from "postgres";
 import { db } from "./db";
 import { trips } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
@@ -46,6 +47,8 @@ const settlementSchema = z.object({
   completedAt: z.string().optional(),
 });
 
+const sqlClient = postgres(process.env.DATABASE_URL!, { prepare: false });
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -79,6 +82,20 @@ export async function registerRoutes(
   });
 
   // === TRIPS ===
+
+  app.get("/api/db-check", async (_req, res) => {
+    try {
+      const [row] = await sqlClient`select now() as now, current_database() as db`;
+      res.json(row);
+    } catch (error) {
+      const err = error as { message?: string; stack?: string; code?: string };
+      console.error("[api/db-check] ERROR", err);
+      console.error("[api/db-check] message:", err?.message);
+      console.error("[api/db-check] code:", err?.code);
+      console.error("[api/db-check] stack:", err?.stack);
+      res.status(500).json({ error: "DB check failed" });
+    }
+  });
   
   // Get all trips for the current user
   app.get("/api/my-trips", requireAuth, async (req, res) => {
@@ -97,9 +114,10 @@ export async function registerRoutes(
     try {
       const tripSchema = z.object({
         name: z.string().min(1, "Trip name is required"),
-        location: z.string().optional(),
+        destination: z.string().min(1, "Destination is required"),
         start_date: z.string().optional(),
-        end_date: z.string().optional(),
+        startDate: z.string().optional(),
+        nights: z.number().int().min(1).max(10),
       });
 
       const parsed = tripSchema.safeParse(req.body);
@@ -107,24 +125,24 @@ export async function registerRoutes(
         return res.status(400).json({ error: parsed.error.errors[0].message });
       }
 
-      const now = new Date();
-      const startDate = parsed.data.start_date ? new Date(parsed.data.start_date) : now;
-      const endDate = parsed.data.end_date ? new Date(parsed.data.end_date) : startDate;
+      const start_date = parsed.data.start_date ?? parsed.data.startDate ?? null;
+      if (!start_date) {
+        return res.status(400).json({ error: "Start date is required" });
+      }
 
-      const [trip] = await db
-        .insert(trips)
-        .values({
-          name: parsed.data.name,
-          location: parsed.data.location ?? "",
-          startDate,
-          endDate,
-          status: "draft",
-        })
-        .returning();
+      const [trip] = await sqlClient`
+        INSERT INTO public.trips (name, destination, start_date, nights)
+        VALUES (${parsed.data.name}, ${parsed.data.destination}, ${start_date}, ${parsed.data.nights})
+        RETURNING id, name, destination, start_date, nights, created_at
+      `;
 
       res.status(201).json(trip);
     } catch (error) {
-      console.error("Failed to create trip:", error);
+      const err = error as { message?: string; stack?: string; code?: string };
+      console.error("[api/trips] error:", err);
+      console.error("[api/trips] message:", err?.message);
+      console.error("[api/trips] code:", err?.code);
+      console.error("[api/trips] stack:", err?.stack);
       res.status(500).json({ error: "Failed to create trip" });
     }
   });
@@ -132,9 +150,18 @@ export async function registerRoutes(
   // List trips (no auth)
   app.get("/api/trips", async (_req, res) => {
     try {
-      const allTrips = await db.select().from(trips).orderBy(desc(trips.createdAt));
+      const allTrips = await sqlClient`
+        SELECT id, name, destination, start_date, nights, created_at
+        FROM public.trips
+        ORDER BY created_at DESC
+      `;
       res.json(allTrips);
     } catch (error) {
+      const err = error as { message?: string; stack?: string; code?: string };
+      console.error("[api/trips] error:", err);
+      console.error("[api/trips] message:", err?.message);
+      console.error("[api/trips] code:", err?.code);
+      console.error("[api/trips] stack:", err?.stack);
       res.status(500).json({ error: "Failed to fetch trips" });
     }
   });

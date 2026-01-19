@@ -1,11 +1,32 @@
-import 'dotenv/config';
+import "dotenv/config";
+import cors from "cors";
 import dotenv from "dotenv";
 import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 
 dotenv.config({ path: "server/.env" });
+const databaseUrl = process.env.DATABASE_URL;
+if (databaseUrl) {
+  try {
+    const parsed = new URL(databaseUrl);
+    console.log("DATABASE_URL host =", parsed.hostname);
+    console.log("DATABASE_URL port =", parsed.port);
+  } catch {
+    console.log("DATABASE_URL host =", "unparseable");
+    console.log("DATABASE_URL port =", "unparseable");
+  }
+} else {
+  console.log("DATABASE_URL host =", "missing");
+  console.log("DATABASE_URL port =", "missing");
+}
 
 const app = express();
+app.use(
+  cors({
+    origin: "http://localhost:5176",
+    credentials: true,
+  }),
+);
 const httpServer = createServer(app);
 
 declare module "http" {
@@ -25,7 +46,8 @@ app.use(
 app.use(express.urlencoded({ extended: false }));
 
 app.get("/health", (_req, res) => {
-  res.json({ ok: true });
+  const port = Number(process.env.PORT) || 5050;
+  res.json({ ok: true, port, pid: process.pid });
 });
 
 export function log(message: string, source = "express") {
@@ -92,7 +114,7 @@ app.use((req, res, next) => {
   // Other ports are firewalled. Default to 5000 if not specified.
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
-  const port = Number(process.env.PORT) || 5000;
+  const port = Number(process.env.PORT) || 5050;
   httpServer.listen(port, "127.0.0.1", () => {
     log(`serving on http://127.0.0.1:${port}`);
   });
