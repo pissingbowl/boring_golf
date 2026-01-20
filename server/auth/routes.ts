@@ -84,19 +84,16 @@ export function registerAuthRoutes(app: Express): void {
     try {
       const userId = req.user!.id;
       const email = req.user!.email || '';
-      
-      console.log('Syncing user to database:', { userId, email });
-      
+
       // Upsert user in our database
       await upsertUser({
         id: userId,
         email: email,
       });
-      
+
       // Check for pending invites matching this email and convert them
       // This will be handled by the trip service
-      
-      console.log('User synced successfully:', email);
+
       res.json({ success: true, userId });
     } catch (error) {
       console.error('Sync error:', error);

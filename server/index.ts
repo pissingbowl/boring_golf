@@ -5,25 +5,24 @@ import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 
 dotenv.config({ path: "server/.env" });
-const databaseUrl = process.env.DATABASE_URL;
-if (databaseUrl) {
-  try {
-    const parsed = new URL(databaseUrl);
-    console.log("DATABASE_URL host =", parsed.hostname);
-    console.log("DATABASE_URL port =", parsed.port);
-  } catch {
-    console.log("DATABASE_URL host =", "unparseable");
-    console.log("DATABASE_URL port =", "unparseable");
-  }
-} else {
-  console.log("DATABASE_URL host =", "missing");
-  console.log("DATABASE_URL port =", "missing");
-}
 
 const app = express();
+
+const allowedOrigins = [
+  "http://localhost:5176",
+  "http://localhost:5173",
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
 app.use(
   cors({
-    origin: "http://localhost:5176",
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
   }),
 );
@@ -115,7 +114,8 @@ app.use((req, res, next) => {
   // this serves both the API and the client.
   // It is the only port that is not firewalled.
   const port = Number(process.env.PORT) || 5050;
-  httpServer.listen(port, "127.0.0.1", () => {
-    log(`serving on http://127.0.0.1:${port}`);
+  const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+  httpServer.listen(port, host, () => {
+    log(`serving on http://${host}:${port}`);
   });
 })();

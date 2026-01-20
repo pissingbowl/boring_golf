@@ -23,9 +23,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const token = authHeader.substring(7);
     
     const { data: { user }, error } = await getSupabaseClient().auth.getUser(token);
-    
+
     if (error || !user) {
-      console.log('Auth error:', error?.message || 'No user found');
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
 

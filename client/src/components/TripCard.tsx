@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 type Trip = {
   id: string;
   name: string;
@@ -18,11 +20,16 @@ export default function TripCard({ trip }: TripCardProps) {
   return (
     <li>
       <div>
-        <strong>{trip.name}</strong>
+        <strong>
+          <Link to={`/trips/${trip.id}`}>{trip.name}</Link>
+        </strong>
       </div>
       <div>Destination: {trip.destination}</div>
       <div>Start date: {formattedStartDate}</div>
       <div>Nights: {trip.nights ?? 0}</div>
+      <div style={{ color: "#999", fontSize: "0.9em", marginTop: 8 }}>
+        Courses (coming next)
+      </div>
     </li>
   );
 }

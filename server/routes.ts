@@ -110,6 +110,16 @@ export async function registerRoutes(
   });
 
   // Create a new trip (no auth)
+  // Helper function to generate invite code
+  function generateInviteCode(): string {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Avoid confusing chars
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
   app.post("/api/trips", async (req, res) => {
     try {
       const tripSchema = z.object({
@@ -117,7 +127,7 @@ export async function registerRoutes(
         destination: z.string().min(1, "Destination is required"),
         start_date: z.string().optional(),
         startDate: z.string().optional(),
-        nights: z.number().int().min(1).max(10),
+        nights: z.number().int().min(1).max(14),
       });
 
       const parsed = tripSchema.safeParse(req.body);
@@ -130,10 +140,12 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Start date is required" });
       }
 
+      const inviteCode = generateInviteCode();
+
       const [trip] = await sqlClient`
-        INSERT INTO public.trips (name, destination, start_date, nights)
-        VALUES (${parsed.data.name}, ${parsed.data.destination}, ${start_date}, ${parsed.data.nights})
-        RETURNING id, name, destination, start_date, nights, created_at
+        INSERT INTO public.trips (name, destination, start_date, nights, invite_code)
+        VALUES (${parsed.data.name}, ${parsed.data.destination}, ${start_date}, ${parsed.data.nights}, ${inviteCode})
+        RETURNING id, name, destination, start_date, nights, invite_code, created_at
       `;
 
       res.status(201).json(trip);
@@ -169,13 +181,690 @@ export async function registerRoutes(
   // Get a single trip (no auth)
   app.get("/api/trips/:id", async (req, res) => {
     try {
-      const [trip] = await db.select().from(trips).where(eq(trips.id, req.params.id));
+      const [trip] = await sqlClient`
+        SELECT id, name, destination, start_date, nights, invite_code, created_at
+        FROM public.trips
+        WHERE id = ${req.params.id}
+      `;
       if (!trip) {
         return res.status(404).json({ error: "Trip not found" });
       }
       res.json(trip);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trip" });
+    }
+  });
+
+  // Delete a trip (no auth)
+  app.delete("/api/trips/:id", async (req, res) => {
+    try {
+      const result = await sqlClient`
+        DELETE FROM public.trips
+        WHERE id = ${req.params.id}
+        RETURNING id
+      `;
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete trip" });
+    }
+  });
+
+  // Update a trip (no auth)
+  app.put("/api/trips/:id", async (req, res) => {
+    try {
+      const tripSchema = z.object({
+        name: z.string().min(1, "Trip name is required"),
+        destination: z.string().min(1, "Destination is required"),
+        start_date: z.string().optional(),
+        startDate: z.string().optional(),
+        nights: z.number().int().min(1).max(14),
+      });
+
+      const parsed = tripSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const start_date = parsed.data.start_date ?? parsed.data.startDate ?? null;
+      if (!start_date) {
+        return res.status(400).json({ error: "Start date is required" });
+      }
+
+      const [trip] = await sqlClient`
+        UPDATE public.trips
+        SET name = ${parsed.data.name},
+            destination = ${parsed.data.destination},
+            start_date = ${start_date},
+            nights = ${parsed.data.nights}
+        WHERE id = ${req.params.id}
+        RETURNING id, name, destination, start_date, nights, created_at
+      `;
+
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+
+      res.json(trip);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update trip" });
+    }
+  });
+
+  // === ROUNDS ===
+
+  // Create rounds table if it doesn't exist
+  app.post("/api/migrate/rounds", async (req, res) => {
+    try {
+      await sqlClient`
+        CREATE TABLE IF NOT EXISTS public.rounds (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          trip_id UUID NOT NULL REFERENCES public.trips(id) ON DELETE CASCADE,
+          course_name TEXT NOT NULL,
+          date DATE NOT NULL,
+          notes TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        )
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_rounds_trip_id ON public.rounds(trip_id)
+      `;
+      res.json({ success: true, message: "Rounds table created" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create rounds table" });
+    }
+  });
+
+  // Create a round for a trip (no auth)
+  app.post("/api/trips/:tripId/rounds", async (req, res) => {
+    try {
+      const roundSchema = z.object({
+        course_name: z.string().min(1, "Course name is required"),
+        courseName: z.string().optional(),
+        date: z.string().min(1, "Date is required"),
+        notes: z.string().optional(),
+      });
+
+      const parsed = roundSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const course_name = parsed.data.course_name ?? parsed.data.courseName ?? "";
+      if (!course_name) {
+        return res.status(400).json({ error: "Course name is required" });
+      }
+
+      const [round] = await sqlClient`
+        INSERT INTO public.rounds (trip_id, course_name, date, notes)
+        VALUES (${req.params.tripId}, ${course_name}, ${parsed.data.date}, ${parsed.data.notes ?? null})
+        RETURNING id, trip_id, course_name, date, notes, created_at
+      `;
+
+      res.status(201).json(round);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create round" });
+    }
+  });
+
+  // List rounds for a trip (no auth)
+  app.get("/api/trips/:tripId/rounds", async (req, res) => {
+    try {
+      const rounds = await sqlClient`
+        SELECT id, trip_id, course_name, date, notes, created_at
+        FROM public.rounds
+        WHERE trip_id = ${req.params.tripId}
+        ORDER BY date ASC, created_at ASC
+      `;
+      res.json(rounds);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch rounds" });
+    }
+  });
+
+  // Delete a round (no auth)
+  app.delete("/api/rounds/:id", async (req, res) => {
+    try {
+      const result = await sqlClient`
+        DELETE FROM public.rounds
+        WHERE id = ${req.params.id}
+        RETURNING id
+      `;
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Round not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete round" });
+    }
+  });
+
+  // === ITINERARY BLOCKS ===
+
+  // Create itinerary_blocks table if it doesn't exist
+  app.post("/api/migrate/itinerary-blocks", async (req, res) => {
+    try {
+      await sqlClient`
+        CREATE TABLE IF NOT EXISTS public.itinerary_blocks (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          trip_id UUID NOT NULL REFERENCES public.trips(id) ON DELETE CASCADE,
+          date DATE NOT NULL,
+          start_time TEXT,
+          title TEXT NOT NULL,
+          type TEXT NOT NULL,
+          notes TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        )
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_itinerary_blocks_trip_id ON public.itinerary_blocks(trip_id)
+      `;
+      res.json({ success: true, message: "Itinerary blocks table created" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create itinerary blocks table" });
+    }
+  });
+
+  // Add round_id column to itinerary_blocks
+  app.post("/api/migrate/itinerary-blocks-round-link", async (req, res) => {
+    try {
+      await sqlClient`
+        ALTER TABLE public.itinerary_blocks
+        ADD COLUMN IF NOT EXISTS round_id UUID REFERENCES public.rounds(id) ON DELETE SET NULL
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_itinerary_blocks_round_id ON public.itinerary_blocks(round_id)
+      `;
+      res.json({ success: true, message: "Added round_id to itinerary_blocks" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add round_id column" });
+    }
+  });
+
+  // Create an itinerary block for a trip (no auth)
+  app.post("/api/trips/:tripId/itinerary", async (req, res) => {
+    try {
+      const blockSchema = z.object({
+        date: z.string().min(1, "Date is required"),
+        start_time: z.string().optional(),
+        startTime: z.string().optional(),
+        title: z.string().min(1, "Title is required"),
+        type: z.string().min(1, "Type is required"),
+        notes: z.string().optional(),
+        round_id: z.string().uuid().optional(),
+        roundId: z.string().uuid().optional(),
+      });
+
+      const parsed = blockSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const start_time = parsed.data.start_time ?? parsed.data.startTime ?? null;
+      const round_id = parsed.data.round_id ?? parsed.data.roundId ?? null;
+
+      const [block] = await sqlClient`
+        INSERT INTO public.itinerary_blocks (trip_id, date, start_time, title, type, notes, round_id)
+        VALUES (${req.params.tripId}, ${parsed.data.date}, ${start_time}, ${parsed.data.title}, ${parsed.data.type}, ${parsed.data.notes ?? null}, ${round_id})
+        RETURNING id, trip_id, date, start_time, title, type, notes, round_id, created_at
+      `;
+
+      res.status(201).json(block);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create itinerary block" });
+    }
+  });
+
+  // List itinerary blocks for a trip (no auth)
+  app.get("/api/trips/:tripId/itinerary", async (req, res) => {
+    try {
+      const blocks = await sqlClient`
+        SELECT id, trip_id, date, start_time, title, type, notes, round_id, created_at
+        FROM public.itinerary_blocks
+        WHERE trip_id = ${req.params.tripId}
+        ORDER BY date ASC, start_time ASC NULLS FIRST, created_at ASC
+      `;
+      res.json(blocks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch itinerary blocks" });
+    }
+  });
+
+  // Delete an itinerary block (no auth)
+  app.delete("/api/itinerary/:id", async (req, res) => {
+    try {
+      const result = await sqlClient`
+        DELETE FROM public.itinerary_blocks
+        WHERE id = ${req.params.id}
+        RETURNING id
+      `;
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Itinerary block not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete itinerary block" });
+    }
+  });
+
+  // Update an itinerary block (no auth)
+  app.patch("/api/itinerary/:id", async (req, res) => {
+    try {
+      const updateSchema = z.object({
+        round_id: z.string().uuid().nullable().optional(),
+        roundId: z.string().uuid().nullable().optional(),
+      });
+
+      const parsed = updateSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const round_id = parsed.data.round_id !== undefined
+        ? parsed.data.round_id
+        : parsed.data.roundId !== undefined
+          ? parsed.data.roundId
+          : undefined;
+
+      if (round_id === undefined) {
+        return res.status(400).json({ error: "No fields to update" });
+      }
+
+      const [block] = await sqlClient`
+        UPDATE public.itinerary_blocks
+        SET round_id = ${round_id}
+        WHERE id = ${req.params.id}
+        RETURNING id, trip_id, date, start_time, title, type, notes, round_id, created_at
+      `;
+
+      if (!block) {
+        return res.status(404).json({ error: "Itinerary block not found" });
+      }
+
+      res.json(block);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update itinerary block" });
+    }
+  });
+
+  // === TRIP MEMBERS (NO AUTH) ===
+
+  // Add invite_code to trips table
+  app.post("/api/migrate/trips-invite-code", async (req, res) => {
+    try {
+      await sqlClient`
+        ALTER TABLE public.trips
+        ADD COLUMN IF NOT EXISTS invite_code TEXT UNIQUE
+      `;
+      res.json({ success: true, message: "Added invite_code to trips table" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to add invite_code column" });
+    }
+  });
+
+  // Create trip_members table
+  app.post("/api/migrate/trip-members", async (req, res) => {
+    try {
+      await sqlClient`
+        CREATE TABLE IF NOT EXISTS public.trip_members (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          trip_id UUID NOT NULL REFERENCES public.trips(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+          UNIQUE(trip_id, name)
+        )
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_trip_members_trip_id ON public.trip_members(trip_id)
+      `;
+      res.json({ success: true, message: "Trip members table created" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create trip members table" });
+    }
+  });
+
+  // List members for a trip (no auth)
+  app.get("/api/trips/:tripId/members", async (req, res) => {
+    try {
+      const members = await sqlClient`
+        SELECT id, trip_id, name, created_at
+        FROM public.trip_members
+        WHERE trip_id = ${req.params.tripId}
+        ORDER BY created_at ASC
+      `;
+      res.json(members);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch trip members" });
+    }
+  });
+
+  // Add a member to a trip (no auth)
+  app.post("/api/trips/:tripId/members", async (req, res) => {
+    try {
+      const memberSchema = z.object({
+        name: z.string().min(1, "Name is required"),
+      });
+
+      const parsed = memberSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const [member] = await sqlClient`
+        INSERT INTO public.trip_members (trip_id, name)
+        VALUES (${req.params.tripId}, ${parsed.data.name})
+        RETURNING id, trip_id, name, created_at
+      `;
+
+      res.status(201).json(member);
+    } catch (error: any) {
+      if (error.code === '23505') {
+        return res.status(400).json({ error: "Member already exists in this trip" });
+      }
+      res.status(500).json({ error: "Failed to add trip member" });
+    }
+  });
+
+  // Delete a trip member (no auth)
+  app.delete("/api/trip-members/:id", async (req, res) => {
+    try {
+      const result = await sqlClient`
+        DELETE FROM public.trip_members
+        WHERE id = ${req.params.id}
+        RETURNING id
+      `;
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Trip member not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete trip member" });
+    }
+  });
+
+  // Join trip with invite code (no auth)
+  app.post("/api/join", async (req, res) => {
+    try {
+      const joinSchema = z.object({
+        invite_code: z.string().min(1, "Invite code is required"),
+        name: z.string().min(1, "Name is required"),
+      });
+
+      const parsed = joinSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      // Find trip by invite code
+      const [trip] = await sqlClient`
+        SELECT id, name, invite_code
+        FROM public.trips
+        WHERE invite_code = ${parsed.data.invite_code}
+      `;
+
+      if (!trip) {
+        return res.status(404).json({ error: "Invalid invite code" });
+      }
+
+      // Create member
+      const [member] = await sqlClient`
+        INSERT INTO public.trip_members (trip_id, name)
+        VALUES (${trip.id}, ${parsed.data.name})
+        RETURNING id, trip_id, name, created_at
+      `;
+
+      res.status(201).json({ trip_id: trip.id, member });
+    } catch (error: any) {
+      if (error.code === '23505') {
+        return res.status(400).json({ error: "You are already a member of this trip" });
+      }
+      res.status(500).json({ error: "Failed to join trip" });
+    }
+  });
+
+  // === EXPENSES ===
+
+  // Create expenses and splits tables
+  app.post("/api/migrate/expenses", async (req, res) => {
+    try {
+      await sqlClient`
+        CREATE TABLE IF NOT EXISTS public.expenses (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          trip_id UUID NOT NULL REFERENCES public.trips(id) ON DELETE CASCADE,
+          paid_by TEXT NOT NULL,
+          amount NUMERIC NOT NULL,
+          description TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'misc',
+          expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        )
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_expenses_trip_id ON public.expenses(trip_id)
+      `;
+      await sqlClient`
+        CREATE TABLE IF NOT EXISTS public.expense_splits (
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          expense_id UUID NOT NULL REFERENCES public.expenses(id) ON DELETE CASCADE,
+          member TEXT NOT NULL,
+          amount_owed NUMERIC NOT NULL,
+          is_paid BOOLEAN NOT NULL DEFAULT false,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        )
+      `;
+      await sqlClient`
+        CREATE INDEX IF NOT EXISTS idx_expense_splits_expense_id ON public.expense_splits(expense_id)
+      `;
+      res.json({ success: true, message: "Expenses tables created" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create expenses tables" });
+    }
+  });
+
+  // Create an expense with splits (no auth)
+  app.post("/api/trips/:tripId/expenses", async (req, res) => {
+    try {
+      const expenseSchema = z.object({
+        paid_by: z.string().min(1, "Paid by is required"),
+        paidBy: z.string().optional(),
+        amount: z.number().positive("Amount must be positive"),
+        description: z.string().min(1, "Description is required"),
+        category: z.string().default("misc"),
+        expense_date: z.string().optional(),
+        expenseDate: z.string().optional(),
+        split_method: z.literal("equal").default("equal"),
+        splitMethod: z.literal("equal").optional(),
+        members: z.array(z.string().min(1)).min(1, "At least one member required"),
+      });
+
+      const parsed = expenseSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors[0].message });
+      }
+
+      const paid_by = parsed.data.paid_by ?? parsed.data.paidBy ?? "";
+      const expense_date = parsed.data.expense_date ?? parsed.data.expenseDate ?? new Date().toISOString().split('T')[0];
+
+      // Insert expense
+      const [expense] = await sqlClient`
+        INSERT INTO public.expenses (trip_id, paid_by, amount, description, category, expense_date)
+        VALUES (${req.params.tripId}, ${paid_by}, ${parsed.data.amount}, ${parsed.data.description}, ${parsed.data.category}, ${expense_date})
+        RETURNING id, trip_id, paid_by, amount, description, category, expense_date, created_at
+      `;
+
+      // Compute equal splits
+      const totalMembers = parsed.data.members.length;
+      const splitAmount = Math.floor((parsed.data.amount * 100) / totalMembers) / 100;
+      const remainder = Math.round((parsed.data.amount - splitAmount * totalMembers) * 100) / 100;
+
+      // Insert splits
+      const splits = await Promise.all(
+        parsed.data.members.map(async (member, index) => {
+          const amountOwed = index === 0 ? splitAmount + remainder : splitAmount;
+          const [split] = await sqlClient`
+            INSERT INTO public.expense_splits (expense_id, member, amount_owed)
+            VALUES (${expense.id}, ${member}, ${amountOwed})
+            RETURNING id, expense_id, member, amount_owed, is_paid, created_at
+          `;
+          return split;
+        })
+      );
+
+      res.status(201).json({ expense, splits });
+    } catch (error) {
+      console.error("Failed to create expense:", error);
+      res.status(500).json({ error: "Failed to create expense" });
+    }
+  });
+
+  // List expenses for a trip with splits (no auth)
+  app.get("/api/trips/:tripId/expenses", async (req, res) => {
+    try {
+      const expenses = await sqlClient`
+        SELECT id, trip_id, paid_by, amount, description, category, expense_date, created_at
+        FROM public.expenses
+        WHERE trip_id = ${req.params.tripId}
+        ORDER BY expense_date DESC, created_at DESC
+      `;
+
+      const expensesWithSplits = await Promise.all(
+        expenses.map(async (expense) => {
+          const splits = await sqlClient`
+            SELECT id, expense_id, member, amount_owed, is_paid, created_at
+            FROM public.expense_splits
+            WHERE expense_id = ${expense.id}
+            ORDER BY created_at ASC
+          `;
+          return { ...expense, splits };
+        })
+      );
+
+      res.json(expensesWithSplits);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch expenses" });
+    }
+  });
+
+  // Delete an expense (cascades to splits) (no auth)
+  app.delete("/api/expenses/:id", async (req, res) => {
+    try {
+      const result = await sqlClient`
+        DELETE FROM public.expenses
+        WHERE id = ${req.params.id}
+        RETURNING id
+      `;
+      if (result.length === 0) {
+        return res.status(404).json({ error: "Expense not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete expense" });
+    }
+  });
+
+  // Get balances and suggested settlements for a trip (no auth)
+  app.get("/api/trips/:tripId/balances", async (req, res) => {
+    try {
+      // Get all expenses for the trip
+      const expenses = await sqlClient`
+        SELECT id, paid_by, amount
+        FROM public.expenses
+        WHERE trip_id = ${req.params.tripId}
+      `;
+
+      // Get all splits for these expenses
+      const splits = await sqlClient`
+        SELECT s.member, s.amount_owed
+        FROM public.expense_splits s
+        JOIN public.expenses e ON s.expense_id = e.id
+        WHERE e.trip_id = ${req.params.tripId}
+      `;
+
+      // Calculate paid amounts per member (in cents)
+      const paidByMember: Record<string, number> = {};
+      for (const expense of expenses) {
+        const amountCents = Math.round(parseFloat(expense.amount.toString()) * 100);
+        paidByMember[expense.paid_by] = (paidByMember[expense.paid_by] || 0) + amountCents;
+      }
+
+      // Calculate owed amounts per member (in cents)
+      const owedByMember: Record<string, number> = {};
+      for (const split of splits) {
+        const amountCents = Math.round(parseFloat(split.amount_owed.toString()) * 100);
+        owedByMember[split.member] = (owedByMember[split.member] || 0) + amountCents;
+      }
+
+      // Get all unique members
+      const allMembers = new Set([
+        ...Object.keys(paidByMember),
+        ...Object.keys(owedByMember)
+      ]);
+
+      // Calculate net balances (in cents)
+      const members = Array.from(allMembers).map(member => {
+        const paidCents = paidByMember[member] || 0;
+        const owedCents = owedByMember[member] || 0;
+        const netCents = paidCents - owedCents;
+        return {
+          member,
+          paid: paidCents / 100,
+          owed: owedCents / 100,
+          net: netCents / 100,
+          netCents // Keep for settlement calculation
+        };
+      });
+
+      // Calculate suggested transfers
+      const creditors = members
+        .filter(m => m.netCents > 0)
+        .sort((a, b) => b.netCents - a.netCents)
+        .map(m => ({ member: m.member, netCents: m.netCents }));
+
+      const debtors = members
+        .filter(m => m.netCents < 0)
+        .sort((a, b) => a.netCents - b.netCents)
+        .map(m => ({ member: m.member, netCents: -m.netCents }));
+
+      const transfers: { from: string; to: string; amount: number }[] = [];
+
+      let creditorIdx = 0;
+      let debtorIdx = 0;
+
+      while (creditorIdx < creditors.length && debtorIdx < debtors.length) {
+        const creditor = creditors[creditorIdx];
+        const debtor = debtors[debtorIdx];
+
+        const payCents = Math.min(creditor.netCents, debtor.netCents);
+
+        if (payCents > 0) {
+          transfers.push({
+            from: debtor.member,
+            to: creditor.member,
+            amount: Math.round(payCents) / 100
+          });
+        }
+
+        creditor.netCents -= payCents;
+        debtor.netCents -= payCents;
+
+        if (creditor.netCents <= 0) creditorIdx++;
+        if (debtor.netCents <= 0) debtorIdx++;
+      }
+
+      res.json({
+        members: members.map(m => ({
+          member: m.member,
+          paid: m.paid,
+          owed: m.owed,
+          net: m.net
+        })),
+        transfers
+      });
+    } catch (error) {
+      console.error("Failed to calculate balances:", error);
+      res.status(500).json({ error: "Failed to calculate balances" });
     }
   });
 
@@ -245,16 +934,8 @@ export async function registerRoutes(
     }
   });
 
-  // === MEMBERS ===
-  
-  app.get("/api/trips/:tripId/members", requireAuth, async (req, res) => {
-    try {
-      const members = tripMembers.filter(m => m.tripId === req.params.tripId);
-      res.json(members);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch members" });
-    }
-  });
+  // === MEMBERS (OLD - REMOVED) ===
+  // Old authenticated members endpoint removed - now using no-auth trip_members table above
 
   // Invite a new member
   const inviteMemberSchema = z.object({

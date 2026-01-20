@@ -26,16 +26,12 @@ import { getItineraryByTripId } from '../mocks/itinerary';
  * Get all trips for a user (from real database)
  */
 export async function getUserTrips(userId: string): Promise<DomainTrip[]> {
-  console.log('[trips.ts] getUserTrips called for userId:', userId);
-  
   // Get all trip memberships for this user
   const memberships = await db
     .select()
     .from(tripMembers)
     .where(eq(tripMembers.userId, userId));
-  
-  console.log('[trips.ts] Found memberships:', memberships.length);
-  
+
   if (memberships.length === 0) {
     return [];
   }
