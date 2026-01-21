@@ -5,6 +5,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
 import fs from "fs";
 import path from "path";
+import { BUILD_SHA } from "./version";
 
 dotenv.config({ path: "server/.env" });
 
@@ -48,7 +49,7 @@ app.use(express.urlencoded({ extended: false }));
 
 app.get("/health", (_req, res) => {
   const port = Number(process.env.PORT) || 5050;
-  res.json({ ok: true, port, pid: process.pid });
+  res.json({ ok: true, port, pid: process.pid, build: BUILD_SHA });
 });
 
 app.get("/__debug", (_req, res) => {
@@ -56,6 +57,7 @@ app.get("/__debug", (_req, res) => {
   const assetsPath = path.resolve(distPath, "assets");
   try {
     res.json({
+      build: BUILD_SHA,
       cwd: process.cwd(),
       distPath,
       distExists: fs.existsSync(distPath),

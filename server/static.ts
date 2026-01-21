@@ -1,28 +1,26 @@
 import express, { type Express } from "express";
 import fs from "fs";
 import path from "path";
+import { BUILD_SHA } from "./version";
 
 export function serveStatic(app: Express) {
   // In production build, the bundled file is at dist/index.cjs
   // and static files are at dist/public
-  // process.cwd() gives us the project root, so we resolve from there
-  const distPath = path.resolve(process.cwd(), "dist", "public");
+  // When bundled to CJS, __dirname points to dist/, so resolve public/ from there
+  const distPath = path.resolve(__dirname, "public");
 
-  console.log("[static] webDir:", distPath);
-  console.log("[static] webDir exists:", fs.existsSync(distPath));
+  console.log("[static]", {
+    BUILD_SHA,
+    cwd: process.cwd(),
+    __dirname,
+    webDir: distPath,
+    exists: fs.existsSync(distPath)
+  });
 
   if (!fs.existsSync(distPath)) {
     throw new Error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`,
     );
-  }
-
-  try {
-    const files = fs.readdirSync(distPath);
-    console.log("[static] webDir contents:", files);
-    console.log("[static] index.html exists:", files.includes("index.html"));
-  } catch (err) {
-    console.error("[static] error reading webDir:", err);
   }
 
   app.use(express.static(distPath));
