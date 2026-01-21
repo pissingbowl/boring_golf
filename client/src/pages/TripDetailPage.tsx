@@ -390,10 +390,6 @@ export default function TripDetailPage() {
     }
   }, [searchParams, setSearchParams]);
 
-  const formattedStartDate = trip?.start_date
-    ? new Date(trip.start_date).toLocaleDateString()
-    : "N/A";
-
   const getDateRange = (startDate: string | null, nights: number | null): string => {
     if (!startDate || !nights) return "N/A";
 
