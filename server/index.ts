@@ -3,6 +3,8 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
+import fs from "fs";
+import path from "path";
 
 dotenv.config({ path: "server/.env" });
 
@@ -47,6 +49,24 @@ app.use(express.urlencoded({ extended: false }));
 app.get("/health", (_req, res) => {
   const port = Number(process.env.PORT) || 5050;
   res.json({ ok: true, port, pid: process.pid });
+});
+
+app.get("/__debug", (_req, res) => {
+  const distPath = path.resolve(process.cwd(), "dist", "public");
+  const assetsPath = path.resolve(distPath, "assets");
+  try {
+    res.json({
+      cwd: process.cwd(),
+      distPath,
+      distExists: fs.existsSync(distPath),
+      indexHtmlExists: fs.existsSync(path.resolve(distPath, "index.html")),
+      distContents: fs.existsSync(distPath) ? fs.readdirSync(distPath) : [],
+      assetsExists: fs.existsSync(assetsPath),
+      assetsContents: fs.existsSync(assetsPath) ? fs.readdirSync(assetsPath) : [],
+    });
+  } catch (err) {
+    res.status(500).json({ error: String(err) });
+  }
 });
 
 export function log(message: string, source = "express") {
