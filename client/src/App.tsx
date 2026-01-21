@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
-import HomePage from "./pages/HomePage";
+import LandingPage from "./pages/LandingPage";
 import CreateTripPage from "./pages/CreateTripPage";
 import MyTripsPage from "./pages/MyTripsPage";
 import TripDetailPage from "./pages/TripDetailPage";
@@ -11,7 +11,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<LandingPage />} />
         <Route path="/my-trips" element={<MyTripsPage />} />
         <Route path="/create-trip" element={<CreateTripPage />} />
         <Route path="/join" element={<JoinTripPage />} />
