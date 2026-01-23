@@ -1,18 +1,8 @@
-import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
-import { VibeProvider } from './lib/vibe-provider'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-const queryClient = new QueryClient()
-
+// MINIMAL TEST - no providers, no app, just raw React
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <VibeProvider>
-        <App />
-      </VibeProvider>
-    </QueryClientProvider>
-  </StrictMode>,
+  <div style={{ background: 'red', color: 'white', padding: '50px', fontSize: '32px' }}>
+    MINIMAL TEST - If you see this, React works
+  </div>
 )
