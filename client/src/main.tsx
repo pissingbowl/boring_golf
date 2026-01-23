@@ -1,8 +1,15 @@
 import { createRoot } from 'react-dom/client'
+import App from './App'
 
-// MINIMAL TEST - no providers, no app, just raw React
-createRoot(document.getElementById('root')!).render(
-  <div style={{ background: 'red', color: 'white', padding: '50px', fontSize: '32px' }}>
-    MINIMAL TEST - If you see this, React works
-  </div>
-)
+// BOOT MARKER
+console.log("BOOT: main.tsx reached");
+(window as any).__BOOT = { at: new Date().toISOString() };
+
+const el = document.getElementById("root");
+console.log("ROOT EL", el);
+
+if (!el) {
+  document.body.innerHTML = "<pre style='padding:40px;font-size:24px;color:red'>NO ROOT ELEMENT FOUND</pre>";
+} else {
+  createRoot(el).render(<App />);
+}
