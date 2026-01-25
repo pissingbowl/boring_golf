@@ -47,6 +47,14 @@ app.use(
 
 app.use(express.urlencoded({ extended: false }));
 
+// NO-CACHE for everything
+app.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  next();
+});
+
 app.get("/health", (_req, res) => {
   const port = Number(process.env.PORT) || 5050;
   res.json({ ok: true, port, pid: process.pid, build: BUILD_SHA });
@@ -69,6 +77,27 @@ app.get("/__debug", (_req, res) => {
   } catch (err) {
     res.status(500).json({ error: String(err) });
   }
+});
+
+// HARD ROOT ROUTE - bypasses React/static entirely
+app.get("/", (_req, res) => {
+  res.status(200).send(`
+    <!doctype html>
+    <html><head><meta charset="utf-8"/><title>BG SERVER TEST</title></head>
+    <body style="font:16px system-ui;padding:24px">
+      <h1>SERVER HTML RENDERED</h1>
+      <p>If you see this, routing + Railway + static is NOT the issue.</p>
+      <p>Build: ${BUILD_SHA}</p>
+      <p>Time: ${new Date().toISOString()}</p>
+      <p><a href="/__debug">/__debug</a></p>
+    </body></html>
+  `);
+});
+
+// Dump the real built index.html
+app.get("/__index", (_req, res) => {
+  const p = path.resolve(__dirname, "public", "index.html");
+  res.type("text/plain").send(fs.existsSync(p) ? fs.readFileSync(p, "utf8") : `MISSING: ${p}`);
 });
 
 export function log(message: string, source = "express") {
