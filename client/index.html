@@ -7,6 +7,22 @@
     <title>client</title>
   </head>
   <body>
+<script>
+  (function () {
+    var el = document.createElement('div');
+    el.textContent = 'INLINE HTML SCRIPT RAN';
+    el.style.position = 'fixed';
+    el.style.top = '12px';
+    el.style.left = '12px';
+    el.style.zIndex = '999999';
+    el.style.padding = '10px 12px';
+    el.style.background = '#ff00ff';
+    el.style.color = '#000';
+    el.style.font = '16px system-ui';
+    el.style.border = '2px solid #000';
+    document.body.appendChild(el);
+  })();
+</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
