@@ -31,6 +31,7 @@ window.addEventListener("unhandledrejection", (e) => {
     const { createRoot } = await import("react-dom/client");
     const { BrowserRouter } = await import("react-router-dom");
     const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+    const { VibeProvider } = await import("./lib/vibe-provider");
     const { default: App } = await import("./App");
     await import("./index.css");
 
@@ -52,9 +53,11 @@ window.addEventListener("unhandledrejection", (e) => {
     createRoot(rootEl).render(
       <StrictMode>
         <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <VibeProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </VibeProvider>
         </QueryClientProvider>
       </StrictMode>
     );
