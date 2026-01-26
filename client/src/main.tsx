@@ -1,4 +1,4 @@
-// client/src/main.tsx  (put this at the very top of the file)
+// Boot banner - runs before anything else
 (() => {
   const el = document.createElement("div");
   el.id = "__boot";
@@ -23,25 +23,28 @@
   (window as any).__bootShow = show;
 })();
 
-try {
-  const React = await import("react");
-  const { createRoot } = await import("react-dom/client");
+// Use async IIFE to avoid top-level await
+(async () => {
+  try {
+    const React = await import("react");
+    const { createRoot } = await import("react-dom/client");
 
-  const el = document.getElementById("root");
+    const el = document.getElementById("root");
 
-  if (!el) {
-    document.body.innerHTML =
-      "<h1 style='color:red'>ROOT NOT FOUND</h1>";
-  } else {
-    el.innerHTML = "<h1 style='color:green'>REACT MOUNT START</h1>";
+    if (!el) {
+      document.body.innerHTML =
+        "<h1 style='color:red'>ROOT NOT FOUND</h1>";
+    } else {
+      el.innerHTML = "<h1 style='color:green'>REACT MOUNT START</h1>";
 
-    createRoot(el).render(
-      <div style={{ padding: 40, fontSize: 24 }}>
-        REACT RENDERED SUCCESSFULLY
-      </div>
-    );
+      createRoot(el).render(
+        <div style={{ padding: 40, fontSize: 24 }}>
+          REACT RENDERED SUCCESSFULLY
+        </div>
+      );
+    }
+  } catch (e) {
+    (window as any).__bootShow?.("BOOT CRASH", e);
+    throw e;
   }
-} catch (e) {
-  (window as any).__bootShow?.("BOOT CRASH", e);
-  throw e;
-}
+})();
