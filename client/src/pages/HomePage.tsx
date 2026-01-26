@@ -11,7 +11,9 @@ export default function HomePage() {
       alignItems: "center",
       justifyContent: "center",
       padding: "20px",
-      gap: "24px"
+      gap: "24px",
+      backgroundColor: "#ffffff",
+      color: "#000000"
     }}>
       <h1 style={{ fontSize: "48px", margin: 0 }}>Boring Golf</h1>
 
