@@ -79,10 +79,37 @@ app.get("/__debug", (_req, res) => {
   }
 });
 
-// Dump the real built index.html
-app.get("/__index", (_req, res) => {
+// Helper: get index.html with BOOT INLINE marker injected
+function getBootMarkedHtml(): string | null {
   const p = path.resolve(__dirname, "public", "index.html");
-  res.type("text/plain").send(fs.existsSync(p) ? fs.readFileSync(p, "utf8") : `MISSING: ${p}`);
+  if (!fs.existsSync(p)) return null;
+  const html = fs.readFileSync(p, "utf8");
+  const bootScript = `<script>document.body.insertAdjacentHTML('afterbegin','<div id="boot-inline" style="position:fixed;top:0;left:0;right:0;background:yellow;color:#000;padding:8px;font:14px system-ui;z-index:999999">BOOT INLINE</div>');</script>`;
+  return html.replace("<body>", `<body>${bootScript}`);
+}
+
+// Dump the real built index.html with BOOT marker
+app.get("/__index", (_req, res) => {
+  const html = getBootMarkedHtml();
+  if (!html) {
+    res.status(404).send(`MISSING: ${path.resolve(__dirname, "public", "index.html")}`);
+    return;
+  }
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
+});
+
+// TEMPORARY: Serve "/" with BOOT INLINE to prove HTML is being delivered
+app.get("/", (_req, res) => {
+  const html = getBootMarkedHtml();
+  if (!html) {
+    res.status(500).send("index.html not found");
+    return;
+  }
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  res.send(html);
 });
 
 export function log(message: string, source = "express") {

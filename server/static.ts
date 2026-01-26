@@ -25,11 +25,17 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath));
 
-  // SPA fallback: serve index.html for all non-API routes
+  // SPA fallback: serve index.html for non-file, non-API routes
   app.use((req, res, next) => {
     // Don't serve index.html for API routes
     if (req.path.startsWith("/api")) {
       return next();
+    }
+    // Don't serve index.html for paths that look like files (have a dot in the last segment)
+    const lastSegment = req.path.split("/").pop() || "";
+    if (lastSegment.includes(".")) {
+      // This is a file request that express.static didn't find - return 404
+      return res.status(404).send(`File not found: ${req.path}`);
     }
     res.sendFile(path.resolve(distPath, "index.html"));
   });
