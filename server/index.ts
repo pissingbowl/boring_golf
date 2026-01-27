@@ -120,33 +120,43 @@ app.use((req, res, next) => {
   const { registerRoutes } = await import("./routes");
   await registerRoutes(httpServer, app);
 
+  // Debug endpoint BEFORE serveStatic so it doesn't get caught by SPA fallback
+  app.get("/__debug_index", async (_req, res) => {
+    try {
+      const distPath = path.resolve(process.cwd(), "dist", "public");
+      const indexPath = path.resolve(distPath, "index.html");
+
+      const exists = fs.existsSync(indexPath);
+      if (!exists) return res.status(404).json({ indexExists: false, indexPath });
+
+      const html = fs.readFileSync(indexPath, "utf8");
+
+      const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+      const head = headMatch ? headMatch[1] : "";
+
+      const scriptTags = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*><\/script>/gi)).map(m => m[1]);
+      const linkTags = Array.from(html.matchAll(/<link[^>]*href="([^"]+)"[^>]*>/gi)).map(m => m[1]);
+
+      res.json({
+        cwd: process.cwd(),
+        distPath,
+        indexPath,
+        indexExists: true,
+        scriptTags,
+        linkTags,
+        headSnippet: head.slice(0, 800)
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: e?.message || String(e) });
+    }
+  });
+
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
   if (process.env.NODE_ENV === "production") {
     const { serveStatic } = await import("./static");
     serveStatic(app);
-
-    // Debug endpoint to dump served index.html contents
-    app.get("/__debug_index", (_req, res) => {
-      const distPath = path.resolve(__dirname, "public");
-      const indexPath = path.resolve(distPath, "index.html");
-      let html = "";
-      try {
-        html = fs.readFileSync(indexPath, "utf-8");
-      } catch (e: any) {
-        return res.status(500).json({ error: "cannot read index.html", indexPath, distPath, message: e?.message });
-      }
-      const scriptTags = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)).map(m => m[1]);
-      const linkTags = Array.from(html.matchAll(/<link[^>]*href="([^"]+)"[^>]*>/g)).map(m => m[1]);
-      res.json({
-        indexPath,
-        distPath,
-        headSnippet: html.slice(0, 2000),
-        scriptTags,
-        linkTags,
-      });
-    });
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
