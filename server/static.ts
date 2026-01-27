@@ -46,6 +46,9 @@ export function serveStatic(app: Express) {
     });
   });
 
+  // Explicit /assets route FIRST to ensure Vite build output is served
+  app.use("/assets", express.static(assetsDir));
+
   app.use(express.static(distPath));
 
   // SPA fallback: serve index.html for non-file, non-API routes
