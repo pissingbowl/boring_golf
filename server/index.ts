@@ -126,6 +126,27 @@ app.use((req, res, next) => {
   if (process.env.NODE_ENV === "production") {
     const { serveStatic } = await import("./static");
     serveStatic(app);
+
+    // Debug endpoint to dump served index.html contents
+    app.get("/__debug_index", (_req, res) => {
+      const distPath = path.resolve(__dirname, "public");
+      const indexPath = path.resolve(distPath, "index.html");
+      let html = "";
+      try {
+        html = fs.readFileSync(indexPath, "utf-8");
+      } catch (e: any) {
+        return res.status(500).json({ error: "cannot read index.html", indexPath, distPath, message: e?.message });
+      }
+      const scriptTags = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*>/g)).map(m => m[1]);
+      const linkTags = Array.from(html.matchAll(/<link[^>]*href="([^"]+)"[^>]*>/g)).map(m => m[1]);
+      res.json({
+        indexPath,
+        distPath,
+        headSnippet: html.slice(0, 2000),
+        scriptTags,
+        linkTags,
+      });
+    });
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
