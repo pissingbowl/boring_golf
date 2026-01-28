@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { VibeProvider } from "@/lib/vibe-provider";
+import { initGlobalDebug } from "@/lib/debug";
 import "./index.css";
 
 // Pages
@@ -18,6 +19,7 @@ import EditTripPage from "@/pages/EditTripPage";
 import MyTripsPage from "@/pages/MyTripsPage";
 import TripDetailPage from "@/pages/TripDetailPage";
 import JoinTripPage from "@/pages/JoinTripPage";
+import DebugPage from "@/pages/DebugPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,6 +29,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Initialize global debug object (dev-only)
+initGlobalDebug(queryClient);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -43,6 +48,8 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/trip/:id" element={<TripDetailPage />} />
             <Route path="/join" element={<JoinTripPage />} />
             <Route path="/join/:code" element={<JoinTripPage />} />
+            {/* Dev-only debug route */}
+            {import.meta.env.DEV && <Route path="/__debug" element={<DebugPage />} />}
           </Routes>
         </VibeProvider>
       </BrowserRouter>
