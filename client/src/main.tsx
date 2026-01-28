@@ -1,3 +1,8 @@
+// Boot markers
+console.log("[BG] boot: main.tsx loaded", { ts: Date.now() });
+window.addEventListener("error", (e) => console.error("[BG] window.error", e.error || e.message));
+window.addEventListener("unhandledrejection", (e) => console.error("[BG] unhandledrejection", e.reason));
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -44,3 +49,5 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>
 );
+
+setTimeout(() => console.log("[BG] boot: react rendered"), 0);

@@ -11,26 +11,39 @@ const distPublic = path.resolve(__dirname, "public");
 const assetsDir = path.join(distPublic, "assets");
 const indexHtml = path.join(distPublic, "index.html");
 
-// Quick sanity endpoint
+// Diagnostic endpoint
 app.get("/__diag", (_req, res) => {
   const safeList = (p: string) => {
     try {
-      return fs.readdirSync(p);
+      return fs.readdirSync(p).filter(f => f.endsWith(".js") || f.endsWith(".css"));
     } catch {
       return null;
     }
   };
 
+  let indexScript: string | null = null;
+  let indexCss: string | null = null;
+  try {
+    const html = fs.readFileSync(indexHtml, "utf8");
+    const scriptMatch = html.match(/src="\/assets\/([^"]+\.js)"/);
+    const cssMatch = html.match(/href="\/assets\/([^"]+\.css)"/);
+    if (scriptMatch) indexScript = scriptMatch[1];
+    if (cssMatch) indexCss = cssMatch[1];
+  } catch {}
+
   res.json({
+    nodeEnv: process.env.NODE_ENV,
     cwd: process.cwd(),
     __dirname,
-    distPublic,
+    distPath: distPublic,
+    indexPath: indexHtml,
     distExists: fs.existsSync(distPublic),
-    indexHtml,
     indexExists: fs.existsSync(indexHtml),
-    assetsDir,
+    assetsDirPath: assetsDir,
     assetsExists: fs.existsSync(assetsDir),
     assetsContents: safeList(assetsDir),
+    indexScript,
+    indexCss,
   });
 });
 
