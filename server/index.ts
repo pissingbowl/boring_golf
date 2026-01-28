@@ -3,8 +3,6 @@ import cors from "cors";
 import dotenv from "dotenv";
 import express, { type Request, Response, NextFunction } from "express";
 import { createServer } from "http";
-import fs from "fs";
-import path from "path";
 import { BUILD_SHA } from "./version";
 
 dotenv.config({ path: "server/.env" });
@@ -60,25 +58,6 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true, port, pid: process.pid, build: BUILD_SHA });
 });
 
-app.get("/__debug", (_req, res) => {
-  const distPath = path.resolve(process.cwd(), "dist", "public");
-  const assetsPath = path.resolve(distPath, "assets");
-  try {
-    res.json({
-      build: BUILD_SHA,
-      cwd: process.cwd(),
-      distPath,
-      distExists: fs.existsSync(distPath),
-      indexHtmlExists: fs.existsSync(path.resolve(distPath, "index.html")),
-      distContents: fs.existsSync(distPath) ? fs.readdirSync(distPath) : [],
-      assetsExists: fs.existsSync(assetsPath),
-      assetsContents: fs.existsSync(assetsPath) ? fs.readdirSync(assetsPath) : [],
-    });
-  } catch (err) {
-    res.status(500).json({ error: String(err) });
-  }
-});
-
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
     hour: "numeric",
@@ -119,37 +98,6 @@ app.use((req, res, next) => {
 (async () => {
   const { registerRoutes } = await import("./routes");
   await registerRoutes(httpServer, app);
-
-  // Debug endpoint BEFORE serveStatic so it doesn't get caught by SPA fallback
-  app.get("/__debug_index", async (_req, res) => {
-    try {
-      const distPath = path.resolve(process.cwd(), "dist", "public");
-      const indexPath = path.resolve(distPath, "index.html");
-
-      const exists = fs.existsSync(indexPath);
-      if (!exists) return res.status(404).json({ indexExists: false, indexPath });
-
-      const html = fs.readFileSync(indexPath, "utf8");
-
-      const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
-      const head = headMatch ? headMatch[1] : "";
-
-      const scriptTags = Array.from(html.matchAll(/<script[^>]*src="([^"]+)"[^>]*><\/script>/gi)).map(m => m[1]);
-      const linkTags = Array.from(html.matchAll(/<link[^>]*href="([^"]+)"[^>]*>/gi)).map(m => m[1]);
-
-      res.json({
-        cwd: process.cwd(),
-        distPath,
-        indexPath,
-        indexExists: true,
-        scriptTags,
-        linkTags,
-        headSnippet: head.slice(0, 800)
-      });
-    } catch (e: any) {
-      res.status(500).json({ error: e?.message || String(e) });
-    }
-  });
 
   // importantly only setup vite in development and after
   // setting up all the other routes so the catch-all route

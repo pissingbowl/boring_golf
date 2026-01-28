@@ -5,25 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Boring Golf</title>
-    <style>
-      body { font-family: system-ui; margin: 0; padding: 40px; background: #f5f3ef; }
-      #static-test { background: yellow; padding: 20px; margin-bottom: 20px; }
-    </style>
   </head>
   <body>
-    <div id="static-test">
-      <strong>STATIC HTML IS LOADING</strong> - If you see this but nothing below, JavaScript failed to run.
-    </div>
-    <div id="root">
-      <p style="color: red;">Waiting for JavaScript...</p>
-    </div>
-    <noscript>
-      <p style="color: red; font-size: 24px;">JavaScript is disabled in your browser!</p>
-    </noscript>
-    <script>
-      // Inline script - runs immediately, no module
-      document.getElementById('static-test').innerHTML += '<br>Inline script executed at ' + new Date().toISOString();
-    </script>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

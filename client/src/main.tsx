@@ -1,41 +1,46 @@
-// First thing - mark that module is executing
-const staticTest = document.getElementById("static-test");
-if (staticTest) {
-  staticTest.innerHTML += "<br><strong style='color:green'>MODULE SCRIPT STARTED</strong>";
-}
-
+import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { VibeProvider } from "@/lib/vibe-provider";
+import "./index.css";
 
-if (staticTest) {
-  staticTest.innerHTML += "<br><strong style='color:blue'>REACT IMPORTED</strong>";
-}
+// Pages
+import HomePage from "@/pages/HomePage";
+import LandingPage from "@/pages/LandingPage";
+import CreateTripPage from "@/pages/CreateTripPage";
+import EditTripPage from "@/pages/EditTripPage";
+import MyTripsPage from "@/pages/MyTripsPage";
+import TripDetailPage from "@/pages/TripDetailPage";
+import JoinTripPage from "@/pages/JoinTripPage";
 
-const root = document.getElementById("root");
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5,
+      retry: 1,
+    },
+  },
+});
 
-if (root) {
-  if (staticTest) {
-    staticTest.innerHTML += "<br><strong style='color:purple'>CALLING createRoot</strong>";
-  }
-
-  try {
-    createRoot(root).render(
-      <div style={{ padding: "40px", background: "lime" }}>
-        <h1>REACT RENDERED SUCCESSFULLY</h1>
-        <p>If you see this green box, React is working.</p>
-        <a href="/create-trip" style={{ display: "inline-block", marginTop: "20px", padding: "12px 24px", background: "#1a2f23", color: "white", textDecoration: "none", borderRadius: "8px" }}>Create Trip</a>
-      </div>
-    );
-
-    if (staticTest) {
-      staticTest.innerHTML += "<br><strong style='color:green'>RENDER CALLED</strong>";
-    }
-  } catch (err) {
-    if (staticTest) {
-      staticTest.innerHTML += "<br><strong style='color:red'>RENDER ERROR: " + err + "</strong>";
-    }
-  }
-} else {
-  if (staticTest) {
-    staticTest.innerHTML += "<br><strong style='color:red'>NO ROOT ELEMENT</strong>";
-  }
-}
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <VibeProvider>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/home" element={<HomePage />} />
+            <Route path="/create-trip" element={<CreateTripPage />} />
+            <Route path="/trip-designer" element={<CreateTripPage />} />
+            <Route path="/edit-trip/:id" element={<EditTripPage />} />
+            <Route path="/my-trips" element={<MyTripsPage />} />
+            <Route path="/trip/:id" element={<TripDetailPage />} />
+            <Route path="/join" element={<JoinTripPage />} />
+            <Route path="/join/:code" element={<JoinTripPage />} />
+          </Routes>
+        </VibeProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
+  </StrictMode>
+);

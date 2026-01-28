@@ -1,68 +1,66 @@
-import express, { type Express } from "express";
+import express, { type Express, type Request, type Response, type NextFunction } from "express";
 import fs from "fs";
 import path from "path";
-import { BUILD_SHA } from "./version";
 
 export function serveStatic(app: Express) {
-  // In CJS bundle, __dirname points to dist/ (where index.cjs lives)
-  // So dist/public is at __dirname + "public"
+  // __dirname is /app/dist in production (where index.cjs lives)
   const distPath = path.resolve(__dirname, "public");
-  const assetsDir = path.join(distPath, "assets");
+  const assetsPath = path.join(distPath, "assets");
+  const indexPath = path.join(distPath, "index.html");
 
-  // LOUD STARTUP DIAGNOSTICS
-  console.log("[static] ========================================");
-  console.log("[static] BUILD_SHA=", BUILD_SHA);
-  console.log("[static] cwd=", process.cwd());
-  console.log("[static] __dirname=", __dirname);
-  console.log("[static] distPath=", distPath);
-  console.log("[static] exists=", fs.existsSync(distPath));
-  if (fs.existsSync(distPath)) {
-    console.log("[static] dist files=", fs.readdirSync(distPath).slice(0, 20));
-    if (fs.existsSync(assetsDir)) {
-      console.log("[static] assets files=", fs.readdirSync(assetsDir).slice(0, 20));
-    } else {
-      console.log("[static] assets dir MISSING");
+  // /__diag - evidence-only debug route (BEFORE static middleware)
+  app.get("/__diag", (_req, res) => {
+    let distContents: string[] = [];
+    let assetsContents: string[] = [];
+
+    try {
+      if (fs.existsSync(distPath)) {
+        distContents = fs.readdirSync(distPath);
+      }
+    } catch (e) {
+      distContents = [`ERROR: ${e}`];
     }
-  }
-  console.log("[static] ========================================");
 
-  if (!fs.existsSync(distPath)) {
-    throw new Error(
-      `Could not find the build directory: ${distPath}, make sure to build the client first`,
-    );
-  }
+    try {
+      if (fs.existsSync(assetsPath)) {
+        assetsContents = fs.readdirSync(assetsPath);
+      }
+    } catch (e) {
+      assetsContents = [`ERROR: ${e}`];
+    }
 
-  // Health endpoint BEFORE express.static
-  app.get("/__health", (_req, res) => {
     res.json({
-      build: BUILD_SHA,
       cwd: process.cwd(),
       __dirname,
+      NODE_ENV: process.env.NODE_ENV,
+      PORT: process.env.PORT,
       distPath,
       distExists: fs.existsSync(distPath),
-      assetsExists: fs.existsSync(assetsDir),
-      assetsCount: fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir).length : 0,
-      assetsList: fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [],
+      distContents,
+      indexPath,
+      indexExists: fs.existsSync(indexPath),
+      assetsPath,
+      assetsExists: fs.existsSync(assetsPath),
+      assetsContents,
     });
   });
 
-  // Explicit /assets route FIRST to ensure Vite build output is served
-  app.use("/assets", express.static(assetsDir));
-
+  // Static serving - simple and correct
+  app.use("/assets", express.static(assetsPath));
   app.use(express.static(distPath));
 
-  // SPA fallback: serve index.html for non-file, non-API routes
-  app.use((req, res, next) => {
+  // SPA fallback - AFTER static middleware
+  app.get("*", (req, res) => {
     // Don't serve index.html for API routes
     if (req.path.startsWith("/api")) {
-      return next();
+      return res.status(404).json({ error: "Not found" });
     }
-    // Don't serve index.html for paths that look like files (have a dot in the last segment)
-    const lastSegment = req.path.split("/").pop() || "";
-    if (lastSegment.includes(".")) {
-      // This is a file request that express.static didn't find - return 404
-      return res.status(404).send(`File not found: ${req.path}`);
-    }
-    res.sendFile(path.resolve(distPath, "index.html"));
+    res.sendFile(indexPath);
+  });
+
+  // Error handler for static errors
+  app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
+    console.error("EXPRESS_ERROR", req.method, req.url, err?.stack || err);
+    res.status(500).send("server error");
   });
 }
