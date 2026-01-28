@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useSearchParams } from "react-router-dom";
+import { http } from "@/lib/http";
 
 type Trip = {
   id: string;
@@ -154,13 +155,7 @@ export default function TripDetailPage() {
 
     const loadTrip = async () => {
       try {
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/trips/${id}`,
-        );
-        if (!response.ok) {
-          throw new Error(`Request failed with ${response.status}`);
-        }
-        const data = (await response.json()) as Trip;
+        const data = await http.get<Trip>(`/api/trips/${id}`);
         if (isMounted) {
           setTrip(data);
           setError(null);
@@ -873,7 +868,7 @@ export default function TripDetailPage() {
           </div>
 
           <div style={{ marginTop: 20 }}>
-            <Link to={`/trips/${trip.id}/edit`}>
+            <Link to={`/edit-trip/${trip.id}`}>
               <button>Edit Trip</button>
             </Link>
             {" "}
