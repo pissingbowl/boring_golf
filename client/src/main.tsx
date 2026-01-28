@@ -1,65 +1,28 @@
-// Production error logging - MUST be at very top before any imports that might fail
-window.addEventListener("error", (e) => {
-  console.error("WINDOW_ERROR", e.error || e.message, e);
-});
-window.addEventListener("unhandledrejection", (e) => {
-  console.error("UNHANDLED_REJECTION", e.reason, e);
-});
-
-import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { VibeProvider } from "@/lib/vibe-provider";
-import "./index.css";
 
-// Pages
-import HomePage from "@/pages/HomePage";
-import LandingPage from "@/pages/LandingPage";
-import CreateTripPage from "@/pages/CreateTripPage";
-import EditTripPage from "@/pages/EditTripPage";
-import MyTripsPage from "@/pages/MyTripsPage";
-import TripDetailPage from "@/pages/TripDetailPage";
-import JoinTripPage from "@/pages/JoinTripPage";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 minutes
-      retry: 1,
-    },
-  },
-});
-
+// Absolute bare minimum - no providers, no routing, no CSS
 const root = document.getElementById("root");
 
-if (!root) {
-  document.body.innerHTML = "<pre style='padding:16px;font-family:monospace'>BOOT ERROR: Root element not found</pre>";
+if (root) {
+  createRoot(root).render(
+    <div style={{
+      minHeight: "100vh",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: "#f5f3ef",
+      fontFamily: "system-ui"
+    }}>
+      <div style={{ textAlign: "center" }}>
+        <h1 style={{ fontSize: "48px", color: "#1a2f23", margin: 0 }}>Boring Golf</h1>
+        <p style={{ color: "#666", marginTop: "16px" }}>App is running</p>
+        <div style={{ marginTop: "24px", display: "flex", gap: "12px", justifyContent: "center" }}>
+          <a href="/create-trip" style={{ padding: "12px 24px", background: "#1a2f23", color: "white", textDecoration: "none", borderRadius: "8px" }}>Create Trip</a>
+          <a href="/my-trips" style={{ padding: "12px 24px", background: "#3d5a47", color: "white", textDecoration: "none", borderRadius: "8px" }}>My Trips</a>
+        </div>
+      </div>
+    </div>
+  );
 } else {
-  try {
-    createRoot(root).render(
-      <StrictMode>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <VibeProvider>
-              <Routes>
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/home" element={<HomePage />} />
-                <Route path="/create-trip" element={<CreateTripPage />} />
-                <Route path="/trip-designer" element={<CreateTripPage />} />
-                <Route path="/edit-trip/:id" element={<EditTripPage />} />
-                <Route path="/my-trips" element={<MyTripsPage />} />
-                <Route path="/trip/:id" element={<TripDetailPage />} />
-                <Route path="/join" element={<JoinTripPage />} />
-                <Route path="/join/:code" element={<JoinTripPage />} />
-              </Routes>
-            </VibeProvider>
-          </BrowserRouter>
-        </QueryClientProvider>
-      </StrictMode>
-    );
-  } catch (err) {
-    document.body.innerHTML = "<pre style='padding:16px;font-family:monospace'>BOOT ERROR: " + String(err) + "</pre>";
-    console.error("BOOT_CRASH", err);
-  }
+  document.body.innerHTML = "<h1>No root element</h1>";
 }
