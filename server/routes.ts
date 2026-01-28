@@ -121,6 +121,7 @@ export async function registerRoutes(
   }
 
   app.post("/api/trips", async (req, res) => {
+    console.log("[BG] POST /api/trips payload:", req.body);
     try {
       const tripSchema = z.object({
         name: z.string().min(1, "Trip name is required"),
@@ -132,11 +133,13 @@ export async function registerRoutes(
 
       const parsed = tripSchema.safeParse(req.body);
       if (!parsed.success) {
+        console.log("[BG] POST /api/trips validation failed:", parsed.error.errors[0].message);
         return res.status(400).json({ error: parsed.error.errors[0].message });
       }
 
       const start_date = parsed.data.start_date ?? parsed.data.startDate ?? null;
       if (!start_date) {
+        console.log("[BG] POST /api/trips missing start_date");
         return res.status(400).json({ error: "Start date is required" });
       }
 
@@ -148,13 +151,11 @@ export async function registerRoutes(
         RETURNING id, name, destination, start_date, nights, invite_code, created_at
       `;
 
+      console.log("[BG] POST /api/trips created trip:", { id: trip.id, invite_code: trip.invite_code });
       res.status(201).json(trip);
     } catch (error) {
       const err = error as { message?: string; stack?: string; code?: string };
-      console.error("[api/trips] error:", err);
-      console.error("[api/trips] message:", err?.message);
-      console.error("[api/trips] code:", err?.code);
-      console.error("[api/trips] stack:", err?.stack);
+      console.error("[BG] POST /api/trips error:", err?.message || err);
       res.status(500).json({ error: "Failed to create trip" });
     }
   });

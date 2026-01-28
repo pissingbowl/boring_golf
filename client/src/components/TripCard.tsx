@@ -21,7 +21,7 @@ export default function TripCard({ trip }: TripCardProps) {
     <li>
       <div>
         <strong>
-          <Link to={`/trips/${trip.id}`}>{trip.name}</Link>
+          <Link to={`/trip/${trip.id}`}>{trip.name}</Link>
         </strong>
       </div>
       <div>Destination: {trip.destination}</div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { http } from "@/lib/http";
 
 import TripCard from "../components/TripCard";
 
@@ -21,13 +22,7 @@ export default function MyTripsPage() {
 
     const loadTrips = async () => {
       try {
-        const response = await fetch(
-          `${import.meta.env.VITE_API_URL}/api/trips`,
-        );
-        if (!response.ok) {
-          throw new Error(`Request failed with ${response.status}`);
-        }
-        const data = (await response.json()) as Trip[];
+        const data = await http.get<Trip[]>("/api/trips");
         if (isMounted) {
           setTrips(data);
           setError(null);

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { http } from "@/lib/http";
 
 type FormState = {
   name: string;
@@ -87,6 +88,7 @@ export default function CreateTripPage() {
   });
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -109,6 +111,7 @@ export default function CreateTripPage() {
     event.preventDefault();
     setIsSubmitting(true);
     setError(null);
+    setSuccessMessage(null);
 
     const payload = {
       name: formState.name,
@@ -118,45 +121,34 @@ export default function CreateTripPage() {
     };
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/trips`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+      // Create trip using http wrapper (logs to __BG_NETLOG__)
+      const tripData = await http.post<{
+        id: string;
+        name: string;
+        destination: string;
+        start_date: string;
+        nights: number;
+        invite_code: string;
+      }>("/api/trips", payload);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || `Request failed with ${response.status}`);
-      }
+      console.log("[BG] Trip created:", tripData.id, "invite_code:", tripData.invite_code);
 
-      const tripData = await response.json();
+      // Add creator as member if memberName is stored
       const storedName = localStorage.getItem("memberName");
-
       if (storedName && tripData.id) {
         try {
-          const memberResponse = await fetch(
-            `${import.meta.env.VITE_API_URL}/api/trips/${tripData.id}/members`,
-            {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ name: storedName }),
-            }
+          const memberData = await http.post<{ id: string }>(
+            `/api/trips/${tripData.id}/members`,
+            { name: storedName }
           );
-
-          if (memberResponse.ok) {
-            const memberData = await memberResponse.json();
-            localStorage.setItem("tripMemberId", memberData.id);
-            localStorage.setItem("tripId", tripData.id);
-          }
-        } catch (memberError) {
+          localStorage.setItem("tripMemberId", memberData.id);
+          localStorage.setItem("tripId", tripData.id);
+        } catch {
           // Continue even if adding member fails
         }
       }
 
+      // Seed template data if selected
       const templateData = TEMPLATES[template];
       if (templateData && tripData.id) {
         if (templateData.rounds) {
@@ -164,18 +156,11 @@ export default function CreateTripPage() {
             try {
               const roundDate = new Date(formState.startDate);
               roundDate.setDate(roundDate.getDate() + round.date_offset);
-              await fetch(
-                `${import.meta.env.VITE_API_URL}/api/trips/${tripData.id}/rounds`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    course: round.course,
-                    date: roundDate.toISOString().split("T")[0],
-                  }),
-                }
-              );
-            } catch (roundError) {
+              await http.post(`/api/trips/${tripData.id}/rounds`, {
+                course_name: round.course,
+                date: roundDate.toISOString().split("T")[0],
+              });
+            } catch {
               // Continue even if seeding round fails
             }
           }
@@ -184,31 +169,30 @@ export default function CreateTripPage() {
         if (templateData.itinerary) {
           for (const item of templateData.itinerary) {
             try {
-              await fetch(
-                `${import.meta.env.VITE_API_URL}/api/trips/${tripData.id}/itinerary`,
-                {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    title: item.title,
-                    description: item.description,
-                    day: item.day,
-                  }),
-                }
-              );
-            } catch (itineraryError) {
+              const blockDate = new Date(formState.startDate);
+              blockDate.setDate(blockDate.getDate() + item.day);
+              await http.post(`/api/trips/${tripData.id}/itinerary`, {
+                title: item.title,
+                type: "misc",
+                date: blockDate.toISOString().split("T")[0],
+                notes: item.description,
+              });
+            } catch {
               // Continue even if seeding itinerary fails
             }
           }
         }
       }
 
-      navigate("/my-trips");
+      // Show success and navigate
+      setSuccessMessage(`Trip created! Invite code: ${tripData.invite_code}`);
+      setTimeout(() => navigate("/my-trips"), 1000);
     } catch (submitError) {
       const message =
         submitError instanceof Error
           ? submitError.message
           : "Failed to create trip";
+      console.error("[BG] create-trip failed:", message);
       setError(message);
     } finally {
       setIsSubmitting(false);
@@ -293,9 +277,16 @@ export default function CreateTripPage() {
             </select>
           </label>
         </div>
-        {error ? <p>Error: {error}</p> : null}
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : "Create Trip"}
+        {error && (
+          <p style={{ color: "#B8372D", marginTop: 12 }}>Error: {error}</p>
+        )}
+        {successMessage && (
+          <p style={{ color: "#16a34a", marginTop: 12, fontWeight: 600 }}>
+            {successMessage}
+          </p>
+        )}
+        <button type="submit" disabled={isSubmitting || !!successMessage}>
+          {isSubmitting ? "Saving..." : successMessage ? "Redirecting..." : "Create Trip"}
         </button>
       </form>
     </div>
