@@ -97,7 +97,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTripByInviteCode(inviteCode: string): Promise<Trip | undefined> {
-    const [trip] = await db.select().from(trips).where(eq(trips.inviteCode, inviteCode));
+    const [trip] = await db.select().from(trips).where(eq(trips.invite_code, inviteCode));
     return trip || undefined;
   }
 
@@ -133,7 +133,7 @@ export class DatabaseStorage implements IStorage {
 
   // Itinerary Blocks
   async getBlocksByTrip(tripId: string): Promise<ItineraryBlock[]> {
-    return db.select().from(itineraryBlocks).where(eq(itineraryBlocks.tripId, tripId));
+    return db.select().from(itineraryBlocks).where(eq(itineraryBlocks.trip_id, tripId));
   }
 
   async getBlock(id: string): Promise<ItineraryBlock | undefined> {
@@ -239,19 +239,14 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  // Rounds
-  async getRoundsByTournament(tournamentId: string): Promise<Round[]> {
-    return db.select().from(rounds).where(eq(rounds.tournamentId, tournamentId));
+  // Rounds - now linked directly to trips (not tournaments) per production SQL
+  async getRoundsByTournament(_tournamentId: string): Promise<Round[]> {
+    // Deprecated: rounds now link to trips directly, not tournaments
+    return [];
   }
 
   async getRoundsByTrip(tripId: string): Promise<Round[]> {
-    const tripTournaments = await this.getTournamentsByTrip(tripId);
-    const allRounds: Round[] = [];
-    for (const t of tripTournaments) {
-      const tournamentRounds = await this.getRoundsByTournament(t.id);
-      allRounds.push(...tournamentRounds);
-    }
-    return allRounds;
+    return db.select().from(rounds).where(eq(rounds.trip_id, tripId));
   }
 
   async createRound(round: InsertRound): Promise<Round> {
