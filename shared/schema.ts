@@ -1,5 +1,11 @@
+/**
+ * SCHEMA TRUTH: The raw SQL tables in server/routes.ts are the production source of truth.
+ * The 6 trip-domain tables below (trips, trip_members, rounds, itinerary_blocks, expenses, expense_splits)
+ * are aligned to match production SQL exactly. DO NOT drift from the raw SQL.
+ */
+
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, jsonb, pgEnum, date, numeric, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -18,29 +24,26 @@ export const merchStatusEnum = pgEnum("merch_status", ["collecting", "ordered", 
 export const issueStatusEnum = pgEnum("issue_status", ["open", "in_progress", "resolved"]);
 export const issueSeverityEnum = pgEnum("issue_severity", ["low", "medium", "high", "critical"]);
 
-// Trips table
+// Trips table - matches production SQL: id, name, destination, start_date, nights, invite_code, created_at
 export const trips = pgTable("trips", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  theme: text("theme"),
-  location: text("location").notNull(),
-  startDate: timestamp("start_date").notNull(),
-  endDate: timestamp("end_date").notNull(),
-  tier: tripTierEnum("tier").default("onsite"),
-  budget: integer("budget"),
-  status: tripStatusEnum("status").default("draft"),
-  inviteCode: varchar("invite_code").unique().default(sql`gen_random_uuid()`),
-  createdAt: timestamp("created_at").defaultNow(),
+  destination: text("destination").notNull(),
+  start_date: date("start_date"),
+  nights: integer("nights"),
+  invite_code: varchar("invite_code").unique().default(sql`gen_random_uuid()`),
+  created_at: timestamp("created_at").defaultNow(),
 });
 
-// Trip members - links users to trips they belong to
+// Trip members - matches production SQL: id, trip_id, name, created_at with UNIQUE(trip_id, name)
 export const tripMembers = pgTable("trip_members", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
-  userId: varchar("user_id").notNull(),
-  role: memberRoleEnum("role").default("member"),
-  joinedAt: timestamp("joined_at").defaultNow(),
-});
+  trip_id: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  created_at: timestamp("created_at").defaultNow(),
+}, (table) => [
+  unique().on(table.trip_id, table.name),
+]);
 
 // Guests table
 export const guests = pgTable("guests", {
@@ -63,26 +66,17 @@ export const guests = pgTable("guests", {
   teamId: varchar("team_id"),
 });
 
-// Itinerary blocks
+// Itinerary blocks - matches production SQL: id, trip_id, date, start_time, title, type, notes, round_id, created_at
 export const itineraryBlocks = pgTable("itinerary_blocks", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
-  type: blockTypeEnum("type").notNull(),
+  trip_id: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  date: date("date"),
+  start_time: text("start_time"),
   title: text("title").notNull(),
-  description: text("description"),
-  location: text("location"),
-  mapLink: text("map_link"),
-  startTime: timestamp("start_time").notNull(),
-  endTime: timestamp("end_time").notNull(),
-  bufferBefore: integer("buffer_before").default(0),
-  bufferAfter: integer("buffer_after").default(0),
-  status: blockStatusEnum("status").default("upcoming"),
-  vendorId: varchar("vendor_id"),
-  confirmation: text("confirmation"),
-  cost: integer("cost"),
+  type: text("type").notNull(),
   notes: text("notes"),
-  participants: text("participants").array(),
-  dependsOn: varchar("depends_on"),
+  round_id: varchar("round_id").references(() => rounds.id),
+  created_at: timestamp("created_at").defaultNow(),
 });
 
 // Tasks
@@ -134,14 +128,14 @@ export const teams = pgTable("teams", {
   members: text("members").array(),
 });
 
-// Rounds
+// Rounds - matches production SQL: id, trip_id, course_name, date, notes, created_at
 export const rounds = pgTable("rounds", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tournamentId: varchar("tournament_id").notNull().references(() => tournaments.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  courseName: text("course_name"),
-  date: timestamp("date"),
-  isComplete: boolean("is_complete").default(false),
+  trip_id: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  course_name: text("course_name").notNull(),
+  date: date("date"),
+  notes: text("notes"),
+  created_at: timestamp("created_at").defaultNow(),
 });
 
 // Scores
@@ -204,11 +198,35 @@ export const announcements = pgTable("announcements", {
   sentBy: text("sent_by"),
 });
 
+// Expenses - matches production SQL: id, trip_id, paid_by, amount, description, category, expense_date, created_at
+export const expenses = pgTable("expenses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  trip_id: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  paid_by: varchar("paid_by").notNull(),
+  amount: numeric("amount").notNull(),
+  description: text("description"),
+  category: text("category"),
+  expense_date: date("expense_date"),
+  created_at: timestamp("created_at").defaultNow(),
+});
+
+// Expense splits - matches production SQL: id, expense_id, member, amount_owed, is_paid, created_at
+export const expenseSplits = pgTable("expense_splits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  expense_id: varchar("expense_id").notNull().references(() => expenses.id, { onDelete: "cascade" }),
+  member: varchar("member").notNull(),
+  amount_owed: numeric("amount_owed").notNull(),
+  is_paid: boolean("is_paid").default(false),
+  created_at: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const tripsRelations = relations(trips, ({ many }) => ({
   members: many(tripMembers),
   guests: many(guests),
   itineraryBlocks: many(itineraryBlocks),
+  rounds: many(rounds),
+  expenses: many(expenses),
   tasks: many(tasks),
   shipments: many(shipments),
   tournaments: many(tournaments),
@@ -218,7 +236,7 @@ export const tripsRelations = relations(trips, ({ many }) => ({
 }));
 
 export const tripMembersRelations = relations(tripMembers, ({ one }) => ({
-  trip: one(trips, { fields: [tripMembers.tripId], references: [trips.id] }),
+  trip: one(trips, { fields: [tripMembers.trip_id], references: [trips.id] }),
 }));
 
 export const guestsRelations = relations(guests, ({ one, many }) => ({
@@ -229,7 +247,8 @@ export const guestsRelations = relations(guests, ({ one, many }) => ({
 }));
 
 export const itineraryBlocksRelations = relations(itineraryBlocks, ({ one }) => ({
-  trip: one(trips, { fields: [itineraryBlocks.tripId], references: [trips.id] }),
+  trip: one(trips, { fields: [itineraryBlocks.trip_id], references: [trips.id] }),
+  round: one(rounds, { fields: [itineraryBlocks.round_id], references: [rounds.id] }),
 }));
 
 export const tasksRelations = relations(tasks, ({ one }) => ({
@@ -252,8 +271,8 @@ export const teamsRelations = relations(teams, ({ one }) => ({
 }));
 
 export const roundsRelations = relations(rounds, ({ one, many }) => ({
-  tournament: one(tournaments, { fields: [rounds.tournamentId], references: [tournaments.id] }),
-  scores: many(scores),
+  trip: one(trips, { fields: [rounds.trip_id], references: [trips.id] }),
+  itineraryBlocks: many(itineraryBlocks),
 }));
 
 export const scoresRelations = relations(scores, ({ one }) => ({
@@ -280,21 +299,32 @@ export const announcementsRelations = relations(announcements, ({ one }) => ({
   trip: one(trips, { fields: [announcements.tripId], references: [trips.id] }),
 }));
 
+export const expensesRelations = relations(expenses, ({ one, many }) => ({
+  trip: one(trips, { fields: [expenses.trip_id], references: [trips.id] }),
+  splits: many(expenseSplits),
+}));
+
+export const expenseSplitsRelations = relations(expenseSplits, ({ one }) => ({
+  expense: one(expenses, { fields: [expenseSplits.expense_id], references: [expenses.id] }),
+}));
+
 // Insert schemas
-export const insertTripSchema = createInsertSchema(trips).omit({ id: true, createdAt: true, inviteCode: true });
-export const insertTripMemberSchema = createInsertSchema(tripMembers).omit({ id: true, joinedAt: true });
+export const insertTripSchema = createInsertSchema(trips).omit({ id: true, created_at: true, invite_code: true });
+export const insertTripMemberSchema = createInsertSchema(tripMembers).omit({ id: true, created_at: true });
 export const insertGuestSchema = createInsertSchema(guests).omit({ id: true });
-export const insertItineraryBlockSchema = createInsertSchema(itineraryBlocks).omit({ id: true });
+export const insertItineraryBlockSchema = createInsertSchema(itineraryBlocks).omit({ id: true, created_at: true });
 export const insertTaskSchema = createInsertSchema(tasks).omit({ id: true });
 export const insertShipmentSchema = createInsertSchema(shipments).omit({ id: true });
 export const insertTournamentSchema = createInsertSchema(tournaments).omit({ id: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true });
-export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true });
+export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true, created_at: true });
 export const insertScoreSchema = createInsertSchema(scores).omit({ id: true });
 export const insertMerchOrderSchema = createInsertSchema(merchOrders).omit({ id: true });
 export const insertGuestMerchSchema = createInsertSchema(guestMerch).omit({ id: true });
 export const insertIssueSchema = createInsertSchema(issues).omit({ id: true, createdAt: true });
 export const insertAnnouncementSchema = createInsertSchema(announcements).omit({ id: true, createdAt: true });
+export const insertExpenseSchema = createInsertSchema(expenses).omit({ id: true, created_at: true });
+export const insertExpenseSplitSchema = createInsertSchema(expenseSplits).omit({ id: true, created_at: true });
 
 // Types
 export type Trip = typeof trips.$inferSelect;
@@ -325,6 +355,10 @@ export type Issue = typeof issues.$inferSelect;
 export type InsertIssue = z.infer<typeof insertIssueSchema>;
 export type Announcement = typeof announcements.$inferSelect;
 export type InsertAnnouncement = z.infer<typeof insertAnnouncementSchema>;
+export type Expense = typeof expenses.$inferSelect;
+export type InsertExpense = z.infer<typeof insertExpenseSchema>;
+export type ExpenseSplit = typeof expenseSplits.$inferSelect;
+export type InsertExpenseSplit = z.infer<typeof insertExpenseSplitSchema>;
 
 // Knowledge entries for ops-back control room
 export const knowledgeCategoryEnum = pgEnum("knowledge_category", ["course", "city", "history", "easter_egg", "tip", "quote"]);
