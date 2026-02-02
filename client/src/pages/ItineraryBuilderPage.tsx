@@ -83,10 +83,12 @@ export default function ItineraryBuilderPage() {
   const [blocks, setBlocks] = useState<ItineraryBuilderBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [editingBlock, setEditingBlock] = useState<ItineraryBuilderBlock | null>(null);
 
   // Form state
   const [formDayDate, setFormDayDate] = useState(getTodayDate());
@@ -95,6 +97,9 @@ export default function ItineraryBuilderPage() {
   const [formCategory, setFormCategory] = useState("logistics");
   const [formStartTime, setFormStartTime] = useState("");
   const [formDuration, setFormDuration] = useState("");
+  const [formLocation, setFormLocation] = useState("");
+  const [formNotes, setFormNotes] = useState("");
+  const [formStatus, setFormStatus] = useState<"open" | "soft" | "locked">("open");
 
   // Drag state
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
@@ -143,14 +148,33 @@ export default function ItineraryBuilderPage() {
   // Sort days chronologically
   const sortedDays = Object.keys(blocksByDay).sort();
 
-  // Open modal with reset form
-  const openModal = () => {
+  // Open modal for creating a new block
+  const openCreateModal = () => {
+    setEditingBlock(null);
     setFormDayDate(sortedDays[0] || getTodayDate());
     setFormTitle("");
     setFormBlockType("custom");
     setFormCategory("logistics");
     setFormStartTime("");
     setFormDuration("");
+    setFormLocation("");
+    setFormNotes("");
+    setFormStatus("open");
+    setIsModalOpen(true);
+  };
+
+  // Open modal for editing an existing block
+  const openEditModal = (block: ItineraryBuilderBlock) => {
+    setEditingBlock(block);
+    setFormDayDate(block.dayDate);
+    setFormTitle(block.title);
+    setFormBlockType(block.blockType);
+    setFormCategory(block.category);
+    setFormStartTime(block.startTime || "");
+    setFormDuration(block.duration ? String(block.duration) : "");
+    setFormLocation(block.location || "");
+    setFormNotes(block.notes || "");
+    setFormStatus(block.status as "open" | "soft" | "locked");
     setIsModalOpen(true);
   };
 
@@ -170,26 +194,46 @@ export default function ItineraryBuilderPage() {
     return Math.max(...dayBlocks.map((b) => b.sortOrder)) + 1;
   };
 
-  // Handle form submit
-  const handleCreateBlock = async (e: React.FormEvent) => {
+  // Handle form submit (create or edit)
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!id || !formTitle.trim()) return;
 
     setIsSubmitting(true);
+    setActionError(null);
     try {
-      const payload = {
-        dayDate: formDayDate,
-        sortOrder: getSortOrderForDay(formDayDate),
-        blockType: formBlockType,
-        category: formCategory,
-        title: formTitle.trim(),
-        startTime: formStartTime || undefined,
-        duration: formDuration ? parseInt(formDuration, 10) : undefined,
-        status: "open" as const,
-      };
+      if (editingBlock) {
+        // Edit mode - PATCH existing block
+        const payload: Record<string, unknown> = {
+          dayDate: formDayDate,
+          title: formTitle.trim(),
+          startTime: formStartTime || undefined,
+          duration: formDuration ? parseInt(formDuration, 10) : undefined,
+          location: formLocation || undefined,
+          notes: formNotes || undefined,
+          status: formStatus,
+        };
 
-      await http.post(`/api/trips/${id}/itinerary/builder`, payload);
-      console.log("[BG] block created");
+        await http.patch(`/api/itinerary/builder/${editingBlock.id}`, payload);
+        console.log("[BG] block updated");
+      } else {
+        // Create mode - POST new block
+        const payload = {
+          dayDate: formDayDate,
+          sortOrder: getSortOrderForDay(formDayDate),
+          blockType: formBlockType,
+          category: formCategory,
+          title: formTitle.trim(),
+          startTime: formStartTime || undefined,
+          duration: formDuration ? parseInt(formDuration, 10) : undefined,
+          location: formLocation || undefined,
+          notes: formNotes || undefined,
+          status: "open" as const,
+        };
+
+        await http.post(`/api/trips/${id}/itinerary/builder`, payload);
+        console.log("[BG] block created");
+      }
 
       // Refetch blocks
       await loadBlocks();
@@ -197,27 +241,40 @@ export default function ItineraryBuilderPage() {
       // Close modal
       setIsModalOpen(false);
     } catch (err) {
-      console.error("[BG] Failed to create block:", err);
-      alert("Failed to create block");
+      console.error(editingBlock ? "[BG] Failed to update block:" : "[BG] Failed to create block:", err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setActionError(editingBlock ? `Failed to update block: ${message}` : `Failed to create block: ${message}`);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Drag handlers
+  // Drag handlers - disabled when modal is open
   const handleDragStart = (e: React.DragEvent, blockId: string, dayDate: string) => {
+    if (isModalOpen) {
+      e.preventDefault();
+      return;
+    }
     setDraggedBlockId(blockId);
     setDraggedFromDay(dayDate);
     e.dataTransfer.effectAllowed = "move";
   };
 
   const handleDragOver = (e: React.DragEvent) => {
+    if (isModalOpen) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
   };
 
   const handleDrop = async (e: React.DragEvent, targetBlockId: string, targetDayDate: string) => {
     e.preventDefault();
+
+    // Disable drag when modal is open
+    if (isModalOpen) {
+      setDraggedBlockId(null);
+      setDraggedFromDay(null);
+      return;
+    }
 
     // Only allow reorder within the same day
     if (!draggedBlockId || !draggedFromDay || draggedFromDay !== targetDayDate) {
@@ -279,7 +336,9 @@ export default function ItineraryBuilderPage() {
       await loadBlocks();
     } catch (err) {
       console.error("[BG] Failed to reorder blocks:", err);
-      // Re-fetch to restore server state
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setActionError(`Failed to reorder blocks: ${message}`);
+      // Re-fetch to restore server state (rollback optimistic update)
       await loadBlocks();
     }
   };
@@ -311,7 +370,7 @@ export default function ItineraryBuilderPage() {
             </span>
             <button
               type="button"
-              onClick={openModal}
+              onClick={openCreateModal}
               className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
             >
               + Add Block
@@ -322,10 +381,25 @@ export default function ItineraryBuilderPage() {
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-6 py-8">
+        {/* Action Error Banner */}
+        {actionError && (
+          <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+            <span className="text-red-700">{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-red-500 hover:text-red-700 font-medium text-sm"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Loading */}
         {loading && (
-          <div className="text-center py-12 text-gray-500">
-            Loading itinerary...
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent mb-3" />
+            <p className="text-gray-500">Loading itinerary...</p>
           </div>
         )}
 
@@ -347,7 +421,7 @@ export default function ItineraryBuilderPage() {
             <button
               type="button"
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
-              onClick={openModal}
+              onClick={openCreateModal}
             >
               + Create first block
             </button>
@@ -383,14 +457,14 @@ export default function ItineraryBuilderPage() {
                       return (
                         <div
                           key={block.id}
-                          draggable
+                          draggable={!isModalOpen}
                           onDragStart={(e) => handleDragStart(e, block.id, dayDate)}
                           onDragOver={handleDragOver}
                           onDrop={(e) => handleDrop(e, block.id, dayDate)}
                           onDragEnd={handleDragEnd}
-                          className={`flex items-center px-4 py-3 hover:bg-gray-50 transition-colors cursor-grab ${
-                            draggedBlockId === block.id ? "opacity-50" : ""
-                          }`}
+                          className={`flex items-center px-4 py-3 hover:bg-gray-50 transition-colors ${
+                            isModalOpen ? "cursor-default" : "cursor-grab"
+                          } ${draggedBlockId === block.id ? "opacity-50" : ""}`}
                         >
                           {/* Time (left) */}
                           <div className="w-20 flex-shrink-0 text-sm font-medium text-gray-600">
@@ -430,6 +504,18 @@ export default function ItineraryBuilderPage() {
                           <div className="w-40 flex-shrink-0 text-right text-sm text-gray-500 truncate">
                             {block.location || ""}
                           </div>
+
+                          {/* Edit button */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEditModal(block);
+                            }}
+                            className="ml-3 px-2 py-1 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors"
+                          >
+                            Edit
+                          </button>
                         </div>
                       );
                     })}
@@ -441,7 +527,7 @@ export default function ItineraryBuilderPage() {
         )}
       </div>
 
-      {/* Create Block Modal */}
+      {/* Create/Edit Block Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           {/* Backdrop */}
@@ -451,12 +537,12 @@ export default function ItineraryBuilderPage() {
           />
 
           {/* Modal */}
-          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6">
+          <div className="relative bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-6 max-h-[90vh] overflow-y-auto">
             <h2 className="text-xl font-semibold text-gray-900 mb-4">
-              Add New Block
+              {editingBlock ? "Edit Block" : "Add New Block"}
             </h2>
 
-            <form onSubmit={handleCreateBlock}>
+            <form onSubmit={handleSubmit}>
               {/* Day */}
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -486,42 +572,46 @@ export default function ItineraryBuilderPage() {
                 />
               </div>
 
-              {/* Block Type */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Block Type
-                </label>
-                <select
-                  value={formBlockType}
-                  onChange={(e) => handleBlockTypeChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  {BLOCK_TYPE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Block Type - only show in create mode */}
+              {!editingBlock && (
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Block Type
+                  </label>
+                  <select
+                    value={formBlockType}
+                    onChange={(e) => handleBlockTypeChange(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {BLOCK_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
-              {/* Category (read-only, auto-set by block type) */}
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Category
-                </label>
-                <select
-                  value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="meal">Meal</option>
-                  <option value="golf">Golf</option>
-                  <option value="transport">Transport</option>
-                  <option value="lodging">Lodging</option>
-                  <option value="activity">Activity</option>
-                  <option value="logistics">Logistics</option>
-                </select>
-              </div>
+              {/* Category - only show in create mode */}
+              {!editingBlock && (
+                <div className="mb-4">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="meal">Meal</option>
+                    <option value="golf">Golf</option>
+                    <option value="transport">Transport</option>
+                    <option value="lodging">Lodging</option>
+                    <option value="activity">Activity</option>
+                    <option value="logistics">Logistics</option>
+                  </select>
+                </div>
+              )}
 
               {/* Start Time (optional) */}
               <div className="mb-4">
@@ -537,7 +627,7 @@ export default function ItineraryBuilderPage() {
               </div>
 
               {/* Duration (optional) */}
-              <div className="mb-6">
+              <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Duration (minutes) <span className="text-gray-400">(optional)</span>
                 </label>
@@ -550,6 +640,52 @@ export default function ItineraryBuilderPage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
+
+              {/* Location (optional) */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Location <span className="text-gray-400">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={formLocation}
+                  onChange={(e) => setFormLocation(e.target.value)}
+                  placeholder="e.g., Pinehurst Resort"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Notes (optional) */}
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Notes <span className="text-gray-400">(optional)</span>
+                </label>
+                <textarea
+                  value={formNotes}
+                  onChange={(e) => setFormNotes(e.target.value)}
+                  placeholder="Additional notes..."
+                  rows={2}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              {/* Status - show in edit mode */}
+              {editingBlock && (
+                <div className="mb-6">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Status
+                  </label>
+                  <select
+                    value={formStatus}
+                    onChange={(e) => setFormStatus(e.target.value as "open" | "soft" | "locked")}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="open">Open</option>
+                    <option value="soft">Soft</option>
+                    <option value="locked">Locked</option>
+                  </select>
+                </div>
+              )}
 
               {/* Buttons */}
               <div className="flex justify-end gap-3">
@@ -566,7 +702,9 @@ export default function ItineraryBuilderPage() {
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? "Creating..." : "Create Block"}
+                  {isSubmitting
+                    ? (editingBlock ? "Saving..." : "Creating...")
+                    : (editingBlock ? "Save Changes" : "Create Block")}
                 </button>
               </div>
             </form>

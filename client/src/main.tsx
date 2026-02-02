@@ -18,6 +18,7 @@ import CreateTripPage from "@/pages/CreateTripPage";
 import EditTripPage from "@/pages/EditTripPage";
 import MyTripsPage from "@/pages/MyTripsPage";
 import TripDetailPage from "@/pages/TripDetailPage";
+import ItineraryBuilderPage from "@/pages/ItineraryBuilderPage";
 import JoinTripPage from "@/pages/JoinTripPage";
 import DebugPage from "@/pages/DebugPage";
 
@@ -46,6 +47,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/edit-trip/:id" element={<EditTripPage />} />
             <Route path="/my-trips" element={<MyTripsPage />} />
             <Route path="/trip/:id" element={<TripDetailPage />} />
+            <Route path="/trip/:id/itinerary-builder" element={<ItineraryBuilderPage />} />
             <Route path="/join" element={<JoinTripPage />} />
             <Route path="/join/:code" element={<JoinTripPage />} />
             {/* Dev-only debug route */}
