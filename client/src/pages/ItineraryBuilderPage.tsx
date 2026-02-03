@@ -308,6 +308,27 @@ export default function ItineraryBuilderPage() {
   const [isUndoing, setIsUndoing] = useState(false);
   const [undoMessage, setUndoMessage] = useState<string | null>(null);
 
+  // Publish state (persisted in localStorage for now - no backend table)
+  const [isPublished, setIsPublished] = useState<boolean>(() => {
+    if (!id) return false;
+    const stored = localStorage.getItem(`itinerary-published-${id}`);
+    return stored === "true";
+  });
+
+  // Toggle publish state
+  const handlePublishToggle = () => {
+    const newValue = !isPublished;
+    setIsPublished(newValue);
+    if (id) {
+      localStorage.setItem(`itinerary-published-${id}`, String(newValue));
+    }
+    // Clear undo when publishing (can't undo in published state)
+    if (newValue) {
+      setLastUndo(null);
+      setUndoMessage(null);
+    }
+  };
+
   const loadBlocks = async () => {
     if (!id) return;
     try {
@@ -838,42 +859,78 @@ export default function ItineraryBuilderPage() {
             >
               ← Back to Trip
             </Link>
-            <h1 className="text-2xl font-bold text-gray-900 mt-1">
-              Itinerary Builder
-            </h1>
+            <div className="flex items-center gap-3 mt-1">
+              <h1 className="text-2xl font-bold text-gray-900">
+                Itinerary Builder
+              </h1>
+              {/* Status pill */}
+              <span
+                className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                  isPublished
+                    ? "bg-green-100 text-green-700"
+                    : "bg-yellow-100 text-yellow-700"
+                }`}
+              >
+                {isPublished ? "Published" : "Draft"}
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-500">
               {blocks.length} block{blocks.length !== 1 ? "s" : ""}
             </span>
-            <div className="flex flex-col items-end">
-              <button
-                type="button"
-                onClick={handleUndo}
-                disabled={!lastUndo || isUndoing || isModalOpen}
-                className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isUndoing ? "Undoing..." : "Undo"}
-              </button>
-              {lastUndo && !isUndoing && (
-                <span className="text-xs text-gray-400 mt-1">
-                  {getUndoDescription(lastUndo, blocks)}
-                </span>
-              )}
-            </div>
+            {/* Publish/Unpublish toggle */}
             <button
               type="button"
-              onClick={openCreateModal}
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
+              onClick={handlePublishToggle}
+              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                isPublished
+                  ? "bg-yellow-100 text-yellow-700 hover:bg-yellow-200"
+                  : "bg-green-600 text-white hover:bg-green-700"
+              }`}
             >
-              + Add Block
+              {isPublished ? "Unpublish" : "Publish Itinerary"}
             </button>
+            {!isPublished && (
+              <div className="flex flex-col items-end">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={!lastUndo || isUndoing || isModalOpen}
+                  className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isUndoing ? "Undoing..." : "Undo"}
+                </button>
+                {lastUndo && !isUndoing && (
+                  <span className="text-xs text-gray-400 mt-1">
+                    {getUndoDescription(lastUndo, blocks)}
+                  </span>
+                )}
+              </div>
+            )}
+            {!isPublished && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors"
+              >
+                + Add Block
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* Content */}
       <div className="max-w-4xl mx-auto px-6 py-8">
+        {/* Published Banner - read-only mode */}
+        {isPublished && (
+          <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
+            <span className="text-green-700 font-medium">Itinerary is published</span>
+            <span className="text-green-600 text-sm">Editing is disabled. Unpublish to make changes.</span>
+          </div>
+        )}
+
         {/* Action Error Banner */}
         {actionError && (
           <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
@@ -1012,12 +1069,12 @@ export default function ItineraryBuilderPage() {
                           >
                             {/* Drag handle - only this initiates drag */}
                             <div
-                              draggable={!isModalOpen}
-                              onDragStart={(e) => handleDragStart(e, block.id, dayDate)}
+                              draggable={!isModalOpen && !isPublished}
+                              onDragStart={(e) => !isPublished && handleDragStart(e, block.id, dayDate)}
                               className={`flex-shrink-0 w-6 flex items-center justify-center mr-1 ${
-                                isModalOpen ? "cursor-default text-gray-200" : "cursor-grab text-gray-300 hover:text-gray-500"
+                                isModalOpen || isPublished ? "cursor-default text-gray-200" : "cursor-grab text-gray-300 hover:text-gray-500"
                               }`}
-                              title="Drag to reorder"
+                              title={isPublished ? "Itinerary is published" : "Drag to reorder"}
                             >
                               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
@@ -1065,31 +1122,33 @@ export default function ItineraryBuilderPage() {
                               )}
                             </div>
 
-                            {/* Actions - quieter by default, visible on row hover */}
-                            <div className="flex items-center opacity-40 group-hover:opacity-100 transition-opacity">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openEditModal(block);
-                                }}
-                                disabled={deletingBlockId === block.id}
-                                className="ml-2 px-2 py-1 text-xs text-gray-500 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDelete(block);
-                                }}
-                                disabled={deletingBlockId === block.id}
-                                className="ml-1 px-2 py-1 text-xs text-gray-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {deletingBlockId === block.id ? "..." : "Delete"}
-                              </button>
-                            </div>
+                            {/* Actions - hidden when published, quieter by default, visible on row hover */}
+                            {!isPublished && (
+                              <div className="flex items-center opacity-40 group-hover:opacity-100 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEditModal(block);
+                                  }}
+                                  disabled={deletingBlockId === block.id}
+                                  className="ml-2 px-2 py-1 text-xs text-gray-500 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelete(block);
+                                  }}
+                                  disabled={deletingBlockId === block.id}
+                                  className="ml-1 px-2 py-1 text-xs text-gray-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {deletingBlockId === block.id ? "..." : "Delete"}
+                                </button>
+                              </div>
+                            )}
                           </div>
                         );
                       })}

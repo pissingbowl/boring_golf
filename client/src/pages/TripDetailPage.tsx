@@ -168,6 +168,8 @@ export default function TripDetailPage() {
   // Builder preview state
   const [builderBlocks, setBuilderBlocks] = useState<BuilderBlock[]>([]);
   const [builderLoading, setBuilderLoading] = useState(true);
+  // Itinerary publish state (read from localStorage - matches ItineraryBuilderPage)
+  const isItineraryPublished = id ? localStorage.getItem(`itinerary-published-${id}`) === "true" : false;
   // Legacy form toggle (collapsed by default)
   const [showLegacyForm, setShowLegacyForm] = useState(false);
 
@@ -1054,70 +1056,73 @@ export default function TripDetailPage() {
             </div>
           </div>
 
-          <div style={{ marginTop: 60 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <h2 style={{ margin: 0 }}>Itinerary</h2>
-              <Link to={`/trip/${id}/itinerary-builder`}>
-                <button
-                  style={{
-                    backgroundColor: "#2563eb",
-                    color: "white",
-                    padding: "10px 20px",
-                    border: "none",
-                    borderRadius: "6px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
+          <div className="mt-16">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <h2 className="m-0 text-xl font-semibold">Itinerary</h2>
+                {/* Status pill */}
+                <span
+                  className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                    isItineraryPublished
+                      ? "bg-green-100 text-green-700"
+                      : "bg-yellow-100 text-yellow-700"
+                  }`}
                 >
-                  Open Itinerary Builder
+                  {isItineraryPublished ? "Final" : "Draft"}
+                </span>
+              </div>
+              <Link to={`/trip/${id}/itinerary-builder`}>
+                <button className="px-5 py-2.5 bg-blue-600 text-white font-semibold rounded-md hover:bg-blue-700 transition-colors">
+                  {isItineraryPublished ? "View Itinerary" : "Edit Itinerary"}
                 </button>
               </Link>
             </div>
 
+            {/* Status text */}
+            <p className="mt-2 text-sm text-gray-500">
+              {isItineraryPublished ? "Final itinerary" : "Still being planned"}
+            </p>
+
             {/* Builder Preview - next 6 blocks */}
-            <div style={{ marginTop: 20 }}>
+            <div className="mt-5">
               {builderLoading ? (
-                <p style={{ color: "#6b7280" }}>Loading preview...</p>
+                <p className="text-gray-500">Loading preview...</p>
               ) : builderBlocks.length === 0 ? (
-                <p style={{ color: "#6b7280", fontStyle: "italic" }}>
+                <p className="text-gray-500 italic">
                   Nothing scheduled yet. Use the Itinerary Builder to add events.
                 </p>
               ) : (
-                <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", overflow: "hidden" }}>
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
                   {builderBlocks.slice(0, 6).map((block, idx) => (
                     <div
                       key={block.id}
-                      style={{
-                        padding: "12px 16px",
-                        borderBottom: idx < Math.min(builderBlocks.length, 6) - 1 ? "1px solid #e5e7eb" : "none",
-                        display: "flex",
-                        gap: "16px",
-                        alignItems: "flex-start",
-                      }}
+                      className={`px-4 py-3 flex gap-4 items-start ${
+                        idx < Math.min(builderBlocks.length, 6) - 1 ? "border-b border-gray-200" : ""
+                      }`}
                     >
-                      <div style={{ minWidth: "80px", color: "#6b7280", fontSize: "0.875rem" }}>
+                      <div className="min-w-[80px] text-gray-500 text-sm">
                         {new Date(block.dayDate + "T12:00:00").toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",
                           day: "numeric",
                         })}
                         {block.startTime && (
-                          <div style={{ fontWeight: 500 }}>{block.startTime}</div>
+                          <div className="font-medium">{block.startTime}</div>
                         )}
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 500, color: "#111827" }}>{block.title}</div>
+                      <div className="flex-1">
+                        <div className="font-medium text-gray-900">{block.title}</div>
                         {block.location && (
-                          <div style={{ color: "#9ca3af", fontSize: "0.875rem" }}>{block.location}</div>
+                          <div className="text-gray-400 text-sm">{block.location}</div>
                         )}
                       </div>
                     </div>
                   ))}
                   {builderBlocks.length > 6 && (
-                    <div style={{ padding: "8px 16px", backgroundColor: "#f9fafb", textAlign: "center" }}>
+                    <div className="px-4 py-2 bg-gray-50 text-center">
                       <Link
                         to={`/trip/${id}/itinerary-builder`}
-                        style={{ color: "#2563eb", fontSize: "0.875rem" }}
+                        className="text-blue-600 text-sm hover:underline"
                       >
                         +{builderBlocks.length - 6} more in builder
                       </Link>
@@ -1128,26 +1133,19 @@ export default function TripDetailPage() {
             </div>
 
             {/* Legacy form toggle */}
-            <div style={{ marginTop: 24 }}>
+            <div className="mt-6">
               <button
                 type="button"
                 onClick={() => setShowLegacyForm(!showLegacyForm)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#6b7280",
-                  fontSize: "0.875rem",
-                  cursor: "pointer",
-                  padding: 0,
-                }}
+                className="bg-transparent border-none text-gray-500 text-sm cursor-pointer p-0 hover:text-gray-700"
               >
                 {showLegacyForm ? "▼" : "▶"} Legacy: Add Item (advanced)
               </button>
             </div>
 
             {showLegacyForm && (
-              <div style={{ marginTop: 16, padding: "16px", backgroundColor: "#f9fafb", borderRadius: "8px" }}>
-                <h3 style={{ margin: "0 0 16px 0", fontSize: "1rem" }}>Add Itinerary Item</h3>
+              <div className="mt-4 p-4 bg-gray-50 rounded-lg">
+                <h3 className="m-0 mb-4 text-base font-medium">Add Itinerary Item</h3>
                 <form onSubmit={handleItinerarySubmit}>
                   <div>
                     <label>
@@ -1233,19 +1231,19 @@ export default function TripDetailPage() {
                   </button>
                 </form>
 
-                <div style={{ marginTop: 24 }}>
-                  <h4>Legacy Blocks</h4>
-                  {itineraryLoading ? <p>Loading...</p> : null}
-                  {!itineraryLoading && itineraryBlocks.length === 0 ? <p>None.</p> : null}
+                <div className="mt-6">
+                  <h4 className="text-sm font-medium text-gray-700">Legacy Blocks</h4>
+                  {itineraryLoading ? <p className="text-gray-500 text-sm">Loading...</p> : null}
+                  {!itineraryLoading && itineraryBlocks.length === 0 ? <p className="text-gray-500 text-sm">None.</p> : null}
                   {!itineraryLoading && itineraryBlocks.length > 0 ? (
-                    <ul style={{ margin: 0, paddingLeft: "20px" }}>
+                    <ul className="m-0 pl-5 text-sm">
                       {itineraryBlocks.map((block) => (
-                        <li key={block.id} style={{ marginBottom: 8 }}>
+                        <li key={block.id} className="mb-2">
                           <strong>{block.title}</strong> ({block.type})
-                          {block.start_time && <span style={{ marginLeft: 8, color: "#666" }}>{block.start_time}</span>}
+                          {block.start_time && <span className="ml-2 text-gray-500">{block.start_time}</span>}
                           <button
                             onClick={() => handleItineraryDelete(block.id)}
-                            style={{ marginLeft: 12, fontSize: "0.75rem" }}
+                            className="ml-3 text-xs text-red-600 hover:text-red-800"
                           >
                             Delete
                           </button>
