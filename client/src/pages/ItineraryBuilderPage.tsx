@@ -308,24 +308,46 @@ export default function ItineraryBuilderPage() {
   const [isUndoing, setIsUndoing] = useState(false);
   const [undoMessage, setUndoMessage] = useState<string | null>(null);
 
-  // Publish state (persisted in localStorage for now - no backend table)
-  const [isPublished, setIsPublished] = useState<boolean>(() => {
-    if (!id) return false;
-    const stored = localStorage.getItem(`itinerary-published-${id}`);
-    return stored === "true";
-  });
+  // Publish state (server-backed)
+  const [isPublished, setIsPublished] = useState<boolean>(false);
+  const [isTogglingPublish, setIsTogglingPublish] = useState(false);
 
-  // Toggle publish state
-  const handlePublishToggle = () => {
+  // Fetch trip to get itinerary_published state
+  useEffect(() => {
+    if (!id) return;
+    const loadPublishState = async () => {
+      try {
+        const trip = await http.get<{ itinerary_published?: boolean }>(`/api/trips/${id}`);
+        setIsPublished(trip.itinerary_published ?? false);
+      } catch {
+        // Fallback to localStorage if server fails
+        const stored = localStorage.getItem(`itinerary-published-${id}`);
+        setIsPublished(stored === "true");
+      }
+    };
+    loadPublishState();
+  }, [id]);
+
+  // Toggle publish state (server-backed)
+  const handlePublishToggle = async () => {
+    if (!id || isTogglingPublish) return;
     const newValue = !isPublished;
-    setIsPublished(newValue);
-    if (id) {
+    setIsTogglingPublish(true);
+    try {
+      await http.patch(`/api/trips/${id}`, { itinerary_published: newValue });
+      setIsPublished(newValue);
+      // Also update localStorage as fallback
       localStorage.setItem(`itinerary-published-${id}`, String(newValue));
-    }
-    // Clear undo when publishing (can't undo in published state)
-    if (newValue) {
-      setLastUndo(null);
-      setUndoMessage(null);
+      // Clear undo when publishing (can't undo in published state)
+      if (newValue) {
+        setLastUndo(null);
+        setUndoMessage(null);
+      }
+    } catch (err) {
+      console.error("[BG] Failed to toggle publish state:", err);
+      setActionError("Failed to update publish state");
+    } finally {
+      setIsTogglingPublish(false);
     }
   };
 

@@ -9,6 +9,7 @@ type Trip = {
   start_date: string | null;
   nights: number | null;
   invite_code: string | null;
+  itinerary_published?: boolean;
 };
 
 type Round = {
@@ -168,8 +169,8 @@ export default function TripDetailPage() {
   // Builder preview state
   const [builderBlocks, setBuilderBlocks] = useState<BuilderBlock[]>([]);
   const [builderLoading, setBuilderLoading] = useState(true);
-  // Itinerary publish state (read from localStorage - matches ItineraryBuilderPage)
-  const isItineraryPublished = id ? localStorage.getItem(`itinerary-published-${id}`) === "true" : false;
+  // Itinerary publish state (from server via trip object)
+  const isItineraryPublished = trip?.itinerary_published ?? false;
   // Legacy form toggle (collapsed by default)
   const [showLegacyForm, setShowLegacyForm] = useState(false);
 

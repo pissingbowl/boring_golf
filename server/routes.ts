@@ -49,6 +49,9 @@ const settlementSchema = z.object({
 
 const sqlClient = postgres(process.env.DATABASE_URL!, { prepare: false });
 
+// In-memory storage for itinerary publish status (mock mode - no DB migration needed)
+const itineraryPublishedMap: Map<string, boolean> = new Map();
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -190,9 +193,37 @@ export async function registerRoutes(
       if (!trip) {
         return res.status(404).json({ error: "Trip not found" });
       }
-      res.json(trip);
+      // Include itinerary_published from in-memory map (defaults to false)
+      const itinerary_published = itineraryPublishedMap.get(req.params.id) ?? false;
+      res.json({ ...trip, itinerary_published });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch trip" });
+    }
+  });
+
+  // Update trip (including itinerary_published)
+  app.patch("/api/trips/:id", async (req, res) => {
+    try {
+      const { itinerary_published } = req.body;
+
+      // Handle itinerary_published update (in-memory for now)
+      if (typeof itinerary_published === "boolean") {
+        itineraryPublishedMap.set(req.params.id, itinerary_published);
+      }
+
+      // Fetch and return updated trip
+      const [trip] = await sqlClient`
+        SELECT id, name, destination, start_date, nights, invite_code, created_at
+        FROM public.trips
+        WHERE id = ${req.params.id}
+      `;
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      const published = itineraryPublishedMap.get(req.params.id) ?? false;
+      res.json({ ...trip, itinerary_published: published });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update trip" });
     }
   });
 
