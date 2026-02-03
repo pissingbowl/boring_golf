@@ -102,6 +102,22 @@ type BalancesData = {
   transfers: Transfer[];
 };
 
+// Builder block type for preview (from /api/trips/:id/itinerary/builder)
+type BuilderBlock = {
+  id: string;
+  tripId: string;
+  dayDate: string;
+  sortOrder: number;
+  blockType: string;
+  category: string;
+  title: string;
+  startTime?: string;
+  duration?: number;
+  location?: string;
+  notes?: string;
+  status: string;
+};
+
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -149,6 +165,11 @@ export default function TripDetailPage() {
   const [inviteCodeCopied, setInviteCodeCopied] = useState(false);
   const [joinUrlCopied, setJoinUrlCopied] = useState(false);
   const [showJoinedBanner, setShowJoinedBanner] = useState(false);
+  // Builder preview state
+  const [builderBlocks, setBuilderBlocks] = useState<BuilderBlock[]>([]);
+  const [builderLoading, setBuilderLoading] = useState(true);
+  // Legacy form toggle (collapsed by default)
+  const [showLegacyForm, setShowLegacyForm] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -245,6 +266,41 @@ export default function TripDetailPage() {
 
     if (id) {
       loadItinerary();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  // Fetch builder blocks for preview
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadBuilderBlocks = async () => {
+      try {
+        const data = await http.get<BuilderBlock[]>(`/api/trips/${id}/itinerary/builder`);
+        if (isMounted) {
+          // Sort by dayDate asc, then sortOrder asc
+          const sorted = [...data].sort((a, b) => {
+            if (a.dayDate !== b.dayDate) return a.dayDate.localeCompare(b.dayDate);
+            return a.sortOrder - b.sortOrder;
+          });
+          setBuilderBlocks(sorted);
+        }
+      } catch {
+        if (isMounted) {
+          setBuilderBlocks([]);
+        }
+      } finally {
+        if (isMounted) {
+          setBuilderLoading(false);
+        }
+      }
+    };
+
+    if (id) {
+      loadBuilderBlocks();
     }
 
     return () => {
@@ -1002,184 +1058,204 @@ export default function TripDetailPage() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <h2 style={{ margin: 0 }}>Itinerary</h2>
               <Link to={`/trip/${id}/itinerary-builder`}>
-                <button>Open Itinerary Builder</button>
+                <button
+                  style={{
+                    backgroundColor: "#2563eb",
+                    color: "white",
+                    padding: "10px 20px",
+                    border: "none",
+                    borderRadius: "6px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Open Itinerary Builder
+                </button>
               </Link>
             </div>
 
+            {/* Builder Preview - next 6 blocks */}
             <div style={{ marginTop: 20 }}>
-              <h3>Add Itinerary Item</h3>
-              <form onSubmit={handleItinerarySubmit}>
-                <div>
-                  <label>
-                    Date
-                    <input
-                      type="date"
-                      name="date"
-                      value={itineraryForm.date}
-                      onChange={handleItineraryFormChange}
-                      required
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Start Time (optional)
-                    <input
-                      type="time"
-                      name="start_time"
-                      value={itineraryForm.start_time}
-                      onChange={handleItineraryFormChange}
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Title
-                    <input
-                      name="title"
-                      value={itineraryForm.title}
-                      onChange={handleItineraryFormChange}
-                      required
-                    />
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Type
-                    <select
-                      name="type"
-                      value={itineraryForm.type}
-                      onChange={handleItineraryFormChange}
-                      required
+              {builderLoading ? (
+                <p style={{ color: "#6b7280" }}>Loading preview...</p>
+              ) : builderBlocks.length === 0 ? (
+                <p style={{ color: "#6b7280", fontStyle: "italic" }}>
+                  Nothing scheduled yet. Use the Itinerary Builder to add events.
+                </p>
+              ) : (
+                <div style={{ border: "1px solid #e5e7eb", borderRadius: "8px", overflow: "hidden" }}>
+                  {builderBlocks.slice(0, 6).map((block, idx) => (
+                    <div
+                      key={block.id}
+                      style={{
+                        padding: "12px 16px",
+                        borderBottom: idx < Math.min(builderBlocks.length, 6) - 1 ? "1px solid #e5e7eb" : "none",
+                        display: "flex",
+                        gap: "16px",
+                        alignItems: "flex-start",
+                      }}
                     >
-                      <option value="golf">Golf</option>
-                      <option value="meal">Meal</option>
-                      <option value="travel">Travel</option>
-                      <option value="lodging">Lodging</option>
-                      <option value="misc">Misc</option>
-                    </select>
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Link to Round (optional)
-                    <select
-                      name="round_id"
-                      value={itineraryForm.round_id}
-                      onChange={handleItineraryFormChange}
-                    >
-                      <option value="">None</option>
-                      {rounds.map((round) => (
-                        <option key={round.id} value={round.id}>
-                          {round.course_name} - {new Date(round.date).toLocaleDateString()}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <div>
-                  <label>
-                    Notes
-                    <textarea
-                      name="notes"
-                      value={itineraryForm.notes}
-                      onChange={handleItineraryFormChange}
-                      rows={3}
-                    />
-                  </label>
-                </div>
-                <button type="submit" disabled={isSubmittingItinerary}>
-                  {isSubmittingItinerary ? "Adding..." : "Add itinerary item"}
-                </button>
-              </form>
-            </div>
-
-            <div style={{ marginTop: 40 }}>
-              <h3>All Blocks</h3>
-              {itineraryLoading ? <p>Loading itinerary...</p> : null}
-              {!itineraryLoading && itineraryBlocks.length === 0 ? <p>Nothing scheduled yet.</p> : null}
-              {!itineraryLoading && itineraryBlocks.length > 0 ? (
-                <div>
-                  {(() => {
-                    // Group blocks by date
-                    const grouped = itineraryBlocks.reduce((acc, block) => {
-                      const dateKey = block.date;
-                      if (!acc[dateKey]) {
-                        acc[dateKey] = [];
-                      }
-                      acc[dateKey].push(block);
-                      return acc;
-                    }, {} as Record<string, ItineraryBlock[]>);
-
-                    // Sort dates and blocks within each date
-                    const sortedDays = Object.entries(grouped)
-                      .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
-                      .map(([date, blocks]) => ({
-                        date,
-                        blocks: blocks.sort((a, b) => {
-                          // Sort by start_time with nulls last
-                          if (a.start_time && b.start_time) {
-                            return a.start_time.localeCompare(b.start_time);
-                          }
-                          if (!a.start_time && b.start_time) return 1;
-                          if (a.start_time && !b.start_time) return -1;
-                          // Both null, use created_at as tiebreaker
-                          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-                        })
-                      }));
-
-                    return sortedDays.map(({ date, blocks }) => (
-                      <div key={date} style={{ marginBottom: 40 }}>
-                        <h4 style={{ borderBottom: "1px solid #ccc", paddingBottom: 8 }}>
-                          {new Date(date).toLocaleDateString("en-US", {
-                            weekday: "short",
-                            month: "short",
-                            day: "numeric"
-                          })}
-                        </h4>
-                        <ul style={{ marginTop: 12 }}>
-                          {blocks.map((block) => {
-                            const linkedRound = block.round_id
-                              ? rounds.find((r) => r.id === block.round_id)
-                              : null;
-
-                            return (
-                              <li key={block.id} style={{ marginBottom: 20 }}>
-                                <div>
-                                  <strong>{block.title}</strong> ({block.type})
-                                  {block.start_time ? (
-                                    <span style={{ marginLeft: 8, color: "#666" }}>
-                                      {block.start_time}
-                                    </span>
-                                  ) : (
-                                    <span style={{ marginLeft: 8, color: "#999" }}>
-                                      Anytime
-                                    </span>
-                                  )}
-                                </div>
-                                {linkedRound ? (
-                                  <div style={{ fontSize: "0.9em", color: "#666", marginTop: 4 }}>
-                                    Linked to: <a href={`#round-${linkedRound.id}`} style={{ color: "#0066cc" }}>
-                                      {linkedRound.course_name}
-                                    </a>
-                                  </div>
-                                ) : null}
-                                {block.notes ? <div>Notes: {block.notes}</div> : null}
-                                <div style={{ marginTop: 10 }}>
-                                  <button onClick={() => handleItineraryDelete(block.id)}>
-                                    Delete item
-                                  </button>
-                                </div>
-                              </li>
-                            );
-                          })}
-                        </ul>
+                      <div style={{ minWidth: "80px", color: "#6b7280", fontSize: "0.875rem" }}>
+                        {new Date(block.dayDate + "T12:00:00").toLocaleDateString("en-US", {
+                          weekday: "short",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                        {block.startTime && (
+                          <div style={{ fontWeight: 500 }}>{block.startTime}</div>
+                        )}
                       </div>
-                    ));
-                  })()}
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 500, color: "#111827" }}>{block.title}</div>
+                        {block.location && (
+                          <div style={{ color: "#9ca3af", fontSize: "0.875rem" }}>{block.location}</div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {builderBlocks.length > 6 && (
+                    <div style={{ padding: "8px 16px", backgroundColor: "#f9fafb", textAlign: "center" }}>
+                      <Link
+                        to={`/trip/${id}/itinerary-builder`}
+                        style={{ color: "#2563eb", fontSize: "0.875rem" }}
+                      >
+                        +{builderBlocks.length - 6} more in builder
+                      </Link>
+                    </div>
+                  )}
                 </div>
-              ) : null}
+              )}
             </div>
+
+            {/* Legacy form toggle */}
+            <div style={{ marginTop: 24 }}>
+              <button
+                type="button"
+                onClick={() => setShowLegacyForm(!showLegacyForm)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#6b7280",
+                  fontSize: "0.875rem",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                {showLegacyForm ? "▼" : "▶"} Legacy: Add Item (advanced)
+              </button>
+            </div>
+
+            {showLegacyForm && (
+              <div style={{ marginTop: 16, padding: "16px", backgroundColor: "#f9fafb", borderRadius: "8px" }}>
+                <h3 style={{ margin: "0 0 16px 0", fontSize: "1rem" }}>Add Itinerary Item</h3>
+                <form onSubmit={handleItinerarySubmit}>
+                  <div>
+                    <label>
+                      Date
+                      <input
+                        type="date"
+                        name="date"
+                        value={itineraryForm.date}
+                        onChange={handleItineraryFormChange}
+                        required
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <label>
+                      Start Time (optional)
+                      <input
+                        type="time"
+                        name="start_time"
+                        value={itineraryForm.start_time}
+                        onChange={handleItineraryFormChange}
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <label>
+                      Title
+                      <input
+                        name="title"
+                        value={itineraryForm.title}
+                        onChange={handleItineraryFormChange}
+                        required
+                      />
+                    </label>
+                  </div>
+                  <div>
+                    <label>
+                      Type
+                      <select
+                        name="type"
+                        value={itineraryForm.type}
+                        onChange={handleItineraryFormChange}
+                        required
+                      >
+                        <option value="golf">Golf</option>
+                        <option value="meal">Meal</option>
+                        <option value="travel">Travel</option>
+                        <option value="lodging">Lodging</option>
+                        <option value="misc">Misc</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div>
+                    <label>
+                      Link to Round (optional)
+                      <select
+                        name="round_id"
+                        value={itineraryForm.round_id}
+                        onChange={handleItineraryFormChange}
+                      >
+                        <option value="">None</option>
+                        {rounds.map((round) => (
+                          <option key={round.id} value={round.id}>
+                            {round.course_name} - {new Date(round.date).toLocaleDateString()}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div>
+                    <label>
+                      Notes
+                      <textarea
+                        name="notes"
+                        value={itineraryForm.notes}
+                        onChange={handleItineraryFormChange}
+                        rows={3}
+                      />
+                    </label>
+                  </div>
+                  <button type="submit" disabled={isSubmittingItinerary}>
+                    {isSubmittingItinerary ? "Adding..." : "Add itinerary item"}
+                  </button>
+                </form>
+
+                <div style={{ marginTop: 24 }}>
+                  <h4>Legacy Blocks</h4>
+                  {itineraryLoading ? <p>Loading...</p> : null}
+                  {!itineraryLoading && itineraryBlocks.length === 0 ? <p>None.</p> : null}
+                  {!itineraryLoading && itineraryBlocks.length > 0 ? (
+                    <ul style={{ margin: 0, paddingLeft: "20px" }}>
+                      {itineraryBlocks.map((block) => (
+                        <li key={block.id} style={{ marginBottom: 8 }}>
+                          <strong>{block.title}</strong> ({block.type})
+                          {block.start_time && <span style={{ marginLeft: 8, color: "#666" }}>{block.start_time}</span>}
+                          <button
+                            onClick={() => handleItineraryDelete(block.id)}
+                            style={{ marginLeft: 12, fontSize: "0.75rem" }}
+                          >
+                            Delete
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              </div>
+            )}
           </div>
 
           <div style={{ marginTop: 60 }}>
