@@ -999,7 +999,12 @@ export default function TripDetailPage() {
           </div>
 
           <div style={{ marginTop: 60 }}>
-            <h2>Itinerary</h2>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <h2 style={{ margin: 0 }}>Itinerary</h2>
+              <Link to={`/trip/${id}/itinerary-builder`}>
+                <button>Open Itinerary Builder</button>
+              </Link>
+            </div>
 
             <div style={{ marginTop: 20 }}>
               <h3>Add Itinerary Item</h3>

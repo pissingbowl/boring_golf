@@ -78,6 +78,77 @@ function getTodayDate(): string {
   return new Date().toISOString().split("T")[0];
 }
 
+// Truncate title for display
+function truncateTitle(title: string, maxLen = 20): string {
+  if (title.length <= maxLen) return title;
+  return title.slice(0, maxLen - 1) + "…";
+}
+
+// Generate undo description text
+function getUndoDescription(entry: UndoEntry | null, blocks: ItineraryBuilderBlock[]): string | null {
+  if (!entry) return null;
+  switch (entry.type) {
+    case "reorder":
+      return `reordered ${formatDate(entry.dayDate)}`;
+    case "move": {
+      const block = blocks.find((b) => b.id === entry.blockId);
+      const title = block ? truncateTitle(block.title) : "block";
+      return `moved "${title}" from ${formatDate(entry.previousDayDate)}`;
+    }
+    case "create": {
+      const block = blocks.find((b) => b.id === entry.blockId);
+      const title = block ? truncateTitle(block.title) : "block";
+      return `created "${title}"`;
+    }
+    case "edit": {
+      const title = truncateTitle(entry.previousData.title || "block");
+      return `edited "${title}"`;
+    }
+    case "delete":
+      return `deleted "${truncateTitle(entry.deletedBlock.title)}"`;
+    default:
+      return null;
+  }
+}
+
+// Scroll to element by id (smooth scroll)
+function scrollToElement(id: string): void {
+  // Small delay to allow DOM to update after state change
+  setTimeout(() => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, 100);
+}
+
+// Undo entry types
+type UndoEntry =
+  | {
+      type: "reorder";
+      dayDate: string;
+      previousBlockIds: string[];
+    }
+  | {
+      type: "move";
+      blockId: string;
+      previousDayDate: string;
+      previousSortOrder: number;
+    }
+  | {
+      type: "create";
+      blockId: string;
+    }
+  | {
+      type: "edit";
+      blockId: string;
+      previousData: Partial<ItineraryBuilderBlock>;
+    }
+  | {
+      type: "delete";
+      deletedBlock: ItineraryBuilderBlock;
+    };
+
 export default function ItineraryBuilderPage() {
   const { id } = useParams<{ id: string }>();
   const [blocks, setBlocks] = useState<ItineraryBuilderBlock[]>([]);
@@ -104,6 +175,15 @@ export default function ItineraryBuilderPage() {
   // Drag state
   const [draggedBlockId, setDraggedBlockId] = useState<string | null>(null);
   const [draggedFromDay, setDraggedFromDay] = useState<string | null>(null);
+  const [dragOverDay, setDragOverDay] = useState<string | null>(null);
+
+  // Delete state
+  const [deletingBlockId, setDeletingBlockId] = useState<string | null>(null);
+
+  // Undo state
+  const [lastUndo, setLastUndo] = useState<UndoEntry | null>(null);
+  const [isUndoing, setIsUndoing] = useState(false);
+  const [undoMessage, setUndoMessage] = useState<string | null>(null);
 
   const loadBlocks = async () => {
     if (!id) return;
@@ -203,6 +283,17 @@ export default function ItineraryBuilderPage() {
     setActionError(null);
     try {
       if (editingBlock) {
+        // Store previous data for undo
+        const previousData: Partial<ItineraryBuilderBlock> = {
+          dayDate: editingBlock.dayDate,
+          title: editingBlock.title,
+          startTime: editingBlock.startTime,
+          duration: editingBlock.duration,
+          location: editingBlock.location,
+          notes: editingBlock.notes,
+          status: editingBlock.status,
+        };
+
         // Edit mode - PATCH existing block
         const payload: Record<string, unknown> = {
           dayDate: formDayDate,
@@ -216,6 +307,17 @@ export default function ItineraryBuilderPage() {
 
         await http.patch(`/api/itinerary/builder/${editingBlock.id}`, payload);
         console.log("[BG] block updated");
+
+        // Store undo entry on success
+        setLastUndo({
+          type: "edit",
+          blockId: editingBlock.id,
+          previousData,
+        });
+
+        // Refetch blocks and scroll to edited block
+        await loadBlocks();
+        scrollToElement(`block-${editingBlock.id}`);
       } else {
         // Create mode - POST new block
         const payload = {
@@ -231,12 +333,19 @@ export default function ItineraryBuilderPage() {
           status: "open" as const,
         };
 
-        await http.post(`/api/trips/${id}/itinerary/builder`, payload);
+        const created = await http.post<ItineraryBuilderBlock>(`/api/trips/${id}/itinerary/builder`, payload);
         console.log("[BG] block created");
-      }
 
-      // Refetch blocks
-      await loadBlocks();
+        // Store undo entry on success
+        setLastUndo({
+          type: "create",
+          blockId: created.id,
+        });
+
+        // Refetch blocks and scroll to new block
+        await loadBlocks();
+        scrollToElement(`block-${created.id}`);
+      }
 
       // Close modal
       setIsModalOpen(false);
@@ -266,8 +375,9 @@ export default function ItineraryBuilderPage() {
     e.dataTransfer.dropEffect = "move";
   };
 
-  const handleDrop = async (e: React.DragEvent, targetBlockId: string, targetDayDate: string) => {
+  const handleDrop = async (e: React.DragEvent, targetBlockId: string | null, targetDayDate: string) => {
     e.preventDefault();
+    setDragOverDay(null);
 
     // Disable drag when modal is open
     if (isModalOpen) {
@@ -276,8 +386,7 @@ export default function ItineraryBuilderPage() {
       return;
     }
 
-    // Only allow reorder within the same day
-    if (!draggedBlockId || !draggedFromDay || draggedFromDay !== targetDayDate) {
+    if (!draggedBlockId || !draggedFromDay) {
       setDraggedBlockId(null);
       setDraggedFromDay(null);
       return;
@@ -285,6 +394,96 @@ export default function ItineraryBuilderPage() {
 
     // Don't do anything if dropping on itself
     if (draggedBlockId === targetBlockId) {
+      setDraggedBlockId(null);
+      setDraggedFromDay(null);
+      return;
+    }
+
+    // Cross-day move
+    if (draggedFromDay !== targetDayDate) {
+      // Calculate target sort order
+      const targetDayBlocks = blocksByDay[targetDayDate] || [];
+      let targetSortOrder: number;
+
+      if (targetBlockId) {
+        // Dropping on a specific block - insert at that position
+        const targetIndex = targetDayBlocks.findIndex((b) => b.id === targetBlockId);
+        targetSortOrder = targetIndex >= 0 ? targetIndex : targetDayBlocks.length;
+      } else {
+        // Dropping on day header/empty area - append to end
+        targetSortOrder = targetDayBlocks.length;
+      }
+
+      // Find the dragged block for optimistic update
+      const draggedBlock = blocks.find((b) => b.id === draggedBlockId);
+      if (!draggedBlock) {
+        setDraggedBlockId(null);
+        setDraggedFromDay(null);
+        return;
+      }
+
+      // Optimistic update: move block to new day
+      const previousBlocks = [...blocks];
+      const updatedBlocks = blocks
+        .map((block) => {
+          if (block.id === draggedBlockId) {
+            return { ...block, dayDate: targetDayDate, sortOrder: targetSortOrder };
+          }
+          // Adjust sort orders in source day
+          if (block.dayDate === draggedFromDay && block.sortOrder > draggedBlock.sortOrder) {
+            return { ...block, sortOrder: block.sortOrder - 1 };
+          }
+          // Adjust sort orders in target day
+          if (block.dayDate === targetDayDate && block.sortOrder >= targetSortOrder) {
+            return { ...block, sortOrder: block.sortOrder + 1 };
+          }
+          return block;
+        })
+        .sort((a, b) => {
+          if (a.dayDate !== b.dayDate) return a.dayDate.localeCompare(b.dayDate);
+          return a.sortOrder - b.sortOrder;
+        });
+      setBlocks(updatedBlocks);
+
+      // Clear drag state
+      setDraggedBlockId(null);
+      setDraggedFromDay(null);
+
+      // Store previous position for undo
+      const previousDayDate = draggedBlock.dayDate;
+      const previousSortOrder = draggedBlock.sortOrder;
+
+      // POST move to server
+      try {
+        await http.post(`/api/itinerary/builder/${draggedBlockId}/move`, {
+          newDayDate: targetDayDate,
+          newSortOrder: targetSortOrder,
+        });
+        console.log("[BG] block moved to different day");
+
+        // Store undo entry on success
+        setLastUndo({
+          type: "move",
+          blockId: draggedBlockId,
+          previousDayDate,
+          previousSortOrder,
+        });
+
+        // Re-fetch to ensure consistency and scroll to new day
+        await loadBlocks();
+        scrollToElement(`day-${targetDayDate}`);
+      } catch (err) {
+        console.error("[BG] Failed to move block:", err);
+        const message = err instanceof Error ? err.message : "Unknown error";
+        setActionError(`Failed to move block: ${message}`);
+        // Rollback optimistic update
+        setBlocks(previousBlocks);
+      }
+      return;
+    }
+
+    // Same-day reorder (existing logic)
+    if (!targetBlockId) {
       setDraggedBlockId(null);
       setDraggedFromDay(null);
       return;
@@ -324,6 +523,9 @@ export default function ItineraryBuilderPage() {
     setDraggedBlockId(null);
     setDraggedFromDay(null);
 
+    // Store undo entry before reorder (use original order)
+    const previousBlockIds = dayBlocks.map((b) => b.id);
+
     // POST reorder to server
     try {
       await http.post(`/api/trips/${id}/itinerary/builder/reorder`, {
@@ -331,6 +533,13 @@ export default function ItineraryBuilderPage() {
         blockIds,
       });
       console.log("[BG] blocks reordered");
+
+      // Store undo entry on success
+      setLastUndo({
+        type: "reorder",
+        dayDate: targetDayDate,
+        previousBlockIds,
+      });
 
       // Re-fetch to ensure consistency
       await loadBlocks();
@@ -346,6 +555,152 @@ export default function ItineraryBuilderPage() {
   const handleDragEnd = () => {
     setDraggedBlockId(null);
     setDraggedFromDay(null);
+    setDragOverDay(null);
+  };
+
+  // Day-level drag handlers for cross-day drops
+  const handleDayDragOver = (e: React.DragEvent, dayDate: string) => {
+    if (isModalOpen || !draggedBlockId) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverDay !== dayDate) {
+      setDragOverDay(dayDate);
+    }
+  };
+
+  const handleDayDragLeave = (e: React.DragEvent) => {
+    // Only clear if leaving the day container entirely
+    const relatedTarget = e.relatedTarget as HTMLElement;
+    if (!relatedTarget || !e.currentTarget.contains(relatedTarget)) {
+      setDragOverDay(null);
+    }
+  };
+
+  const handleDayDrop = (e: React.DragEvent, dayDate: string) => {
+    // Drop on day header or empty area - append to end
+    handleDrop(e, null, dayDate);
+  };
+
+  // Delete block handler
+  const handleDelete = async (block: ItineraryBuilderBlock) => {
+    // Confirmation dialog
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${block.title}"?\n\nThis action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setDeletingBlockId(block.id);
+    setActionError(null);
+
+    // Optimistic removal
+    const previousBlocks = [...blocks];
+    const updatedBlocks = blocks
+      .filter((b) => b.id !== block.id)
+      .map((b) => {
+        // Adjust sort orders for blocks in the same day after the deleted block
+        if (b.dayDate === block.dayDate && b.sortOrder > block.sortOrder) {
+          return { ...b, sortOrder: b.sortOrder - 1 };
+        }
+        return b;
+      });
+    setBlocks(updatedBlocks);
+
+    try {
+      await http.delete(`/api/itinerary/builder/${block.id}`);
+      console.log("[BG] block deleted:", block.id);
+
+      // Store undo entry on success (with full block data to recreate)
+      setLastUndo({
+        type: "delete",
+        deletedBlock: block,
+      });
+    } catch (err) {
+      console.error("[BG] Failed to delete block:", err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setActionError(`Failed to delete block: ${message}`);
+      // Rollback
+      setBlocks(previousBlocks);
+    } finally {
+      setDeletingBlockId(null);
+    }
+  };
+
+  // Undo handler
+  const handleUndo = async () => {
+    if (!lastUndo || isUndoing || isModalOpen) return;
+
+    setIsUndoing(true);
+    setActionError(null);
+
+    try {
+      switch (lastUndo.type) {
+        case "reorder": {
+          // Restore previous block order by calling reorder endpoint
+          await http.post(`/api/trips/${id}/itinerary/builder/reorder`, {
+            dayDate: lastUndo.dayDate,
+            blockIds: lastUndo.previousBlockIds,
+          });
+          console.log("[BG] undo reorder");
+          break;
+        }
+        case "move": {
+          // Move block back to previous day/position
+          await http.post(`/api/itinerary/builder/${lastUndo.blockId}/move`, {
+            newDayDate: lastUndo.previousDayDate,
+            newSortOrder: lastUndo.previousSortOrder,
+          });
+          console.log("[BG] undo move");
+          break;
+        }
+        case "create": {
+          // Delete the created block
+          await http.delete(`/api/itinerary/builder/${lastUndo.blockId}`);
+          console.log("[BG] undo create (deleted block)");
+          break;
+        }
+        case "edit": {
+          // PATCH back the old fields
+          await http.patch(`/api/itinerary/builder/${lastUndo.blockId}`, lastUndo.previousData);
+          console.log("[BG] undo edit");
+          break;
+        }
+        case "delete": {
+          // Re-create the deleted block
+          const { deletedBlock } = lastUndo;
+          const payload = {
+            dayDate: deletedBlock.dayDate,
+            sortOrder: deletedBlock.sortOrder,
+            blockType: deletedBlock.blockType,
+            category: deletedBlock.category,
+            title: deletedBlock.title,
+            startTime: deletedBlock.startTime || undefined,
+            duration: deletedBlock.duration || undefined,
+            location: deletedBlock.location || undefined,
+            notes: deletedBlock.notes || undefined,
+            status: deletedBlock.status,
+          };
+          await http.post(`/api/trips/${id}/itinerary/builder`, payload);
+          console.log("[BG] undo delete (recreated block)");
+          break;
+        }
+      }
+
+      // Reload blocks to get current server state
+      await loadBlocks();
+
+      // Clear undo entry and show success message
+      setLastUndo(null);
+      setUndoMessage("Undid last change.");
+      setTimeout(() => setUndoMessage(null), 2000);
+    } catch (err) {
+      console.error("[BG] Failed to undo:", err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      setActionError(`Failed to undo: ${message}`);
+      // Reload to restore server state
+      await loadBlocks();
+    } finally {
+      setIsUndoing(false);
+    }
   };
 
   return (
@@ -368,6 +723,21 @@ export default function ItineraryBuilderPage() {
             <span className="text-sm text-gray-500">
               {blocks.length} block{blocks.length !== 1 ? "s" : ""}
             </span>
+            <div className="flex flex-col items-end">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={!lastUndo || isUndoing || isModalOpen}
+                className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isUndoing ? "Undoing..." : "Undo"}
+              </button>
+              {lastUndo && !isUndoing && (
+                <span className="text-xs text-gray-400 mt-1">
+                  {getUndoDescription(lastUndo, blocks)}
+                </span>
+              )}
+            </div>
             <button
               type="button"
               onClick={openCreateModal}
@@ -389,6 +759,20 @@ export default function ItineraryBuilderPage() {
               type="button"
               onClick={() => setActionError(null)}
               className="text-red-500 hover:text-red-700 font-medium text-sm"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        {/* Undo Success Banner */}
+        {undoMessage && (
+          <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center justify-between">
+            <span className="text-green-700">{undoMessage}</span>
+            <button
+              type="button"
+              onClick={() => setUndoMessage(null)}
+              className="text-green-500 hover:text-green-700 font-medium text-sm"
             >
               Dismiss
             </button>
@@ -433,13 +817,32 @@ export default function ItineraryBuilderPage() {
           <div className="space-y-6">
             {sortedDays.map((dayDate) => {
               const dayBlocks = blocksByDay[dayDate];
+              const isDragOver = dragOverDay === dayDate && draggedFromDay !== dayDate;
               return (
-                <div key={dayDate} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <div
+                  key={dayDate}
+                  id={`day-${dayDate}`}
+                  className={`bg-white rounded-lg shadow-sm border overflow-hidden transition-colors ${
+                    isDragOver
+                      ? "border-blue-400 ring-2 ring-blue-200"
+                      : "border-gray-200"
+                  }`}
+                  onDragOver={(e) => handleDayDragOver(e, dayDate)}
+                  onDragLeave={handleDayDragLeave}
+                  onDrop={(e) => handleDayDrop(e, dayDate)}
+                >
                   {/* Day Header */}
-                  <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
+                  <div className={`px-4 py-3 border-b transition-colors ${
+                    isDragOver ? "bg-blue-50 border-blue-200" : "bg-gray-50 border-gray-200"
+                  }`}>
                     <div className="flex items-center justify-between">
                       <h2 className="font-semibold text-gray-900">
                         {formatDate(dayDate)}
+                        {isDragOver && (
+                          <span className="ml-2 text-sm font-normal text-blue-600">
+                            Drop here to move
+                          </span>
+                        )}
                       </h2>
                       <span className="text-sm text-gray-500">
                         {dayBlocks.length} event{dayBlocks.length !== 1 ? "s" : ""}
@@ -457,6 +860,7 @@ export default function ItineraryBuilderPage() {
                       return (
                         <div
                           key={block.id}
+                          id={`block-${block.id}`}
                           draggable={!isModalOpen}
                           onDragStart={(e) => handleDragStart(e, block.id, dayDate)}
                           onDragOver={handleDragOver}
@@ -512,9 +916,23 @@ export default function ItineraryBuilderPage() {
                               e.stopPropagation();
                               openEditModal(block);
                             }}
-                            className="ml-3 px-2 py-1 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors"
+                            disabled={deletingBlockId === block.id}
+                            className="ml-3 px-2 py-1 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             Edit
+                          </button>
+
+                          {/* Delete button */}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(block);
+                            }}
+                            disabled={deletingBlockId === block.id}
+                            className="ml-1 px-2 py-1 text-xs text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {deletingBlockId === block.id ? "Deleting..." : "Delete"}
                           </button>
                         </div>
                       );
@@ -619,9 +1037,10 @@ export default function ItineraryBuilderPage() {
                   Start Time <span className="text-gray-400">(optional)</span>
                 </label>
                 <input
-                  type="time"
+                  type="text"
                   value={formStartTime}
                   onChange={(e) => setFormStartTime(e.target.value)}
+                  placeholder="e.g., 8:30 AM or 14:00"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
