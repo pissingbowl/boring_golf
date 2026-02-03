@@ -3,6 +3,129 @@ import { useParams, Link } from "react-router-dom";
 import { http } from "@/lib/http";
 import type { ItineraryBuilderBlock } from "@shared/domain";
 
+/**
+ * ============================================================================
+ * UI RULES - Itinerary Builder
+ * ============================================================================
+ *
+ * HIERARCHY
+ * - Day headers are the primary scannable anchors (bold, bg-gray-100, border-b-2)
+ * - Block titles are secondary; anchor types (tee_time, travel, check_in/out)
+ *   and locked blocks get font-semibold for visual weight
+ * - Meta info (time, location, summary) stays quiet (gray-500, text-xs/sm)
+ *
+ * VISUAL WEIGHT
+ * - Locked blocks: left border accent (border-l-2 border-gray-400) + semibold title
+ * - Anchor blocks: semibold title only (no border)
+ * - Normal blocks: medium weight, no accents
+ * - Status pills only shown when NOT "open" (open is the default, no need to display)
+ *
+ * ACTIONS
+ * - Row actions (Edit/Delete) are muted by default (opacity-40)
+ * - Actions reveal on row hover (group-hover:opacity-100)
+ * - Destructive actions use red on hover only, not at rest
+ * - Primary CTA (Add Block) is always visible in header
+ *
+ * DRAG AFFORDANCE
+ * - Drag handle (grip icon) is the only draggable element per row
+ * - Handle is muted (gray-300) at rest, darker on hover (gray-500)
+ * - Rows get subtle elevation on hover (shadow + rounded-md)
+ *
+ * FEEDBACK
+ * - Error banners: red-50 bg, red-200 border, red-700 text
+ * - Success banners: green-50 bg, green-200 border, green-700 text
+ * - Drag-over state: blue-400 border + ring-2 ring-blue-200
+ *
+ * ============================================================================
+ */
+
+// =============================================================================
+// DESIGN TOKENS
+// =============================================================================
+
+// Spacing scale (Tailwind class fragments)
+const SPACING = {
+  // Row-level
+  rowPadding: "px-4 py-2",
+  rowPaddingLocked: "px-4 py-2 pl-2", // reduced left for border-l
+  // Section-level
+  dayHeaderPadding: "px-4 py-3",
+  dayCardPadding: "pb-6",
+  sectionGap: "space-y-3",
+  sectionDividerMargin: "mt-6",
+  contentPadding: "px-6 py-8",
+  // Element gaps
+  pillGap: "gap-1.5",
+  actionGap: "ml-2",
+} as const;
+
+// Typography roles (Tailwind class fragments)
+const TYPOGRAPHY = {
+  // Headers
+  pageTitle: "text-2xl font-bold text-gray-900",
+  dayHeader: "text-base font-bold text-gray-900",
+  modalTitle: "text-xl font-semibold text-gray-900",
+  // Block content
+  blockTitle: "font-medium text-gray-900 truncate",
+  blockTitleEmphasis: "font-semibold text-gray-900 truncate", // for anchor/locked
+  blockMeta: "text-xs text-gray-500 truncate",
+  blockTime: "text-sm font-medium text-gray-500",
+  // Supporting text
+  daySummary: "text-xs text-gray-500",
+  emptyState: "text-sm text-gray-400 italic",
+  undoHint: "text-xs text-gray-400",
+  // Form labels
+  formLabel: "block text-sm font-medium text-gray-700 mb-1",
+  formHint: "text-gray-400",
+} as const;
+
+// Color semantics (Tailwind class fragments)
+const COLORS = {
+  // Actions
+  primaryAction: "bg-blue-600 text-white hover:bg-blue-700",
+  secondaryAction: "bg-gray-100 text-gray-700 hover:bg-gray-200",
+  // Row actions (quiet by default)
+  actionMuted: "text-gray-500",
+  actionEditHover: "hover:text-blue-700 hover:bg-blue-50",
+  actionDeleteHover: "hover:text-red-700 hover:bg-red-50",
+  // Feedback
+  errorBg: "bg-red-50 border border-red-200",
+  errorText: "text-red-700",
+  successBg: "bg-green-50 border border-green-200",
+  successText: "text-green-700",
+  // Drag states
+  dragOver: "border-blue-400 ring-2 ring-blue-200",
+  dragOverHeader: "bg-blue-50 border-blue-300",
+  dragging: "opacity-50 bg-gray-100",
+  // Locked visual gravity
+  lockedAccent: "border-l-2 border-gray-400",
+  // Surfaces
+  dayHeaderBg: "bg-gray-100 border-gray-300",
+  cardBorder: "border-gray-300",
+  divider: "border-gray-200",
+} as const;
+
+// Interaction patterns
+const INTERACTIONS = {
+  // Row hover
+  rowHover: "hover:bg-gray-50 hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:rounded-md",
+  // Action visibility
+  actionsHidden: "opacity-40",
+  actionsVisible: "group-hover:opacity-100",
+  // Transitions
+  transition: "transition",
+  transitionColors: "transition-colors",
+  transitionOpacity: "transition-opacity",
+  // Disabled state
+  disabled: "disabled:opacity-50 disabled:cursor-not-allowed",
+  // Drag handle
+  dragHandle: "cursor-grab text-gray-300 hover:text-gray-500",
+  dragHandleDisabled: "cursor-default text-gray-200",
+} as const;
+
+// Anchor block types that get visual emphasis
+const ANCHOR_BLOCK_TYPES = ["tee_time", "travel", "check_in", "check_out"] as const;
+
 // Category colors from the spec
 const CATEGORY_COLORS: Record<string, string> = {
   meal: "#E67E22",
@@ -585,7 +708,7 @@ export default function ItineraryBuilderPage() {
   const handleDelete = async (block: ItineraryBuilderBlock) => {
     // Confirmation dialog
     const confirmed = window.confirm(
-      `Are you sure you want to delete "${block.title}"?\n\nThis action cannot be undone.`
+      `Delete "${block.title}"?\n\nYou can undo this with the Undo button.`
     );
     if (!confirmed) return;
 
@@ -765,19 +888,21 @@ export default function ItineraryBuilderPage() {
           </div>
         )}
 
-        {/* Undo Success Banner */}
-        {undoMessage && (
-          <div className="mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center justify-between">
-            <span className="text-green-700">{undoMessage}</span>
-            <button
-              type="button"
-              onClick={() => setUndoMessage(null)}
-              className="text-green-500 hover:text-green-700 font-medium text-sm"
-            >
-              Dismiss
-            </button>
-          </div>
-        )}
+        {/* Undo Success Banner - with micro transition */}
+        <div
+          className={`mb-4 bg-green-50 border border-green-200 rounded-lg p-4 flex items-center justify-between transition duration-200 ease-out ${
+            undoMessage ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1 pointer-events-none h-0 p-0 mb-0 overflow-hidden"
+          }`}
+        >
+          <span className="text-green-700">{undoMessage}</span>
+          <button
+            type="button"
+            onClick={() => setUndoMessage(null)}
+            className="text-green-500 hover:text-green-700 font-medium text-sm"
+          >
+            Dismiss
+          </button>
+        </div>
 
         {/* Loading */}
         {loading && (
@@ -814,130 +939,164 @@ export default function ItineraryBuilderPage() {
 
         {/* Day groups */}
         {!loading && !error && sortedDays.length > 0 && (
-          <div className="space-y-6">
-            {sortedDays.map((dayDate) => {
+          <div className="space-y-3">
+            {sortedDays.map((dayDate, dayIndex) => {
               const dayBlocks = blocksByDay[dayDate];
               const isDragOver = dragOverDay === dayDate && draggedFromDay !== dayDate;
+              const lockedCount = dayBlocks.filter((b) => b.status === "locked").length;
+              const isLastDay = dayIndex === sortedDays.length - 1;
               return (
-                <div
-                  key={dayDate}
-                  id={`day-${dayDate}`}
-                  className={`bg-white rounded-lg shadow-sm border overflow-hidden transition-colors ${
-                    isDragOver
-                      ? "border-blue-400 ring-2 ring-blue-200"
-                      : "border-gray-200"
-                  }`}
-                  onDragOver={(e) => handleDayDragOver(e, dayDate)}
-                  onDragLeave={handleDayDragLeave}
-                  onDrop={(e) => handleDayDrop(e, dayDate)}
-                >
-                  {/* Day Header */}
-                  <div className={`px-4 py-3 border-b transition-colors ${
-                    isDragOver ? "bg-blue-50 border-blue-200" : "bg-gray-50 border-gray-200"
-                  }`}>
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-semibold text-gray-900">
-                        {formatDate(dayDate)}
-                        {isDragOver && (
-                          <span className="ml-2 text-sm font-normal text-blue-600">
-                            Drop here to move
-                          </span>
-                        )}
-                      </h2>
-                      <span className="text-sm text-gray-500">
-                        {dayBlocks.length} event{dayBlocks.length !== 1 ? "s" : ""}
-                      </span>
+                <div key={dayDate}>
+                  <div
+                    id={`day-${dayDate}`}
+                    className={`bg-white rounded-lg shadow-sm border overflow-hidden transition-colors pb-6 ${
+                      isDragOver
+                        ? "border-blue-400 ring-2 ring-blue-200"
+                        : "border-gray-300"
+                    }`}
+                    onDragOver={(e) => handleDayDragOver(e, dayDate)}
+                    onDragLeave={handleDayDragLeave}
+                    onDrop={(e) => handleDayDrop(e, dayDate)}
+                  >
+                    {/* Day Header - stronger visual section */}
+                    <div className={`px-4 py-3 border-b-2 transition-colors ${
+                      isDragOver ? "bg-blue-50 border-blue-300" : "bg-gray-100 border-gray-300"
+                    }`}>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-base font-bold text-gray-900">
+                            {formatDate(dayDate)}
+                            {isDragOver && (
+                              <span className="ml-2 text-sm font-normal text-blue-600">
+                                Drop here to move
+                              </span>
+                            )}
+                          </h2>
+                          {/* Day summary line */}
+                          <p className="text-xs text-gray-500 mt-0.5">
+                            {dayBlocks.length} block{dayBlocks.length !== 1 ? "s" : ""}
+                            {lockedCount > 0 && ` · ${lockedCount} locked`}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Empty day affordance */}
+                    {dayBlocks.length === 0 && (
+                      <p className="text-sm text-gray-400 italic py-4 px-4">
+                        No events yet — drag something here or add a block.
+                      </p>
+                    )}
+
+                    {/* Block rows */}
+                    <div className="divide-y divide-gray-100">
+                      {dayBlocks.map((block) => {
+                        const categoryColor = CATEGORY_COLORS[block.category] || "#6B7280";
+                        const categoryLabel = CATEGORY_LABELS[block.category] || block.category;
+                        const statusInfo = STATUS_DISPLAY[block.status] || STATUS_DISPLAY.open;
+                        // Anchor events get bolder styling for scannability (see UI RULES above)
+                        const isAnchor = (ANCHOR_BLOCK_TYPES as readonly string[]).includes(block.blockType);
+                        // Locked blocks get visual gravity (see UI RULES above)
+                        const isLocked = block.status === "locked";
+
+                        return (
+                          <div
+                            key={block.id}
+                            id={`block-${block.id}`}
+                            onDragOver={handleDragOver}
+                            onDrop={(e) => handleDrop(e, block.id, dayDate)}
+                            onDragEnd={handleDragEnd}
+                            className={`group flex items-center px-4 py-2 transition hover:bg-gray-50 hover:shadow-[0_1px_3px_rgba(0,0,0,0.06)] hover:rounded-md ${
+                              draggedBlockId === block.id ? "opacity-50 bg-gray-100" : ""
+                            } ${isLocked ? "border-l-2 border-gray-400 pl-2" : ""}`}
+                          >
+                            {/* Drag handle - only this initiates drag */}
+                            <div
+                              draggable={!isModalOpen}
+                              onDragStart={(e) => handleDragStart(e, block.id, dayDate)}
+                              className={`flex-shrink-0 w-6 flex items-center justify-center mr-1 ${
+                                isModalOpen ? "cursor-default text-gray-200" : "cursor-grab text-gray-300 hover:text-gray-500"
+                              }`}
+                              title="Drag to reorder"
+                            >
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M7 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM7 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM13 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
+                              </svg>
+                            </div>
+
+                            {/* Time (left) - narrower column */}
+                            <div className="w-16 flex-shrink-0 text-sm font-medium text-gray-500">
+                              {formatTime(block.startTime)}
+                            </div>
+
+                            {/* Title + Location (middle) - stacked for density */}
+                            <div className="flex-1 min-w-0 px-2">
+                              <div className={`${isAnchor || isLocked ? "font-semibold" : "font-medium"} text-gray-900 truncate`}>
+                                {block.title}
+                              </div>
+                              {block.location && (
+                                <div className="text-xs text-gray-500 truncate">
+                                  {block.location}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Category pill + status (only if not Open) */}
+                            <div className="flex items-center gap-1.5 flex-shrink-0 px-2">
+                              <span
+                                className="text-xs px-2 py-0.5 rounded-full font-medium"
+                                style={{
+                                  backgroundColor: categoryColor + "20",
+                                  color: categoryColor,
+                                }}
+                              >
+                                {categoryLabel}
+                              </span>
+                              {block.status !== "open" && (
+                                <span
+                                  className="text-xs px-2 py-0.5 rounded-full font-medium"
+                                  style={{
+                                    backgroundColor: statusInfo.color + "20",
+                                    color: statusInfo.color,
+                                  }}
+                                >
+                                  {statusInfo.label}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Actions - quieter by default, visible on row hover */}
+                            <div className="flex items-center opacity-40 group-hover:opacity-100 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEditModal(block);
+                                }}
+                                disabled={deletingBlockId === block.id}
+                                className="ml-2 px-2 py-1 text-xs text-gray-500 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDelete(block);
+                                }}
+                                disabled={deletingBlockId === block.id}
+                                className="ml-1 px-2 py-1 text-xs text-gray-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              >
+                                {deletingBlockId === block.id ? "..." : "Delete"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-
-                  {/* Block rows */}
-                  <div className="divide-y divide-gray-100">
-                    {dayBlocks.map((block) => {
-                      const categoryColor = CATEGORY_COLORS[block.category] || "#6B7280";
-                      const categoryLabel = CATEGORY_LABELS[block.category] || block.category;
-                      const statusInfo = STATUS_DISPLAY[block.status] || STATUS_DISPLAY.open;
-
-                      return (
-                        <div
-                          key={block.id}
-                          id={`block-${block.id}`}
-                          draggable={!isModalOpen}
-                          onDragStart={(e) => handleDragStart(e, block.id, dayDate)}
-                          onDragOver={handleDragOver}
-                          onDrop={(e) => handleDrop(e, block.id, dayDate)}
-                          onDragEnd={handleDragEnd}
-                          className={`flex items-center px-4 py-3 hover:bg-gray-50 transition-colors ${
-                            isModalOpen ? "cursor-default" : "cursor-grab"
-                          } ${draggedBlockId === block.id ? "opacity-50" : ""}`}
-                        >
-                          {/* Time (left) */}
-                          <div className="w-20 flex-shrink-0 text-sm font-medium text-gray-600">
-                            {formatTime(block.startTime)}
-                          </div>
-
-                          {/* Title (middle) */}
-                          <div className="flex-1 min-w-0 px-3">
-                            <span className="font-medium text-gray-900">
-                              {block.title}
-                            </span>
-                          </div>
-
-                          {/* Pills (category + status) */}
-                          <div className="flex items-center gap-2 flex-shrink-0 px-3">
-                            <span
-                              className="text-xs px-2 py-0.5 rounded-full font-medium"
-                              style={{
-                                backgroundColor: categoryColor + "20",
-                                color: categoryColor,
-                              }}
-                            >
-                              {categoryLabel}
-                            </span>
-                            <span
-                              className="text-xs px-2 py-0.5 rounded-full font-medium"
-                              style={{
-                                backgroundColor: statusInfo.color + "20",
-                                color: statusInfo.color,
-                              }}
-                            >
-                              {statusInfo.label}
-                            </span>
-                          </div>
-
-                          {/* Location (right) */}
-                          <div className="w-40 flex-shrink-0 text-right text-sm text-gray-500 truncate">
-                            {block.location || ""}
-                          </div>
-
-                          {/* Edit button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditModal(block);
-                            }}
-                            disabled={deletingBlockId === block.id}
-                            className="ml-3 px-2 py-1 text-xs text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            Edit
-                          </button>
-
-                          {/* Delete button */}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDelete(block);
-                            }}
-                            disabled={deletingBlockId === block.id}
-                            className="ml-1 px-2 py-1 text-xs text-red-600 hover:text-red-800 hover:bg-red-50 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {deletingBlockId === block.id ? "Deleting..." : "Delete"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {/* Day section divider - not after last day */}
+                  {!isLastDay && <div className="border-b border-gray-200 mt-6" />}
                 </div>
               );
             })}
