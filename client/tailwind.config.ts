@@ -11,6 +11,29 @@ export default {
         sm: ".1875rem", /* 3px */
       },
       colors: {
+        // Paper texture background
+        paper: "var(--bg-paper)",
+        "paper-hover": "var(--bg-paper-hover)",
+        // Ink colors for text
+        ink: {
+          DEFAULT: "var(--ink)",
+          secondary: "var(--ink-secondary)",
+          muted: "var(--ink-muted)",
+          inverse: "var(--ink-inverse)",
+        },
+        // Action colors
+        "action-primary": {
+          DEFAULT: "var(--action-primary)",
+          hover: "var(--action-primary-hover)",
+        },
+        // Border colors
+        "border-soft": "var(--border-soft)",
+        "border-default": "var(--border-default)",
+        "border-strong": "var(--border-strong)",
+        // Status colors
+        success: "var(--success)",
+        warning: "var(--warning)",
+        error: "var(--error)",
         // Flat / base colors (regular buttons)
         background: "hsl(var(--background) / <alpha-value>)",
         foreground: "hsl(var(--foreground) / <alpha-value>)",

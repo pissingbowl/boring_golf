@@ -15,7 +15,7 @@ import "./index.css";
 import HomePage from "@/pages/HomePage";
 import LandingPage from "@/pages/LandingPage";
 import CreateTripPage from "@/pages/CreateTripPage";
-import EditTripPage from "@/pages/EditTripPage";
+// EditTripPage removed - now using EditTripModal in TripDetailPage
 import MyTripsPage from "@/pages/MyTripsPage";
 import TripDetailPage from "@/pages/TripDetailPage";
 import ItineraryBuilderPage from "@/pages/ItineraryBuilderPage";
@@ -44,7 +44,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/home" element={<HomePage />} />
             <Route path="/create-trip" element={<CreateTripPage />} />
             <Route path="/trip-designer" element={<CreateTripPage />} />
-            <Route path="/edit-trip/:id" element={<EditTripPage />} />
+            {/* Edit trip now handled via modal in TripDetailPage */}
             <Route path="/my-trips" element={<MyTripsPage />} />
             <Route path="/trip/:id" element={<TripDetailPage />} />
             <Route path="/trip/:id/itinerary-builder" element={<ItineraryBuilderPage />} />

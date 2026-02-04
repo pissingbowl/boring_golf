@@ -1,13 +1,31 @@
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, ChevronRight, Calendar, Users, DollarSign, MapPin } from "lucide-react";
 import { VibeSwitcher } from "../../components/__old_mvp/vibe-switcher";
 import { TriplePhoneDemo } from "../../components/__old_mvp/triple-phone/TriplePhoneDemo";
 import { SecondPhoneRowDemo } from "../../components/__old_mvp/triple-phone/SecondPhoneRowDemo";
 import mascotImage from "../../assets/__old_mvp/DISASTERBIRD_1766980970764.PNG";
-import canvasTexture from "../../assets/__old_mvp/canvas_1766999306973.png";
-import topoPattern from "../../assets/__old_mvp/4_1767013761580.png";
-import { useEffect, useRef, useState, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * ============================================================================
+ * LANDING PAGE - BORING GOLF
+ * ============================================================================
+ * 
+ * DESIGN PHILOSOPHY (from DESIGN_SYSTEM.md):
+ * - "Planning a golf trip inside a beautifully printed planner that became software"
+ * - Feels like a high-end golf clubhouse
+ * - Calm, Premium, Editorial, Trustworthy
+ * - Private club-grade planning tool
+ * 
+ * COLOR FOUNDATION:
+ * - Background: Warm off-white paper tone (#F6F3EE)
+ * - Primary ink: #111827
+ * - Secondary text: #4B5563
+ * - Muted metadata: #9CA3AF
+ * - Action: Blue 600 (#2563EB)
+ * 
+ * ============================================================================
+ */
 
 // Custom hook for fade-in on scroll
 function useFadeInOnScroll() {
@@ -37,240 +55,43 @@ function useFadeInOnScroll() {
 
 export default function Landing() {
   const navigate = useNavigate();
-  const patternRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const videoSectionRef = useRef<HTMLDivElement>(null);
-  const video2Ref = useRef<HTMLVideoElement>(null);
-  const videoSection2Ref = useRef<HTMLDivElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [navVisible, setNavVisible] = useState(true);
   const lastScrollY = useRef(0);
-  const [textOverlayOpacity, setTextOverlayOpacity] = useState(0);
-  const [textOverlay2Opacity, setTextOverlay2Opacity] = useState(0);
-  const [videoReady, setVideoReady] = useState(false);
-  const [video2Ready, setVideo2Ready] = useState(false);
-
-  // AUTH DISABLED FOR DEVELOPMENT
-  // Uncomment this when ready to enable auth redirects
-  /*
-  const { data: user, isLoading: authLoading } = useQuery({
-    queryKey: ['/api/auth/me'],
-    retry: false,
-    queryFn: async () => {
-      const res = await fetch('/api/auth/me', { credentials: 'include' });
-      if (res.status === 401) return null;
-      if (!res.ok) throw new Error('Failed to check auth');
-      return res.json();
-    },
-  });
-
-  useEffect(() => {
-    if (!authLoading && user) {
-      console.log('User authenticated on landing page, redirecting to /my-trips');
-      window.location.href = '/my-trips';
-    }
-  }, [user, authLoading]);
-  */
   
   // Fade-in on scroll for key sections
-  const phoneDemoFade = useFadeInOnScroll();
+  const heroFade = useFadeInOnScroll();
   const featuresFade = useFadeInOnScroll();
-  const secondPhoneFade = useFadeInOnScroll();
-  const formFade = useFadeInOnScroll();
-  
-  // Track video play counts - disable scroll effect after 2 plays
-  const video1PlayCount = useRef(0);
-  const video2PlayCount = useRef(0);
-  const video1WasAtEnd = useRef(false);
-  const video2WasAtEnd = useRef(false);
-  const [video1Disabled, setVideo1Disabled] = useState(false);
-  const [video2Disabled, setVideo2Disabled] = useState(false);
-
-  // Sticky text state for video 1
-  const [text1Phase, setText1Phase] = useState<'fadein' | 'sticky' | 'fadeout' | 'hidden'>('hidden');
-  const text1StickyTimer = useRef<NodeJS.Timeout | null>(null);
-  const text1ReachedFull = useRef(false);
-
-  // Sticky text state for video 2
-  const [text2Phase, setText2Phase] = useState<'fadein' | 'sticky' | 'fadeout' | 'hidden'>('hidden');
-  const text2StickyTimer = useRef<NodeJS.Timeout | null>(null);
-  const text2ReachedFull = useRef(false);
-
-  // Handle video metadata loaded
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const handleLoadedMetadata = () => {
-      setVideoReady(true);
-    };
-
-    video.addEventListener('loadedmetadata', handleLoadedMetadata);
-    // Check if already loaded
-    if (video.readyState >= 1) {
-      setVideoReady(true);
-    }
-
-    return () => video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-  }, []);
-
-  // Handle second video metadata loaded
-  useEffect(() => {
-    const video = video2Ref.current;
-    if (!video) return;
-
-    const handleLoadedMetadata = () => {
-      setVideo2Ready(true);
-    };
-
-    video.addEventListener('loadedmetadata', handleLoadedMetadata);
-    if (video.readyState >= 1) {
-      setVideo2Ready(true);
-    }
-
-    return () => video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-  }, []);
 
   useEffect(() => {
+    // Check for reduced motion preference
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    
+    let rafId: number;
+    
     const handleScroll = () => {
-      // Parallax pattern
-      if (patternRef.current) {
-        const scrollY = window.scrollY;
-        const parallaxOffset = scrollY * 0.5;
-        patternRef.current.style.transform = `translateY(${-parallaxOffset}px)`;
-      }
-      
       // Nav shadow on scroll
       setIsScrolled(window.scrollY > 10);
       
       // Hide nav on scroll down, show on scroll up
       const currentScrollY = window.scrollY;
       if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
-        // Scrolling down and past threshold
         setNavVisible(false);
       } else if (currentScrollY < lastScrollY.current) {
-        // Scrolling up
         setNavVisible(true);
       }
       lastScrollY.current = currentScrollY;
-
-      // Auto-play video when it reaches top 10% of viewport (first video)
-      if (videoRef.current && videoSectionRef.current && videoReady && !video1Disabled) {
-        const rect = videoSectionRef.current.getBoundingClientRect();
-        const viewportHeight = window.innerHeight;
-        const triggerPoint = viewportHeight * 0.1; // Top 10% of viewport
-        
-        // Check if the video section top has passed the trigger point
-        const shouldPlay = rect.top <= triggerPoint && rect.bottom > 0;
-        
-        if (shouldPlay && videoRef.current.paused) {
-          videoRef.current.play().catch(() => {});
-        } else if (!shouldPlay && !videoRef.current.paused) {
-          videoRef.current.pause();
-        }
-
-        // Calculate scroll progress for text overlay
-        const sectionHeight = rect.height - viewportHeight;
-        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
-
-        // Track play completions
-        const isAtEnd = scrollProgress > 0.95;
-        if (isAtEnd && !video1WasAtEnd.current) {
-          video1PlayCount.current++;
-          if (video1PlayCount.current >= 2) {
-            setVideo1Disabled(true);
-          }
-        }
-        video1WasAtEnd.current = isAtEnd;
-
-        // Sticky text behavior for video 1
-        // Fade in from 0.05 to 0.20, then become sticky, then fade out after 3s timer
-        if (scrollProgress < 0.05) {
-          // Before fade in zone
-          setText1Phase('hidden');
-          setTextOverlayOpacity(0);
-          text1ReachedFull.current = false;
-          if (text1StickyTimer.current) {
-            clearTimeout(text1StickyTimer.current);
-            text1StickyTimer.current = null;
-          }
-        } else if (scrollProgress >= 0.05 && scrollProgress < 0.20) {
-          // Fade in phase
-          const fadeProgress = (scrollProgress - 0.05) / 0.15;
-          setTextOverlayOpacity(fadeProgress);
-          setText1Phase('fadein');
-          text1ReachedFull.current = false;
-        } else if (scrollProgress >= 0.20 && !text1ReachedFull.current) {
-          // Just reached full opacity - start sticky phase with timer
-          text1ReachedFull.current = true;
-          setTextOverlayOpacity(1);
-          setText1Phase('sticky');
+      
+      // Parallax effect (Option B: JS scroll transform)
+      if (!prefersReducedMotion) {
+        rafId = requestAnimationFrame(() => {
+          // Clamp values to prevent extreme movement
+          const topoOffset = Math.min(currentScrollY * 0.06, 200);
+          const washOffset = Math.min(currentScrollY * 0.03, 100);
           
-          // Start 3-second timer for fade out
-          if (text1StickyTimer.current) {
-            clearTimeout(text1StickyTimer.current);
-          }
-          text1StickyTimer.current = setTimeout(() => {
-            setText1Phase('fadeout');
-          }, 3000);
-        }
-      }
-
-      // Auto-play video when it reaches top 10% of viewport (second video)
-      if (video2Ref.current && videoSection2Ref.current && video2Ready && !video2Disabled) {
-        const rect = videoSection2Ref.current.getBoundingClientRect();
-        const viewportHeight = window.innerHeight;
-        const triggerPoint = viewportHeight * 0.1; // Top 10% of viewport
-        
-        // Check if the video section top has passed the trigger point
-        const shouldPlay = rect.top <= triggerPoint && rect.bottom > 0;
-        
-        if (shouldPlay && video2Ref.current.paused) {
-          video2Ref.current.play().catch(() => {});
-        } else if (!shouldPlay && !video2Ref.current.paused) {
-          video2Ref.current.pause();
-        }
-
-        // Calculate scroll progress for text overlay
-        const sectionHeight = rect.height - viewportHeight;
-        const scrollProgress = Math.max(0, Math.min(1, -rect.top / sectionHeight));
-
-        // Track play completions
-        const isAtEnd = scrollProgress > 0.95;
-        if (isAtEnd && !video2WasAtEnd.current) {
-          video2PlayCount.current++;
-          if (video2PlayCount.current >= 2) {
-            setVideo2Disabled(true);
-          }
-        }
-        video2WasAtEnd.current = isAtEnd;
-
-        // Sticky text behavior for video 2
-        if (scrollProgress < 0.05) {
-          setText2Phase('hidden');
-          setTextOverlay2Opacity(0);
-          text2ReachedFull.current = false;
-          if (text2StickyTimer.current) {
-            clearTimeout(text2StickyTimer.current);
-            text2StickyTimer.current = null;
-          }
-        } else if (scrollProgress >= 0.05 && scrollProgress < 0.20) {
-          const fadeProgress = (scrollProgress - 0.05) / 0.15;
-          setTextOverlay2Opacity(fadeProgress);
-          setText2Phase('fadein');
-          text2ReachedFull.current = false;
-        } else if (scrollProgress >= 0.20 && !text2ReachedFull.current) {
-          text2ReachedFull.current = true;
-          setTextOverlay2Opacity(1);
-          setText2Phase('sticky');
-          
-          if (text2StickyTimer.current) {
-            clearTimeout(text2StickyTimer.current);
-          }
-          text2StickyTimer.current = setTimeout(() => {
-            setText2Phase('fadeout');
-          }, 3000);
-        }
+          document.documentElement.style.setProperty('--parallax-topo', `${topoOffset}px`);
+          document.documentElement.style.setProperty('--parallax-wash', `${washOffset}px`);
+        });
       }
     };
 
@@ -279,718 +100,306 @@ export default function Landing() {
     
     return () => {
       window.removeEventListener('scroll', handleScroll);
-      // Cleanup timers
-      if (text1StickyTimer.current) {
-        clearTimeout(text1StickyTimer.current);
-      }
-      if (text2StickyTimer.current) {
-        clearTimeout(text2StickyTimer.current);
-      }
+      if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [videoReady, video2Ready, video1Disabled, video2Disabled]);
+  }, []);
 
   return (
-    <div 
-      className="min-h-screen" 
-      style={{ background: "var(--bg-background)", position: 'relative' }}
-    >
-      {/* Canvas texture - very back layer */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundImage: `url(${canvasTexture})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'repeat',
-          pointerEvents: 'none',
-          zIndex: 0,
-        }}
-      />
-      {/* Contour pattern - sits above canvas */}
-      <div
-        ref={patternRef}
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          top: '-20%',
-          left: '-10%',
-          right: '-10%',
-          bottom: '-20%',
-          backgroundImage: 'url(/patterns/contour.svg)',
-          backgroundSize: '120% auto',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'repeat-y',
-          opacity: 0.04,
-          pointerEvents: 'none',
-          willChange: 'transform',
-          zIndex: 1,
-        }}
-      />
-      {/* Frosted Accent Bar */}
-      <div
-        style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '15px',
-          background: 'var(--accent)',
-          opacity: 0.65,
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
-          zIndex: 100,
-          transition: 'background 0.3s ease',
-        }}
-        data-testid="frosted-accent-bar"
-      />
-      <nav 
-        className="bg-nav" 
-        style={{ 
-          position: 'sticky',
-          top: 15,
-          zIndex: 50,
-          background: 'rgba(245, 243, 239, 0.85)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(26, 47, 35, 0.06)',
-          boxShadow: isScrolled ? '0 2px 8px rgba(0, 0, 0, 0.04)' : 'none',
-          transform: navVisible ? 'translateY(0)' : 'translateY(-100%)',
-          transition: 'box-shadow 0.2s ease, transform 0.3s ease',
-        }}
-      >
-        <a onClick={(e) => { e.preventDefault(); navigate('/'); }} href="/" className="bg-nav-logo" data-testid="link-home" style={{ cursor: 'pointer' }}>
-          <span style={{ fontSize: '1.5em', fontWeight: 700 }}>boring</span> golf<span className="accent">.</span>
-        </a>
-        <ul className="bg-nav-links">
-          <li><a onClick={(e) => { e.preventDefault(); navigate('/'); }} href="/" data-testid="link-nav-home" style={{ cursor: 'pointer' }}>Home</a></li>
-          <li><a href="#merch" data-testid="link-nav-merch">Merch</a></li>
-          <li><a href="#about" data-testid="link-nav-about">About</a></li>
-          <li><a href="#help" data-testid="link-nav-help">Help</a></li>
-        </ul>
-        <div className="bg-nav-actions">
-          <VibeSwitcher />
-          <button onClick={() => navigate('/my-trips')} className="bg-btn bg-btn-ghost" data-testid="link-ops">
-            My Trips
-          </button>
-          <button onClick={() => navigate('/signin')} className="bg-btn bg-btn-ghost" data-testid="link-signin">
-            Sign in
-          </button>
-          <button onClick={() => navigate('/trip-designer')} className="bg-btn bg-btn-primary" data-testid="link-get-started">
-            Get started
-          </button>
-        </div>
-      </nav>
-      <section className="bg-hero pt-[0px] pb-[0px]" style={{ position: 'relative', zIndex: 2 }}>
-        <div className="bg-hero-content">
-          <h1 style={{ marginBottom: '1.5rem', whiteSpace: 'nowrap' }} data-testid="text-hero-title">
-            Golf trips so smooth they're <em>boring</em>
-          </h1>
-          <p
-            data-testid="text-hero-goal"
-            style={{
-              fontFamily: "'Cormorant Garamond', Georgia, serif",
-              fontStyle: 'italic',
-              fontWeight: 400,
-              fontSize: '1.25rem',
-              color: 'var(--text-secondary)',
-              marginBottom: '1.5rem',
-            }}
+    <div className="pageShell">
+      {/* Background Layers (z-index 1-3) */}
+      <div className="paperGrain" aria-hidden="true" />
+      <div className="topoLayer" aria-hidden="true" />
+      <div className="lightWash" aria-hidden="true" />
+
+      {/* Content Stack (z-index 10) */}
+      <main className="contentStack">
+        {/* Navigation - Frosted glass effect */}
+        <nav 
+          className={`sticky top-0 z-50 transition-all duration-200 ${
+            isScrolled ? 'shadow-card' : ''
+          } ${navVisible ? 'translate-y-0' : '-translate-y-full'}`}
+          style={{ 
+            background: 'rgba(246, 243, 238, 0.92)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.05)',
+          }}
+        >
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+          {/* Logo */}
+          <a 
+            onClick={(e) => { e.preventDefault(); navigate('/'); }} 
+            href="/" 
+            className="font-serif text-2xl text-ink cursor-pointer hover:opacity-80 transition-opacity"
           >
-            That is the goal.
-          </p>
-          <div className="bg-hero-buttons">
-            <button
-              onClick={() => navigate('/trip-designer')}
-              className="bg-btn bg-btn-primary text-[17px]"
-              data-testid="link-plan-trip"
+            <span className="font-semibold">boring</span> golf<span style={{ color: 'var(--bg-accent)' }}>.</span>
+          </a>
+
+          {/* Nav Links */}
+          <div className="hidden md:flex items-center gap-8">
+            <a href="#features" className="text-meta text-ink-secondary hover:text-ink transition-colors">Features</a>
+            <a href="#about" className="text-meta text-ink-secondary hover:text-ink transition-colors">About</a>
+            <a href="#pricing" className="text-meta text-ink-secondary hover:text-ink transition-colors">Pricing</a>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center gap-3">
+            <VibeSwitcher />
+            <button 
+              onClick={() => navigate('/signin')} 
+              className="text-meta font-medium text-ink-secondary hover:text-ink transition-colors px-3 py-2"
             >
-              Plan your first trip
+              Sign in
             </button>
-          </div>
-        </div>
-        <div className="bg-hero-mascot" style={{ position: 'relative' }}>
-          <img 
-            src={mascotImage} 
-            alt="Boring Golf Mascot" 
-            data-testid="img-mascot"
-            style={{
-              filter: 'drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25))',
-              position: 'relative',
-              zIndex: 1,
-            }}
-          />
-          {/* Ground shadow under feet */}
-          <div
-            style={{
-              position: 'absolute',
-              bottom: '5%',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              width: '60%',
-              height: '12px',
-              background: 'radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.1) 40%, transparent 70%)',
-              borderRadius: '50%',
-              zIndex: 0,
-            }}
-          />
-        </div>
-      </section>
-
-      {/* Make Golf Fun Again tagline */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          width: '100%',
-          padding: '24px 20px 16px 20px',
-          backgroundColor: 'var(--bg-background)',
-          textAlign: 'center',
-        }}
-        data-testid="make-golf-fun-container"
-      >
-        <p
-          style={{
-            fontFamily: "'Cormorant Garamond', Georgia, serif",
-            fontStyle: 'italic',
-            fontWeight: 400,
-            fontSize: '1.5rem',
-            color: 'var(--text-secondary)',
-            margin: 0,
-          }}
-          data-testid="text-make-golf-fun"
-        >
-          make golf fun again
-        </p>
-      </div>
-
-      {/* Three Labels - Clickable Navigation */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          width: '100%',
-          padding: '0 20px 16px 20px',
-          backgroundColor: 'var(--bg-background)',
-          display: 'flex',
-          justifyContent: 'center',
-          gap: '24px',
-          flexWrap: 'wrap',
-        }}
-        data-testid="three-labels-container"
-      >
-        <a
-          onClick={(e) => { e.preventDefault(); navigate('/trip-designer'); }}
-          href="/trip-designer"
-          className="landing-label-link"
-          data-testid="label-plan-trip"
-          style={{ cursor: 'pointer' }}
-        >
-          plan your golf trip
-        </a>
-        <a
-          href="#method"
-          className="landing-label-link"
-          data-testid="label-learn-method"
-        >
-          learn the method
-        </a>
-        <a
-          onClick={(e) => { e.preventDefault(); navigate('/charliescorecard'); }}
-          href="/charliescorecard"
-          className="landing-label-link"
-          data-testid="label-swing-charlie"
-          style={{ cursor: 'pointer' }}
-        >
-          swing with charlie
-        </a>
-      </div>
-
-      {/* Triple Phone Demo */}
-      <div 
-        ref={phoneDemoFade.ref}
-        className={`fade-in-section ${phoneDemoFade.isVisible ? 'is-visible' : ''}`}
-        style={{ 
-          position: 'relative', 
-          zIndex: 2, 
-          width: '100%',
-          padding: '32px 20px',
-          backgroundColor: 'var(--bg-background)',
-          borderTop: '1px solid #9ca3af',
-          borderBottom: '1px solid #9ca3af',
-          borderLeft: '1px solid #9ca3af',
-        }}
-        data-testid="iphone-mockups-container"
-      >
-        <div 
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `url(${topoPattern})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 0.04,
-            mixBlendMode: 'multiply',
-            pointerEvents: 'none',
-          }}
-        />
-        <TriplePhoneDemo />
-      </div>
-      <section 
-        ref={featuresFade.ref as React.RefObject<HTMLElement>}
-        className={`bg-section-dark fade-in-section ${featuresFade.isVisible ? 'is-visible' : ''}`} 
-        id="features" 
-        style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}
-      >
-        <div 
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `url(${topoPattern})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 0.08,
-            filter: 'invert(1)',
-            mixBlendMode: 'screen',
-            pointerEvents: 'none',
-          }}
-        />
-        <div className="bg-container">
-          <div>
-            <h2 data-testid="text-feature-title">
-              You're not a travel agent.
-            </h2>
-            <p>
-              Someone always ends up managing the trip. Spreadsheets, group texts, 'who owes what.' Not anymore.
-            </p>
-            <ul className="bg-feature-list">
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Automated tee time coordination across multiple courses</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Flight tracking with automatic shuttle adjustments</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Lodging & roommate pairing without the drama</span>
-              </li>
-              <li>
-                <Check className="bg-feature-icon" />
-                <span>Split costs fairly—venmo requests sent automatically</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="flex items-center justify-center p-4">
-            <p 
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontSize: '2rem',
-                fontWeight: 400,
-                color: 'var(--text-cream)',
-                lineHeight: 1.2,
-              }}
-              data-testid="text-tagline"
-            >
-              Built for the guy who always ends up planning the trip
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Second Phone Row Demo */}
-      <div 
-        ref={secondPhoneFade.ref}
-        className={`fade-in-section ${secondPhoneFade.isVisible ? 'is-visible' : ''}`}
-        style={{ 
-          position: 'relative', 
-          zIndex: 2, 
-          width: '100%',
-          padding: '32px 20px',
-          backgroundColor: 'var(--bg-background)',
-          borderTop: '1px solid #9ca3af',
-          borderBottom: '1px solid #9ca3af',
-          borderLeft: '1px solid #9ca3af',
-        }}
-        data-testid="second-phone-mockups-container"
-      >
-        <div 
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `url(${topoPattern})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 0.04,
-            mixBlendMode: 'multiply',
-            pointerEvents: 'none',
-          }}
-        />
-        <SecondPhoneRowDemo />
-      </div>
-
-      {/* Plan Your Trip Form Section */}
-      <section
-        id="plan-trip"
-        ref={formFade.ref as React.RefObject<HTMLElement>}
-        className={`fade-in-section ${formFade.isVisible ? 'is-visible' : ''}`}
-        style={{
-          position: 'relative',
-          zIndex: 2,
-          padding: '80px 20px',
-          minHeight: '60vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-        data-testid="section-plan-trip-form"
-      >
-        {/* Canvas texture background */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `url(${canvasTexture})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            backgroundRepeat: 'repeat',
-            pointerEvents: 'none',
-            zIndex: 0,
-          }}
-        />
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 1,
-            width: '100%',
-            maxWidth: '500px',
-          }}
-        >
-          <div 
-            style={{
-              textAlign: 'center',
-              marginBottom: '40px',
-            }}
-          >
-            <h2
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontSize: '2.5rem',
-                fontWeight: 500,
-                color: 'var(--text-primary)',
-                marginBottom: '12px',
-              }}
-              data-testid="text-plan-form-title"
-            >
-              Ready to plan your trip?
-            </h2>
-            <p
-              style={{
-                fontFamily: "'Cormorant Garamond', Georgia, serif",
-                fontStyle: 'italic',
-                fontSize: '1.125rem',
-                color: 'var(--text-muted)',
-              }}
-              data-testid="text-plan-form-subtitle"
-            >
-              Tell us a bit about yourself to get started
-            </p>
-          </div>
-
-          <form
-            data-testid="form-prefill"
-            style={{
-              background: 'var(--bg-surface)',
-              borderRadius: '8px',
-              padding: '32px',
-              boxShadow: '0 4px 24px rgba(0, 0, 0, 0.08)',
-              border: '1px solid var(--border)',
-            }}
-          >
-            <div style={{ marginBottom: '20px' }}>
-              <label
-                htmlFor="prefill-name"
-                style={{
-                  display: 'block',
-                  fontFamily: 'Inter, sans-serif',
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  marginBottom: '6px',
-                }}
-              >
-                Your name
-              </label>
-              <input
-                id="prefill-name"
-                name="name"
-                type="text"
-                required
-                placeholder="John Smith"
-                data-testid="input-prefill-name"
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  fontSize: '1rem',
-                  fontFamily: 'Inter, sans-serif',
-                  border: '1px solid var(--border)',
-                  borderRadius: '6px',
-                  background: 'var(--bg-background)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                }}
-              />
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-              <label
-                htmlFor="prefill-email"
-                style={{
-                  display: 'block',
-                  fontFamily: 'Inter, sans-serif',
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  marginBottom: '6px',
-                }}
-              >
-                Email
-              </label>
-              <input
-                id="prefill-email"
-                name="email"
-                type="email"
-                required
-                placeholder="john@example.com"
-                data-testid="input-prefill-email"
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  fontSize: '1rem',
-                  fontFamily: 'Inter, sans-serif',
-                  border: '1px solid var(--border)',
-                  borderRadius: '6px',
-                  background: 'var(--bg-background)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
-              <div>
-                <label
-                  htmlFor="prefill-handicap"
-                  style={{
-                    display: 'block',
-                    fontFamily: 'Inter, sans-serif',
-                    fontSize: '0.875rem',
-                    fontWeight: 500,
-                    color: 'var(--text-primary)',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Handicap
-                </label>
-                <input
-                  id="prefill-handicap"
-                  name="handicap"
-                  type="number"
-                  min="0"
-                  max="54"
-                  placeholder="0-54"
-                  data-testid="input-prefill-handicap"
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    fontSize: '1rem',
-                    fontFamily: 'Inter, sans-serif',
-                    border: '1px solid var(--border)',
-                    borderRadius: '6px',
-                    background: 'var(--bg-background)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="prefill-airport"
-                  style={{
-                    display: 'block',
-                    fontFamily: 'Inter, sans-serif',
-                    fontSize: '0.875rem',
-                    fontWeight: 500,
-                    color: 'var(--text-primary)',
-                    marginBottom: '6px',
-                  }}
-                >
-                  Home airport
-                </label>
-                <input
-                  id="prefill-airport"
-                  name="homeAirport"
-                  type="text"
-                  maxLength={4}
-                  placeholder="ORD"
-                  data-testid="input-prefill-airport"
-                  style={{
-                    width: '100%',
-                    padding: '10px 14px',
-                    fontSize: '1rem',
-                    fontFamily: 'Inter, sans-serif',
-                    border: '1px solid var(--border)',
-                    borderRadius: '6px',
-                    background: 'var(--bg-background)',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    textTransform: 'uppercase',
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '28px' }}>
-              <label
-                htmlFor="prefill-shirt"
-                style={{
-                  display: 'block',
-                  fontFamily: 'Inter, sans-serif',
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  color: 'var(--text-primary)',
-                  marginBottom: '6px',
-                }}
-              >
-                T-shirt size
-              </label>
-              <select
-                id="prefill-shirt"
-                name="shirtSize"
-                data-testid="select-prefill-shirt"
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  fontSize: '1rem',
-                  fontFamily: 'Inter, sans-serif',
-                  border: '1px solid var(--border)',
-                  borderRadius: '6px',
-                  background: 'var(--bg-background)',
-                  color: 'var(--text-primary)',
-                  outline: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                <option value="">Select size</option>
-                <option value="S">Small</option>
-                <option value="M">Medium</option>
-                <option value="L">Large</option>
-                <option value="XL">X-Large</option>
-                <option value="XXL">XX-Large</option>
-                <option value="3XL">3X-Large</option>
-              </select>
-            </div>
-
-            <button
-              type="button"
-              className="bg-btn bg-btn-primary"
-              data-testid="button-prefill-submit"
-              onClick={() => {
-                window.location.href = '/my-trips';
-              }}
-              style={{
-                width: '100%',
-                fontSize: '1rem',
-                padding: '14px 24px',
-              }}
+            <button 
+              onClick={() => navigate('/my-trips')} 
+              className="text-white text-meta font-medium px-5 py-2.5 rounded-input transition-all duration-fast hover:opacity-90"
+              style={{ backgroundColor: 'var(--bg-accent)' }}
             >
               Get Started
             </button>
-          </form>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section 
+        ref={heroFade.ref}
+        className={`relative z-10 max-w-6xl mx-auto px-6 py-20 md:py-28 fade-in-section ${heroFade.isVisible ? 'is-visible' : ''}`}
+      >
+        <div className="grid md:grid-cols-2 gap-12 items-center">
+          {/* Left - Content */}
+          <div>
+            {/* Eyebrow */}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/60 border border-border-soft rounded-pill mb-6">
+              <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
+              <span className="text-micro text-ink-secondary">Private Beta • Invite Only</span>
+            </div>
+
+            {/* Headline */}
+            <h1 className="font-serif text-[3.5rem] md:text-[4rem] leading-[1.1] text-ink mb-6">
+              Golf trips so smooth<br />
+              they're <em style={{ color: 'var(--bg-accent)' }}>boring</em>
+            </h1>
+
+            {/* Subheadline */}
+            <p className="text-lg text-ink-secondary leading-relaxed mb-8 max-w-lg">
+              The logistics operating system for golf trips. Stop juggling spreadsheets, 
+              group texts, and "who owes what." Plan once, play forever.
+            </p>
+
+            {/* CTA Buttons */}
+            <div className="flex flex-wrap gap-4 mb-12">
+              <button
+                onClick={() => navigate('/my-trips')}
+                className="group flex items-center gap-2 bg-ink hover:bg-ink/90 text-ink-inverse px-6 py-3.5 rounded-input font-medium transition-all duration-fast"
+              >
+                Plan Your Trip
+                <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+              <button
+                onClick={() => navigate('/trip-designer')}
+                className="flex items-center gap-2 bg-white/80 hover:bg-white border border-border-default text-ink px-6 py-3.5 rounded-input font-medium transition-all duration-fast"
+              >
+                See How It Works
+              </button>
+            </div>
+
+            {/* Trust Signals */}
+            <div className="flex items-center gap-6 text-ink-muted text-meta">
+              <span>✓ Free to start</span>
+              <span>✓ No credit card</span>
+              <span>✓ Cancel anytime</span>
+            </div>
+          </div>
+
+          {/* Right - Mascot */}
+          <div className="relative flex justify-center">
+            <div className="relative">
+              <img 
+                src={mascotImage} 
+                alt="Boring Golf Mascot - A relaxed bird golfer" 
+                className="w-full max-w-sm drop-shadow-xl"
+                style={{
+                  filter: 'drop-shadow(0 20px 40px rgba(0, 0, 0, 0.15))',
+                }}
+              />
+              {/* Ground shadow */}
+              <div
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 w-3/4 h-4 rounded-full"
+                style={{
+                  background: 'radial-gradient(ellipse at center, rgba(0, 0, 0, 0.2) 0%, transparent 70%)',
+                }}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <footer className="bg-footer" style={{ position: 'relative', zIndex: 2, overflow: 'hidden' }}>
-        <div 
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `url(${topoPattern})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            opacity: 0.06,
-            filter: 'invert(1)',
-            mixBlendMode: 'screen',
-            pointerEvents: 'none',
-          }}
-        />
-        <div className="bg-footer-content">
-          <div className="bg-footer-brand">
-            <a onClick={(e) => { e.preventDefault(); navigate('/'); }} href="/" className="bg-nav-logo" data-testid="link-footer-home" style={{ cursor: 'pointer' }}>
-              boring golf<span className="accent">.</span>
-            </a>
-            <p>
-              The logistics operating system for golf trips. Built by golfers 
-              who were tired of the chaos.
-            </p>
-          </div>
+      {/* Wave Divider - Hero to Dark Section */}
+      <div className="relative z-10">
+        <svg 
+          viewBox="0 0 1440 80" 
+          fill="none" 
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-auto block"
+          preserveAspectRatio="none"
+        >
+          <path 
+            d="M0 80V60C240 20 480 0 720 20C960 40 1200 60 1440 40V80H0Z" 
+            fill="rgba(26, 47, 35, 0.85)"
+          />
+        </svg>
+      </div>
 
-          <div className="bg-footer-links">
-            <h4>Product</h4>
-            <ul>
-              <li><a href="#features" data-testid="link-footer-features">Features</a></li>
-              <li><a href="#pricing" id="pricing" data-testid="link-footer-pricing">Pricing</a></li>
-              <li><a href="#integrations" data-testid="link-footer-integrations">Integrations</a></li>
-              <li><a href="#api" data-testid="link-footer-api">API</a></li>
-            </ul>
-          </div>
+      {/* ON-TRIP SECTION: Live Feed, Leaderboard, Ledger - DARK BACKGROUND */}
+      <section 
+        className="relative z-10 py-16 md:py-24"
+        style={{ background: 'rgba(26, 47, 35, 0.85)', marginTop: '-1px' }}
+      >
+        <div className="max-w-7xl mx-auto px-6">
+          <TriplePhoneDemo />
+        </div>
+      </section>
 
-          <div className="bg-footer-links">
-            <h4>Company</h4>
-            <ul>
-              <li><a href="#about" id="about" data-testid="link-footer-about">About</a></li>
-              <li><a href="#blog" data-testid="link-footer-blog">Blog</a></li>
-              <li><a href="#careers" data-testid="link-footer-careers">Careers</a></li>
-              <li><a href="#contact" data-testid="link-footer-contact">Contact</a></li>
-            </ul>
-          </div>
+      {/* "You're not a travel agent" Section - DARK BACKGROUND */}
+      <section 
+        ref={featuresFade.ref}
+        id="features"
+        className={`relative z-10 py-20 fade-in-section ${featuresFade.isVisible ? 'is-visible' : ''}`}
+        style={{ background: 'rgba(26, 47, 35, 0.85)' }}
+      >
+        <div className="max-w-6xl mx-auto px-6">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left - Features List */}
+            <div>
+              <h2 className="font-serif text-3xl md:text-4xl text-white mb-6">
+                You're not a travel agent
+              </h2>
+              <p className="text-lg text-white/70 leading-relaxed mb-8">
+                Someone always ends up managing the trip. Spreadsheets, group texts, 
+                'who owes what.' Not anymore.
+              </p>
+              
+              <ul className="space-y-4">
+                {[
+                  'Automated tee time coordination across multiple courses',
+                  'Flight tracking with automatic shuttle adjustments',
+                  'Lodging & roommate pairing without the drama',
+                  'Split costs fairly—payment requests sent automatically',
+                ].map((feature, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <Check className="w-5 h-5 text-[var(--bg-accent)] flex-shrink-0 mt-0.5" />
+                    <span className="text-white/90">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div className="bg-footer-links">
-            <h4>Legal</h4>
-            <ul>
-              <li><a href="#privacy" data-testid="link-footer-privacy">Privacy</a></li>
-              <li><a href="#terms" data-testid="link-footer-terms">Terms</a></li>
-              <li><a href="#security" data-testid="link-footer-security">Security</a></li>
-            </ul>
+            {/* Right - Heading */}
+            <div className="text-center md:text-right">
+              <h2 className="font-serif text-4xl md:text-5xl text-white leading-tight">
+                Built for the guy who always ends up planning the trip
+              </h2>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="bg-footer-bottom">
-          <span>2025 Boring Golf. All rights reserved.</span>
-          <span>Made with care in Chicago</span>
+      {/* Wave Divider - Dark to Light */}
+      <div className="relative z-10" style={{ marginTop: '-1px' }}>
+        <svg 
+          viewBox="0 0 1440 80" 
+          fill="none" 
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-auto block"
+          preserveAspectRatio="none"
+          style={{ transform: 'rotate(180deg)' }}
+        >
+          <path 
+            d="M0 80V60C240 20 480 0 720 20C960 40 1200 60 1440 40V80H0Z" 
+            fill="rgba(26, 47, 35, 0.85)"
+          />
+        </svg>
+      </div>
+
+      {/* PRE-TRIP SECTION: Trip Designer, Itinerary, Roster - ON PAPER TEXTURE */}
+      <section className="relative z-10 py-16 md:py-24">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-8">
+            <div className="flex justify-center gap-16 text-micro font-semibold text-ink-muted uppercase tracking-wider">
+              <span>Trip Designer</span>
+              <span>Itinerary</span>
+              <span>Roster</span>
+            </div>
+          </div>
+          <SecondPhoneRowDemo />
         </div>
-      </footer>
+      </section>
+
+      {/* Wave Divider - Light to Dark Footer */}
+      <div className="relative z-10">
+        <svg 
+          viewBox="0 0 1440 60" 
+          fill="none" 
+          xmlns="http://www.w3.org/2000/svg"
+          className="w-full h-auto block"
+          preserveAspectRatio="none"
+        >
+          <path 
+            d="M0 60V40C360 60 720 20 1080 40C1260 50 1350 55 1440 50V60H0Z" 
+            fill="rgba(26, 47, 35, 0.85)"
+          />
+        </svg>
+      </div>
+
+        {/* Footer */}
+        <footer 
+          className="relative z-10 py-16"
+          style={{ background: 'rgba(26, 47, 35, 0.85)', marginTop: '-1px' }}
+        >
+          <div className="max-w-6xl mx-auto px-6">
+            <div className="grid md:grid-cols-4 gap-12">
+              {/* Brand */}
+              <div className="md:col-span-1">
+                <a href="/" className="font-serif text-xl text-white mb-4 block">
+                  boring golf<span className="text-[var(--bg-accent)]">.</span>
+                </a>
+                <p className="text-meta text-white/60 leading-relaxed">
+                  The logistics operating system for golf trips. Built by golfers 
+                  who were tired of the chaos.
+                </p>
+              </div>
+
+              {/* Links */}
+              {[
+                { title: 'Product', links: ['Features', 'Pricing', 'Integrations', 'API'] },
+                { title: 'Company', links: ['About', 'Blog', 'Careers', 'Contact'] },
+                { title: 'Legal', links: ['Privacy', 'Terms', 'Security'] },
+              ].map((section, i) => (
+                <div key={i}>
+                  <h4 className="text-micro uppercase tracking-wider text-white/40 mb-4">{section.title}</h4>
+                  <ul className="space-y-3">
+                    {section.links.map((link, j) => (
+                      <li key={j}>
+                        <a href="#" className="text-meta text-white/70 hover:text-[var(--bg-accent)] transition-colors">
+                          {link}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {/* Bottom */}
+            <div className="mt-16 pt-8 border-t border-white/10 flex flex-wrap justify-between items-center gap-4">
+              <span className="text-meta text-white/40">© 2025 Boring Golf. All rights reserved.</span>
+              <span className="text-meta text-white/40">Made with ♥ in Chicago</span>
+            </div>
+          </div>
+        </footer>
+      </main>
     </div>
   );
 }

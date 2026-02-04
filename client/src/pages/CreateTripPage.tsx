@@ -1,6 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { http } from "@/lib/http";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type FormState = {
   name: string;
@@ -78,6 +91,16 @@ const TEMPLATES: Record<Template, TemplateData | null> = {
   },
 };
 
+const TEMPLATE_OPTIONS = [
+  { value: "custom", label: "Custom Trip" },
+  { value: "pinehurst", label: "Pinehurst Weekend" },
+  { value: "bandon", label: "Bandon Dunes Long Weekend" },
+  { value: "scottsdale", label: "Scottsdale Bachelor" },
+  { value: "staycation", label: "Local Staycation" },
+];
+
+const NIGHTS_OPTIONS = ["1", "2", "3", "4", "5", "6", "7", "10", "14"];
+
 export default function CreateTripPage() {
   const [template, setTemplate] = useState<Template>("custom");
   const [formState, setFormState] = useState<FormState>({
@@ -102,7 +125,7 @@ export default function CreateTripPage() {
     }
   }, [template]);
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setFormState((current) => ({ ...current, [name]: value }));
   };
@@ -121,7 +144,6 @@ export default function CreateTripPage() {
     };
 
     try {
-      // Create trip using http wrapper (logs to __BG_NETLOG__)
       const tripData = await http.post<{
         id: string;
         name: string;
@@ -184,7 +206,6 @@ export default function CreateTripPage() {
         }
       }
 
-      // Show success and navigate
       setSuccessMessage(`Trip created! Invite code: ${tripData.invite_code}`);
       setTimeout(() => navigate("/my-trips"), 1000);
     } catch (submitError) {
@@ -200,95 +221,148 @@ export default function CreateTripPage() {
   };
 
   return (
-    <div style={{ padding: 40 }}>
-      <p>
-        <Link to="/my-trips">← Back to trips</Link>
-      </p>
-      <h1>Create Trip</h1>
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label>
-            Template (optional)
-            <select
-              value={template}
-              onChange={(e) => setTemplate(e.target.value as Template)}
-            >
-              <option value="custom">Custom</option>
-              <option value="pinehurst">Pinehurst Weekend</option>
-              <option value="bandon">Bandon Dunes Long Weekend</option>
-              <option value="scottsdale">Scottsdale Bachelor</option>
-              <option value="staycation">Local Staycation</option>
-            </select>
-          </label>
-        </div>
-        <div>
-          <label>
-            Name
-            <input
-              name="name"
-              value={formState.name}
-              onChange={handleChange}
-              required
-            />
-          </label>
-        </div>
-        <div>
-          <label>
-            Destination
-            <input
-              name="destination"
-              value={formState.destination}
-              onChange={handleChange}
-              required
-            />
-          </label>
-        </div>
-        <div>
-          <label>
-            Start Date
-            <input
-              type="date"
-              name="startDate"
-              value={formState.startDate}
-              onChange={handleChange}
-              required
-            />
-          </label>
-        </div>
-        <div>
-          <label>
-            Nights
-            <select
-              name="nights"
-              value={formState.nights}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Select nights</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="10">10</option>
-              <option value="14">14</option>
-            </select>
-          </label>
-        </div>
-        {error && (
-          <p style={{ color: "#B8372D", marginTop: 12 }}>Error: {error}</p>
-        )}
-        {successMessage && (
-          <p style={{ color: "#16a34a", marginTop: 12, fontWeight: 600 }}>
-            {successMessage}
-          </p>
-        )}
-        <button type="submit" disabled={isSubmitting || !!successMessage}>
-          {isSubmitting ? "Saving..." : successMessage ? "Redirecting..." : "Create Trip"}
-        </button>
-      </form>
-    </div>
+    <AppShell maxWidth="2xl">
+      {/* Back link */}
+      <Link
+        to="/my-trips"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to trips
+      </Link>
+
+      {/* Page header */}
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight">Create Trip</h1>
+        <p className="text-muted-foreground mt-1">
+          Set up a new golf trip for you and your group
+        </p>
+      </div>
+
+      {/* Form card */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Trip Details</CardTitle>
+          <CardDescription>
+            Fill in the basic info to get started. You can add courses and itinerary later.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Template selector */}
+            <div className="space-y-2">
+              <Label>Template (optional)</Label>
+              <Select
+                value={template}
+                onValueChange={(value: string) => setTemplate(value as Template)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a template" />
+                </SelectTrigger>
+                <SelectContent>
+                  {TEMPLATE_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Templates pre-fill destination and add sample rounds & itinerary
+              </p>
+            </div>
+
+            {/* Trip name */}
+            <div className="space-y-2">
+              <Label htmlFor="name">Trip Name</Label>
+              <Input
+                id="name"
+                name="name"
+                value={formState.name}
+                onChange={handleChange}
+                placeholder="e.g., Annual Guys Trip 2024"
+                required
+              />
+            </div>
+
+            {/* Destination */}
+            <div className="space-y-2">
+              <Label htmlFor="destination">Destination</Label>
+              <Input
+                id="destination"
+                name="destination"
+                value={formState.destination}
+                onChange={handleChange}
+                placeholder="e.g., Pinehurst, NC"
+                required
+              />
+            </div>
+
+            {/* Start date and nights in a row */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="startDate">Start Date</Label>
+                <Input
+                  id="startDate"
+                  name="startDate"
+                  type="date"
+                  value={formState.startDate}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Nights</Label>
+                <Select
+                  value={formState.nights}
+                  onValueChange={(value: string) =>
+                    setFormState((current) => ({ ...current, nights: value }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select nights" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NIGHTS_OPTIONS.map((n) => (
+                      <SelectItem key={n} value={n}>
+                        {n} night{n === "1" ? "" : "s"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Error message */}
+            {error && (
+              <div className="rounded-lg bg-destructive/10 border border-destructive/20 p-4">
+                <p className="text-sm text-destructive">Error: {error}</p>
+              </div>
+            )}
+
+            {/* Success message */}
+            {successMessage && (
+              <div className="rounded-lg bg-green-50 border border-green-200 p-4">
+                <p className="text-sm text-green-700 font-medium">{successMessage}</p>
+              </div>
+            )}
+
+            {/* Submit button */}
+            <div className="flex justify-end gap-4">
+              <Button variant="outline" type="button" asChild>
+                <Link to="/my-trips">Cancel</Link>
+              </Button>
+              <Button type="submit" disabled={isSubmitting || !!successMessage}>
+                {isSubmitting
+                  ? "Creating..."
+                  : successMessage
+                  ? "Redirecting..."
+                  : "Create Trip"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </AppShell>
   );
 }
