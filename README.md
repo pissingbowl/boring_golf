@@ -1,6 +1,8 @@
-# Boring Golf
+# Boring Golf — Trip Planner
 
 A presence-based golf trip coordination platform with role-based permissions.
+
+This repo is the trip planner only. The Boring Golf leather store lives in its own repo, [pissingbowl/boring-golf](https://github.com/pissingbowl/boring-golf).
 
 ## Features
 
@@ -29,8 +31,8 @@ A presence-based golf trip coordination platform with role-based permissions.
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/your-username/boring-golf.git
-   cd boring-golf
+   git clone https://github.com/pissingbowl/boring-golf-app.git
+   cd boring-golf-app
    ```
 
 2. Install dependencies:
@@ -96,7 +98,14 @@ The app will be available at `http://localhost:5000`.
    - `https://your-domain.com/api/auth/callback` (production)
 4. Copy your project URL and keys to `.env`
 
+## Deployment
+
+Railway reads `railway.json` at the repo root (build with `npm run build`, start with `npm run start`). See `DEPLOY.md` for the full walkthrough. Leave Railway's root directory blank for this repo.
+
+## History
+
+Everything from December 2025 to February 3, 2026 was built in this repo. On February 4 it was copied into a new repo, `pissingbowl/boring-golf`, and on June 29 it moved under `app/` there, next to the store. In December 2026 the two were split apart again, and those later commits were brought back here so this repo holds the trip planner's full history.
+
 ## License
 
 MIT
-# boring_golf
